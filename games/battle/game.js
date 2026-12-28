@@ -31,7 +31,7 @@ $('rules').onclick=()=>dialog(`<h2>Правила игры</h2>
 <p>Расставьте 10 кораблей по вертикали или горизонтали. Между кораблями оставьте хотя бы одну клетку, даже по диагонали.</p>
 <p>Нажмите на корабль, затем на новую клетку для его перемещения. Кнопка «Повернуть» меняет направление. Красные крестики показывают, где корабли соприкасаются. Чтобы снять его, выберите «Убрать».</p>
 <p>Когда оба игрока готовы, первым стреляет создатель комнаты. В реванше первым ходит второй игрок. Попадание даёт ещё один выстрел. При промахе ход переходит сопернику.</p>
-<p>В обычном режиме точки показывают промахи. В сложном промахи исчезают, и повторный выстрел по пустой клетке снова передаёт ход сопернику.</p>
+<p>В обычном режиме точки показывают промахи и пустые клетки вокруг потопленных кораблей. В сложном промахи исчезают, и повторный выстрел по пустой клетке снова передаёт ход сопернику.</p>
 <p>Оранжевая клетка с крестом — повреждённая палуба. Потопленный корабль целиком покрывается диагональной штриховкой. Побеждает тот, кто первым потопит флот соперника.</p>
 <p>На поле соперника можно пометить клетку правой кнопкой мыши или включить «Пометки» и нажать на клетку. Повторное нажатие снимает пометку.</p>`)
 function beginPlacement(ship,length){
@@ -172,10 +172,14 @@ const mine=board('mine'),enemy=board('enemy')
 function alreadyMarked(board,n){
   return (mode==='hard'?board.hits:board.shots).includes(n)
 }
+function knownWater(board,n){
+  return mode==='normal' && !board.hits.includes(n) &&
+    board.sunk.some(ship=>ship.some(cell=>touches(cell,n)))
+}
 const notes=new Set()
 let marking=false
 function toggleNote(n){
-  if(!playing() || pending===n || alreadyMarked(remote,n)) return
+  if(!playing() || pending===n || alreadyMarked(remote,n) || knownWater(remote,n)) return
   if(!notes.delete(n)) notes.add(n)
   render()
 }
@@ -189,7 +193,7 @@ $('markCells').onclick=()=>{
   marking=!marking
   render()
 }
-const resultLabel={miss:', промах',hit:', попадание',sunk:', потоплен'}
+const resultLabel={miss:', промах',hit:', попадание',sunk:', потоплен',water:', пустая клетка вокруг потопленного корабля'}
 function paint(cells,ships,board,disabled){
   const {hits}=board
   cells.forEach((cell,n)=>{
@@ -205,17 +209,18 @@ function paint(cells,ships,board,disabled){
     if(marked){
       if(!hits.includes(n)) result='miss'
       else result=ship?.every(m=>hits.includes(m))?'sunk':'hit'
-    }
-    const note=cells===enemy && !marked && notes.has(n)
+    } else if(knownWater(board,n)) result='water'
+    const unavailable=marked || result==='water'
+    const note=cells===enemy && !unavailable && notes.has(n)
     if(note) cls+=' note'
     if(result) cls+=' '+result
     if(result && last?.n===n && (cells===enemy)===last.mine) cls+=' last'
     cell.ariaLabel=letters[n%10]+(row(n)+1)+(resultLabel[result] || (note?', пометка':ship?', корабль':''))
     cell.className=cls
     if(cells===enemy){
-      cell.setAttribute('aria-disabled',String(disabled || marked))
-      cell.tabIndex=disabled || marked?-1:0
-    } else cell.disabled=disabled || marked
+      cell.setAttribute('aria-disabled',String(disabled || unavailable))
+      cell.tabIndex=disabled || unavailable?-1:0
+    } else cell.disabled=disabled || unavailable
   })
 }
 function followPointer(cell){
@@ -461,7 +466,7 @@ function resolve(board,ships,n){
   }
 }
 function fire(n){
-  if(!online || !playing() || !mineTurn() || animating || pending!=null || alreadyMarked(remote,n)) return
+  if(!online || !playing() || !mineTurn() || animating || pending!=null || alreadyMarked(remote,n) || knownWater(remote,n)) return
   if(bot){
     resolve(remote,botFleet,n)
     impact(n,true)

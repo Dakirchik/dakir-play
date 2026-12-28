@@ -39,7 +39,7 @@ button.cell{min-height:0;min-width:0;padding:0;display:grid;place-items:center}
   --wreckEdge:#ff809c;
   --wreckFill:repeating-linear-gradient(135deg,#9b314b 0 2px,transparent 2px 6px),var(--wreck);
 }
-.cell.miss:after{
+.cell.miss:after,.cell.water:after{
   content:'';
   position:absolute;
   inset:34%;
@@ -47,6 +47,7 @@ button.cell{min-height:0;min-width:0;padding:0;display:grid;place-items:center}
   background:var(--ink);
   pointer-events:none;
 }
+.cell.water:after{background:var(--muted);inset:38%}
 .board .cell.hit:before,
 .board .cell.sunk:before{
   content:'';

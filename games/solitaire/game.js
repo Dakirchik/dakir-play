@@ -327,10 +327,22 @@ board.onpointerup=e=>{
   if(!current.preview) return
   suppressClick=true
   const hit=document.elementFromPoint(e.clientX,e.clientY)
-  if(hit) move(current.source,targetAt(hit))
+  const target=hit && targetAt(hit)
+  if(move(current.source,target)) return
+  const card=cardsAt(state,current.source)[0]
+  if(target?.pile==='homes'){
+    $('solitaireStatus').textContent='В дом кладите одну карту нужной масти, по порядку от туза.'
+  } else if(target?.pile==='columns' && !state.columns[target.index].length && rank(card)!==13){
+    $('solitaireStatus').textContent='В пустой столбец можно положить только короля или стопку с королём.'
+  } else if(target?.pile==='columns' && target.index!==current.source.index){
+    $('solitaireStatus').textContent='Выберите карту другого цвета и на один ранг старше переносимой.'
+  }
 }
-board.onpointercancel=board.onlostpointercapture=e=>{
+board.onpointercancel=e=>{
   if(drag?.id===e.pointerId) endDrag()
+}
+board.onlostpointercapture=e=>{
+  if(e.target===board && drag?.id===e.pointerId) endDrag()
 }
 board.onpointerleave=()=>{
   if(drag && !drag.preview) endDrag()
