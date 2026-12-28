@@ -91,7 +91,7 @@ function render(){
   $('squaresConnection').textContent=error || (online?'Соперник подключён':host?'Комната '+room:'Подключение к комнате '+room+'…')
   $('squaresInvite').hidden=local || !host || online
   $('squaresRetry').hidden=local || online || !error
-  $('squaresDirect').hidden=local || online || (!error && !manualInvite)
+  $('squaresDirect').hidden=local || online || (!host && !error && !manualInvite)
   $('squaresAgain').hidden=!done
   $('squaresAgain').disabled=!local && (!online || rematch[player()])
   $('squaresAgain').textContent=!local && rematch[player()]?'Ждём ответ':'Сыграть ещё'
