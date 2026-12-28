@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="style.css?v=illustrated">
 <link rel="stylesheet" href="games/battle/board.css">
 <link rel="stylesheet" href="games/merge/board.css?v=solitaire">
-<link rel="stylesheet" href="games/solitaire/board.css?v=illustrated">
+<link rel="stylesheet" href="games/solitaire/board.css?v=table">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
 <a class="brand" href="./" aria-label="DAKIR Play"><img id="logo" src="shared/assets/logos/logo-dark.svg" width="124" alt="DAKIR"><span>Play</span></a>
@@ -142,14 +142,24 @@
   <p id="mergeStatus" role="status"></p>
 </section>
 <section id="solitaireGame" hidden aria-labelledby="solitaireTitle">
-  <div class="gameTitle">
-    <h1 id="solitaireTitle">Косынка</h1>
+  <div class="gameTitle"><h1 id="solitaireTitle">Косынка</h1></div>
+  <div class="solitaireToolbar">
+    <dl class="solitaireStats">
+      <div><dt>Время</dt><dd id="solitaireTime">00:00</dd></div>
+      <div><dt>Ходы</dt><dd id="solitaireMoves">0</dd></div>
+      <div><dt>В домах</dt><dd id="solitaireProgress">0 / 52</dd></div>
+    </dl>
     <div class="solitaireActions">
+      <button id="solitaireHint" type="button">Подсказка</button>
       <button id="solitaireUndo" type="button" disabled>Отменить ход</button>
       <button id="solitaireNew" type="button">Новая раздача</button>
+      <button id="solitaireFinish" class="primary" type="button" hidden>Собрать остаток</button>
     </div>
   </div>
-  <p id="solitaireHelp">Перетащите карту или выберите её, затем нажмите на место назначения. В столбцах чередуйте цвета по убыванию. В пустой столбец кладите короля. Соберите четыре масти от туза до короля.</p>
+  <details class="solitaireRules">
+    <summary>Правила игры</summary>
+    <p id="solitaireHelp">Перетащите карту или выберите её, затем нажмите на место назначения. В столбцах чередуйте цвета по убыванию. В пустой столбец кладите короля. Соберите четыре масти от туза до короля.</p>
+  </details>
   <div id="solitaireBoard" aria-describedby="solitaireHelp">
     <div id="solitaireTop" class="solitaireRow"></div>
     <div id="solitaireColumns" class="solitaireRow"></div>
@@ -160,5 +170,5 @@
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
 <script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/site.js?v=nova"></script><script src="games/battle/game.js"></script><script src="games/merge/game.js?v=nova"></script>
-<script src="games/solitaire/game.js?v=illustrated"></script>
+<script src="games/solitaire/game.js?v=table"></script>
 </html>

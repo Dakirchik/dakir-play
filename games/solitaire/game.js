@@ -9,6 +9,14 @@ const suit=card=>Math.floor(card/13)
 const red=card=>suit(card)%2===1
 let state,history,selected,drag
 let suppressClick=false
+const saveKey='dakir-solitaire-v1'
+let moves=0,elapsed=0,clockStart=null,timer
+let finishPlan=null
+const pipLayout={
+  2:[1,13],3:[1,7,13],4:[0,2,12,14],5:[0,2,7,12,14],6:[0,2,6,8,12,14],
+  7:[0,2,4,6,8,12,14],8:[0,2,4,6,8,10,12,14],
+  9:[0,2,3,5,7,9,11,12,14],10:[0,2,3,5,4,10,9,11,12,14]
+}
 
 function deal(){
   const stock=Array.from({length:52},(_,i)=>i)
@@ -55,7 +63,80 @@ function draw(game){
   else game.stock=game.waste.splice(0).reverse()
 }
 function won(){return state.homes.every(pile=>pile.length===13)}
-function remember(){history.push(structuredClone(state))}
+function runningTime(){return elapsed+(clockStart===null?0:Date.now()-clockStart)}
+function updateTime(){
+  const seconds=Math.floor(runningTime()/1000)
+  $('solitaireTime').textContent=[Math.floor(seconds/60),seconds%60].map(n=>String(n).padStart(2,'0')).join(':')
+}
+function syncClock(){
+  const active=moves>0 && !won() && !document.hidden && !$('solitaireGame').hidden
+  if(active && clockStart===null) clockStart=Date.now()
+  if(!active && clockStart!==null){
+    elapsed=runningTime()
+    clockStart=null
+  }
+  updateTime()
+}
+function save(){
+  if(!state) return
+  try {localStorage.setItem(saveKey,JSON.stringify({state,history,moves,elapsed:runningTime()}))} catch {}
+}
+function restore(){
+  try {
+    const saved=JSON.parse(localStorage.getItem(saveKey))
+    const {state:game}=saved
+    if(game.columns.length!==7 || game.homes.length!==4 || !Array.isArray(saved.history)) return false
+    const cards=[...game.stock,...game.waste,...game.homes.flat(),...game.columns.flat().map(entry=>entry.card)]
+    if(cards.length!==52 || new Set(cards).size!==52 || cards.some(card=>!Number.isInteger(card) || card<0 || card>51)) return false
+    state=game
+    history=saved.history
+    moves=Number.isSafeInteger(saved.moves)?Math.max(0,saved.moves):history.length
+    elapsed=Number.isFinite(saved.elapsed)?Math.max(0,saved.elapsed):0
+    return true
+  } catch {return false}
+}
+function remember(){
+  history.push(structuredClone(state))
+  if(history.length>120) history.shift()
+  moves++
+}
+function completion(game){
+  if(game.stock.length || game.waste.length || game.columns.some(column=>column.some(entry=>!entry.up))) return null
+  const draft=structuredClone(game)
+  const plan=[]
+  while(draft.columns.some(column=>column.length)){
+    const index=draft.columns.findIndex((column,i)=>{
+      const top=column.at(-1)
+      return top && legal(draft,{pile:'columns',index:i,offset:column.length-1},{pile:'homes',index:suit(top.card)})
+    })
+    if(index<0) return null
+    const column=draft.columns[index]
+    const source={pile:'columns',index,offset:column.length-1}
+    const target={pile:'homes',index:suit(column.at(-1).card)}
+    transfer(draft,source,target)
+    plan.push({source,target})
+  }
+  return plan.length?plan:null
+}
+function hint(game){
+  const sources=game.columns.flatMap((column,index)=>column.flatMap((entry,offset)=>
+    entry.up?[{pile:'columns',index,offset}]:[]))
+  if(game.waste.length) sources.unshift({pile:'waste',index:0})
+  const options=[]
+  for(const source of sources){
+    const card=cardsAt(game,source)[0]
+    const home={pile:'homes',index:suit(card)}
+    if(legal(game,source,home)) options.push({source,target:home,priority:2})
+    for(let index=0;index<7;index++){
+      const target={pile:'columns',index}
+      if(!legal(game,source,target)) continue
+      if(!game.columns[index].length && source.pile==='columns' && !source.offset) continue
+      const reveals=source.pile==='columns' && source.offset>0 && !game.columns[source.index][source.offset-1].up
+      options.push({source,target,priority:reveals?3:1})
+    }
+  }
+  return options.sort((a,b)=>b.priority-a.priority)[0]||null
+}
 function focusPile(target){
   if(!target) return
   const pile=board.querySelector('[data-pile="'+target.pile+'"][data-index="'+target.index+'"]')
@@ -92,8 +173,13 @@ function face(card){
   el.classList.toggle('solitaireRed',red(card))
   const value=ranks[rank(card)]
   const pip=suits[suit(card)]
+  const layout=pipLayout[rank(card)]
+  const art=layout?'<span class="solitairePips">'+layout.map(position=>
+    '<span style="grid-area:'+(Math.floor(position/3)+1)+' / '+(position%3+1)+'">'+pip+'</span>').join('')+'</span>':
+    '<span class="solitaireMedallion">'+pip+'</span>'
   el.innerHTML='<span class="solitaireIndex" aria-hidden="true">'+value+
-    ' <span>'+pip+'</span></span><span class="solitairePip" aria-hidden="true">'+pip+'</span>'+
+    ' <span>'+pip+'</span></span><span class="solitaireArt" aria-hidden="true">'+art+
+    '<span class="solitaireMobilePip">'+pip+'</span></span>'+
     '<span class="solitaireIndex solitaireIndexBottom" aria-hidden="true">'+value+' <span>'+pip+'</span></span>'
   return el
 }
@@ -139,7 +225,14 @@ function render(){
     }
   }
   $('solitaireUndo').disabled=!history.length
-  $('solitaireStatus').textContent=won()?'Пасьянс собран!':'Ходов: '+history.length
+  finishPlan=completion(state)
+  $('solitaireFinish').hidden=!finishPlan
+  $('solitaireHint').disabled=won()
+  $('solitaireMoves').textContent=moves
+  $('solitaireProgress').textContent=state.homes.flat().length+' / 52'
+  $('solitaireStatus').textContent=won()?'Пасьянс собран!':''
+  syncClock()
+  save()
 }
 function targetAt(element){
   const target=element.closest('[data-pile]')
@@ -150,11 +243,16 @@ function select(el){
   selected=el?.source||null
   if(selected) el.setAttribute('aria-pressed','true')
 }
+function clearHint(){
+  for(const el of board.querySelectorAll('.solitaireHint')) el.classList.remove('solitaireHint')
+  if(!won()) $('solitaireStatus').textContent=''
+}
 board.onclick=e=>{
   if(suppressClick && e.detail){
     suppressClick=false
     return
   }
+  clearHint()
   const el=e.target.closest('button')
   const target=targetAt(e.target)
   if(!target) return
@@ -198,6 +296,7 @@ board.onpointermove=e=>{
   if(!drag.preview){
     if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4) return
     board.setPointerCapture(e.pointerId)
+    clearHint()
     select(null)
     const preview=document.createElement('div')
     preview.className='solitaireDragPreview'
@@ -243,12 +342,16 @@ function restart(){
   endDrag()
   state=deal()
   history=[]
+  moves=0
+  elapsed=0
+  clockStart=null
   selected=null
   render()
 }
 $('solitaireUndo').onclick=()=>{
   if(!history.length) return
   state=history.pop()
+  moves--
   selected=null
   render()
   if(!history.length) focusPile({pile:'stock',index:0})
@@ -258,9 +361,43 @@ $('solitaireNew').onclick=()=>{
   restart()
   focusPile({pile:'stock',index:0})
 }
-function start(){
-  $('exit').onclick=()=>location.assign(gameUrl())
-  restart()
+$('solitaireHint').onclick=()=>{
+  clearHint()
+  const suggestion=hint(state)
+  const outline=(target,card=false)=>{
+    const pile=board.querySelector('[data-pile="'+target.pile+'"][data-index="'+target.index+'"]')
+    const el=card?[...pile.querySelectorAll('button')].find(button=>button.source?.offset===target.offset):pile
+    el?.classList.add('solitaireHint')
+  }
+  if(suggestion){
+    outline(suggestion.source,true)
+    outline(suggestion.target)
+    $('solitaireStatus').textContent='Перенесите выделенную карту или стопку на подсвеченное место.'
+  } else if(state.stock.length || state.waste.length){
+    outline({pile:'stock',index:0})
+    $('solitaireStatus').textContent=state.stock.length?'Возьмите карту из колоды.':'Переверните сброс, чтобы снова пройти колоду.'
+  } else $('solitaireStatus').textContent='Среди открытых карт очевидного хода нет. Попробуйте отменить ход.'
 }
+$('solitaireFinish').onclick=()=>{
+  if(!finishPlan) return
+  remember()
+  for(const {source,target} of finishPlan) transfer(state,source,target)
+  selected=null
+  render()
+  $('solitaireNew').focus()
+}
+function start(){
+  $('exit').onclick=()=>{save();location.assign(gameUrl())}
+  if(restore()) render()
+  else restart()
+  clearInterval(timer)
+  timer=setInterval(updateTime,1000)
+}
+document.addEventListener('visibilitychange',()=>{
+  if(!state) return
+  syncClock()
+  save()
+})
+window.addEventListener('pagehide',save)
 registerGame('S',{title:'Косынка',route:'solitaire',panel:'solitaireGame',start})
 }

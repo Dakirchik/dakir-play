@@ -17,16 +17,45 @@
 #solitaireGame h1{margin:0;font:700 clamp(var(--type-4),5vw,var(--type-5))/1.22 var(--font-display)}
 .solitaireActions{display:flex;flex-wrap:wrap;gap:var(--space-2)}
 #solitaireGame .gameTitle{flex-wrap:wrap}
-#solitaireHelp,#solitaireStatus{font-size:var(--type-1)}
+#solitaireHelp,#solitaireStatus,.solitaireRules{font-size:var(--type-1)}
+.solitaireToolbar{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:var(--space-3);
+  padding:var(--space-3);
+  border:1px solid var(--line);
+  border-radius:var(--radius-3);
+  background:var(--surface);
+}
+.solitaireStats{display:flex;flex-wrap:wrap;gap:var(--space-5);margin:0}
+.solitaireStats dt{color:var(--muted);font-size:var(--type-0)}
+.solitaireStats dd{
+  margin:var(--space-1) 0 0;
+  font:700 var(--type-3)/1.15 var(--font-display);
+  font-variant-numeric:tabular-nums;
+}
+.solitaireRules{margin-block:var(--space-3);color:var(--muted)}
+.solitaireRules summary{cursor:pointer;width:fit-content;padding-block:var(--space-1)}
+#solitaireStatus:not(:empty){
+  padding:var(--space-3) var(--space-4);
+  border:1px solid var(--line);
+  border-radius:var(--radius-2);
+  background:var(--surface);
+}
+.solitaireHint{outline:2px solid var(--accent);outline-offset:3px}
+.solitaireFace.solitaireHint{outline-offset:-3px}
 #solitaireBoard{
-  --stack-step:clamp(14px,4vw,36px);
+  --stack-step:clamp(17px,4vw,36px);
   --stack-back:clamp(9px,2.4vw,20px);
   padding:clamp(var(--space-2),2vw,var(--space-5));
   border:1px solid var(--line);
   border-radius:var(--radius-3);
   background:
-    repeating-linear-gradient(45deg,transparent 0 3px,color-mix(in srgb,var(--accent) 4%,transparent) 3px 4px),
-    radial-gradient(ellipse at 50% 0%,var(--tint),var(--surface) 72%);
+    repeating-linear-gradient(45deg,transparent 0 3px,color-mix(in srgb,var(--brand-snow) 3%,transparent) 3px 4px),
+    radial-gradient(ellipse at 50% 0%,var(--brand-amethyst),var(--brand-void) 78%);
+  box-shadow:inset 0 0 0 4px color-mix(in srgb,var(--brand-amber) 14%,transparent);
 }
 .solitaireRow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,var(--space-3))}
 #solitaireTop{margin-bottom:var(--space-5)}
@@ -50,9 +79,9 @@
 #solitaireColumns .solitaireCard + .solitaireCard{margin-top:calc(var(--stack-step) - 140cqw)}
 #solitaireColumns .solitaireBack + .solitaireCard{margin-top:calc(var(--stack-back) - 140cqw)}
 .solitaireSlot{
-  color:var(--muted);
-  background:color-mix(in srgb,var(--bg) 75%,transparent);
-  border:1px dashed var(--edge);
+  color:var(--brand-snow);
+  background:color-mix(in srgb,var(--brand-void) 70%,transparent);
+  border:1px dashed color-mix(in srgb,var(--brand-snow) 52%,transparent);
 }
 .solitaireFace,.solitaireFace:hover{
   align-items:flex-start;
@@ -75,14 +104,32 @@
 .solitaireFace span{pointer-events:none}
 .solitaireIndex{position:absolute;top:8%;left:8%;font-size:clamp(.65rem,1.8vw,var(--type-3))}
 .solitaireIndexBottom{inset:auto 8% 8% auto;transform:rotate(180deg)}
-.solitairePip{
+.solitaireArt{
   position:absolute;
-  inset:0;
+  inset:23% 22%;
   display:grid;
   place-items:center;
-  font-size:clamp(1rem,5vw,3rem);
-  opacity:.88;
 }
+.solitairePips{
+  width:100%;
+  height:100%;
+  display:grid;
+  grid-template:repeat(5,1fr)/repeat(3,1fr);
+  place-items:center;
+  font-size:clamp(.65rem,1.9vw,var(--type-3));
+  line-height:1;
+}
+.solitaireMedallion{
+  display:grid;
+  place-items:center;
+  width:100%;
+  height:100%;
+  border:1px solid color-mix(in srgb,currentColor 30%,transparent);
+  border-radius:42%;
+  background:radial-gradient(color-mix(in srgb,var(--brand-violet) 14%,transparent),transparent 72%);
+  font-size:clamp(1rem,4vw,2.4rem);
+}
+.solitaireMobilePip{display:none}
 .solitaireBack,.solitaireBack:hover{
   color:var(--brand-snow);
   background:repeating-linear-gradient(135deg,var(--brand-amethyst) 0 5px,var(--brand-void) 5px 10px);
@@ -109,5 +156,8 @@
   .solitaireCover{flex-direction:column;align-items:stretch}
   .solitaireCover img{order:-1;width:100%;max-height:210px}
   .solitaireCard{gap:0}
-  .solitaireIndexBottom{display:none}
+  .solitaireIndexBottom,.solitairePips,.solitaireMedallion{display:none}
+  .solitaireMobilePip{display:block;font-size:clamp(.95rem,4vw,1.4rem)}
+  .solitaireActions{gap:var(--space-1)}
+  .solitaireActions button{padding-inline:var(--space-2)}
 }
