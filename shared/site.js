@@ -30,13 +30,6 @@ function closeConnectionDialog(){
   const modal=$('modal')
   if(modal.open && (modal.dataset.kind==='invite' || modal.querySelector('#roomCode,#pairStatus,#cameraText'))) modal.close()
 }
-function showRestartPrompt(message,accept){
-  const panel=$('restartPrompt')
-  const text=$('restartPromptText')
-  panel.hidden=!message
-  if(text.textContent!==(message||'')) text.textContent=message||''
-  $('restartPromptAccept').onclick=message?accept:null
-}
 $('close').onclick=()=>$('modal').close()
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 function generate(length){
@@ -226,9 +219,8 @@ window.addEventListener('DOMContentLoaded',()=>{
   const match=location.hash.match(/^#(host=)?([A-HJ-NP-Z2-9]{8})$/i)
   if(match){
     const room=match[2].toUpperCase()
-    let owner=false
     const game=games.get(room[0])
-    try {owner=!!match[1] && !!sessionStorage.getItem((game?.roomStorage || 'fleet-')+room)} catch {}
+    const owner=!!match[1] && !!gameSave((game?.roomStorage || 'fleet-')+room,'session').read()
     return openGame(room,owner)
   }
   const params=new URLSearchParams(location.search)

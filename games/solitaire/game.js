@@ -9,7 +9,7 @@ const suit=card=>Math.floor(card/13)
 const red=card=>suit(card)%2===1
 let state,history,selected,drag
 let suppressClick=false
-const saveKey='dakir-solitaire-v1'
+const savedGame=gameSave('dakir-solitaire-v1')
 let moves=0,elapsed=0,clockStart=null,timer
 let finishPlan=null
 const pipLayout={
@@ -79,11 +79,11 @@ function syncClock(){
 }
 function save(){
   if(!state) return
-  try {localStorage.setItem(saveKey,JSON.stringify({state,history,moves,elapsed:runningTime()}))} catch {}
+  savedGame.write({state,history,moves,elapsed:runningTime()})
 }
 function restore(){
   try {
-    const saved=JSON.parse(localStorage.getItem(saveKey))
+    const saved=savedGame.read()
     const {state:game}=saved
     if(game.columns.length!==7 || game.homes.length!==4 || !Array.isArray(saved.history)) return false
     const cards=[...game.stock,...game.waste,...game.homes.flat(),...game.columns.flat().map(entry=>entry.card)]

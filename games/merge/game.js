@@ -4,7 +4,7 @@ const directions=['left','up','right','down']
 const board=$('mergeBoard')
 const tiles=[]
 const format=new Intl.NumberFormat('ru')
-const saveKey='play-merge-v1'
+const savedGame=gameSave('play-merge-v1')
 let cells,score,record,finished,gesture
 let motion=null,queued=null
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -54,11 +54,11 @@ function spawn(){
   return index
 }
 function save(){
-  try {localStorage.setItem(saveKey,JSON.stringify({cells,score}))} catch {}
+  savedGame.write({cells,score})
 }
 function restore(){
   try {
-    const saved=JSON.parse(localStorage.getItem(saveKey))
+    const saved=savedGame.read()
     if(!Array.isArray(saved?.cells) || saved.cells.length!==width*width ||
         !saved.cells.some(Boolean) || !saved.cells.every(n=>n===0 || n>=2 && Number.isSafeInteger(n) && Number.isInteger(Math.log2(n))) ||
         !Number.isSafeInteger(saved.score) || saved.score<0) return false

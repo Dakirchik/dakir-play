@@ -6,7 +6,7 @@ const glyphs=[
 ]
 const maxAttempts=5
 let codeSeed=0,paintedPuzzle,paintedRole
-const glyphList=$('safeGlyphs'),lookup=$('safeLookup'),messages=$('safeMessages')
+const glyphList=$('safeGlyphs'),lookup=$('safeLookup')
 function puzzle(round){
   let state=(codeSeed+round*7919)%2147483647 || 1
   const next=limit=>{
@@ -72,15 +72,13 @@ function renderPuzzle(game,operator){
     })
   }
 }
-function renderBoard(game,enabled,local,player,{connected,pending}){
+function renderBoard(game,enabled,local,player,{pending}){
   const operator=game.turn===player
   const terminal=winner(game)!==undefined
   $('safeRole').textContent=operator?'Оператор':'Шифровальщик'
   $('safeRoleHelp').textContent=operator?'Назовите напарнику символы и направления стрелок слева направо. Затем введите четыре цифры.':'Используйте таблицу и стрелки, которые назовёт оператор. Передайте ему четыре цифры по порядку.'
   $('safeConsole').hidden=!operator
   $('safeManual').hidden=operator
-  $('safeMessage').disabled=!connected
-  $('safeSend').disabled=!connected
   $('safeSubmit').disabled=!enabled
   $('safeCode').disabled=!enabled
   $('safeAttempts').textContent=game.won?'Вы открыли сейф вместе.':terminal?'Код сейфа: '+game.puzzle.solution:
@@ -92,16 +90,12 @@ function renderBoard(game,enabled,local,player,{connected,pending}){
     renderPuzzle(game,operator)
   }
 }
-function onChat(text,own){
-  const message=document.createElement('li'),author=document.createElement('strong')
-  author.textContent=own?'Вы':'Напарник'
-  message.append(author,document.createTextNode(text))
-  messages.append(message)
-  while(messages.children.length>60) messages.firstElementChild.remove()
-  messages.scrollTop=messages.scrollHeight
-}
+const chat=createRoomChat({
+  form:$('safeChatForm'),input:$('safeMessage'),button:$('safeSend'),messages:$('safeMessages'),peerLabel:'Напарник'
+})
 const room=createTurnRoom({
-  prefix:'safe',title,storage,empty,play,canPlay,replay,winner,renderBoard,onChat,
+  prefix:'safe',title,storage,empty,play,canPlay,replay,winner,renderBoard,chat,peerName:'Напарник',
+  turnText:(game,player)=>game.turn===player?'Введите код сейфа':'Передайте оператору подсказку',
   resultText:game=>game.won?'Сейф открыт!':'Попытки закончились'
 })
 $('safeUnlock').onsubmit=e=>{
@@ -109,17 +103,11 @@ $('safeUnlock').onsubmit=e=>{
   const input=$('safeCode')
   if(room.choose(input.value)) input.value=''
 }
-$('safeChatForm').onsubmit=e=>{
-  e.preventDefault()
-  const input=$('safeMessage')
-  if(room.sendChat(input.value)) input.value=''
-}
 $('safeRules').onclick=()=>dialog('<h2>Правила игры</h2><p>Оператор видит четыре символа со стрелками. Шифровальщик видит таблицу цифр и пояснение к стрелкам. Обменивайтесь подсказками в чате и найдите код за пять попыток.</p><p>После окончания можно сыграть ещё раз и поменяться ролями.</p>')
 function start(code,host,computer,offer){
   codeSeed=0
   for(const char of code) codeSeed=(codeSeed*37+char.charCodeAt(0))%2147483647
   paintedPuzzle=null
-  messages.replaceChildren()
   room.start(code,host,false,offer)
 }
 registerGame('V',{title,route:'safe',rooms:true,panel:'safeGame',roomStorage:storage,start})

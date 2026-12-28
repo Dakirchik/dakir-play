@@ -263,7 +263,7 @@ let dragEnd=-Infinity
 let fleet,selected,size,vertical,last,anchor
 let opponent=''
 let mode='normal'
-let code,host,bot,link,online,registered,problem,animating=false
+let code,host,bot,session,online,registered,problem,animating=false
 let local,remote,round,seat,guest,pending,botFleet,revealedFleet
 let effectTimer,botTimer
 let countdownTimer,deadline=0
@@ -305,14 +305,13 @@ function tick(){
 function blank(ready=false){
   return {ready,started:ready,shots:[],hits:[],sunk:[],again:false}
 }
-const soloSave='play-battle-solo-v1'
+const soloSave=gameSave('play-battle-solo-v1')
+const roomSave=()=>gameSave('fleet-'+code,'session')
 function save(){
   if(!bot && !code) return
   const data={host,seat,guest,round,local,remote,fleet,pending,last,mode,revealedFleet}
-  try {
-    if(bot) localStorage.setItem(soloSave,JSON.stringify({...data,botFleet,notes:[...notes]}))
-    else sessionStorage.setItem('fleet-'+code,JSON.stringify(data))
-  } catch {}
+  if(bot) soloSave.write({...data,botFleet,notes:[...notes]})
+  else roomSave().write(data)
 }
 function soloSaveValid(stored){
   const validBoard=board=>Array.isArray(board?.shots) && Array.isArray(board.hits) && Array.isArray(board.sunk)
@@ -336,7 +335,7 @@ function fresh(number){
   if(bot) botFleet=randomFleet()
   redistribute(randomFleet())
 }
-function invite(){showInvite(code,'Морской бой')}
+function invite(){session.invite()}
 $('invite').onclick=invite
 function start(room,creator,computer=false,offer=null){
   $('setup').insertBefore($('profile'),$('modes'))
@@ -351,8 +350,7 @@ function start(room,creator,computer=false,offer=null){
   $('exit').hidden=false
   $('notice').textContent=''
   $('battleNew').hidden=!bot
-  let stored
-  try {stored=JSON.parse(bot?localStorage.getItem(soloSave):sessionStorage.getItem('fleet-'+code))} catch {}
+  const stored=bot?soloSave.read():roomSave().read()
   seat=generate(24)
   guest=null
   if(bot?soloSaveValid(stored):stored?.host===host){
@@ -370,63 +368,19 @@ function start(room,creator,computer=false,offer=null){
   } else fresh(1)
   if(bot) scheduleBot()
   if(!bot){
-    connect(!!offer,offer)
+    session=createRoomSession({
+      code,title:'Морской бой',host,seat,guest,onMessage:receive,onOpen:sync,
+      onState(next){
+        ;({guest,online,registered,error:problem,manual:showDirect}=next)
+        render()
+      }
+    })
+    session.connect(!!offer,offer)
   }
 }
 let showDirect
 $('direct').onclick=()=>{
-  if(online || bot) return
-  if(showDirect) return showDirect()
-  connect(true)
-}
-let reopenTimer
-function connect(manual=false,incoming=null){
-  clearTimeout(reopenTimer)
-  link?.stop()
-  showDirect=null
-  online=registered=false
-  problem=''
-  render()
-  const events={
-    accept:token=>typeof token==='string' && (!guest || guest===token),
-    registered(){
-      registered=true
-      render()
-      if(host && !online && !guest && !$('modal').open) invite()
-    },
-    open(token){
-      if(host) guest=token
-      online=true
-      closeConnectionDialog()
-      showDirect=null
-      sync()
-      render()
-    },
-    offline(){
-      online=false
-      render()
-    },
-    reconnect(){
-      reopenTimer=setTimeout(()=>connect(),1200)
-    },
-    error(reason){
-      problem=reason
-      online=false
-      if($('url') || $('pairStatus')) $('modal').close()
-      showDirect=null
-      render()
-    },
-    receive
-  }
-  if(manual){
-    try {link=directRoom(code,host,seat,events)}
-    catch {return events.error('Не удалось запустить WebRTC. Откройте игру в Chrome или Safari.')}
-    problem='Прямое соединение · '+code
-    showDirect=directInvite(code,host,link,incoming)
-    render()
-  } else {
-    link=connectRoom(code,host,seat,events)
-  }
+  if(!bot) session.openDirect()
 }
 $('nickname').addEventListener('change',()=>{
   if(!local || local.ready) return
@@ -437,7 +391,7 @@ function sync(){
   if(bot || !online) return
   const data={type:'state',round,board:local,pending,mode,nickname:playerName($('nickname').value)}
   if(remote.hits.length===20) data.reveal=fleet
-  link.send(data)
+  session.send(data)
 }
 function validReveal(ships,board){
   if(!Array.isArray(ships) || ships.length!==sizes.length) return false
@@ -559,13 +513,10 @@ function again(){
 }
 $('battleRestart').onclick=()=>{
   if(bot || !online || local.again || finished()) return
-  const message=remote.again?'Соперник уже согласился. Текущая партия завершится.':'Текущая партия завершится после подтверждения соперника.'
-  dialog('<h2>Начать новую игру?</h2><p>'+message+'</p><button class="primary" id="battleConfirmRestart">Подтвердить</button>')
   const requestedRound=round
-  $('battleConfirmRestart').onclick=()=>{
-    $('modal').close()
+  confirmGameRestart({local:false,accepting:remote.again,confirm(){
     if(round===requestedRound && online && !local.again && !finished()) again()
-  }
+  }})
 }
 $('battleNew').onclick=()=>{
   if(!bot) return
@@ -576,7 +527,7 @@ $('battleNew').onclick=()=>{
     fresh(1)
   }
 }
-$('retry').onclick=()=>connect()
+$('retry').onclick=()=>session.connect()
 $('exit').onclick=()=>{
   if(bot){
     save()
@@ -586,9 +537,8 @@ $('exit').onclick=()=>{
   }
   dialog('<h2>Вернуться к играм?</h2><p>Текущая партия завершится.</p><button class="primary" id="leave">К списку игр</button>')
   $('leave').onclick=()=>{
-    clearTimeout(reopenTimer)
-    link?.send({type:'leave'})
-    if(code) sessionStorage.removeItem('fleet-'+code)
+    session.leave()
+    if(code) roomSave().clear()
     location.assign(gameUrl())
   }
 }

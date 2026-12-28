@@ -13,7 +13,8 @@
 <link rel="stylesheet" href="games/solitaire/board.css?v=table">
 <link rel="stylesheet" href="games/squares/board.css">
 <link rel="stylesheet" href="games/race/board.css">
-<link rel="stylesheet" href="games/safe/board.css">
+<link rel="stylesheet" href="shared/room-chat.css">
+<link rel="stylesheet" href="games/safe/board.css?v=utils">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
 <a class="brand" href="./" aria-label="DAKIR Play"><img id="logo" src="shared/assets/logos/logo-dark.svg" width="124" alt="DAKIR"><span>Play</span></a>
@@ -275,11 +276,11 @@
       <p id="safeAttempts" role="status"></p>
       <button id="safeAgain" type="button" class="primary" hidden>Сыграть ещё</button>
     </section>
-    <section class="safePanel safeChat" aria-labelledby="safeChatTitle">
+    <section class="safePanel roomChat" aria-labelledby="safeChatTitle">
       <h2 id="safeChatTitle">Чат комнаты</h2>
-      <ol id="safeMessages" role="log" aria-label="Сообщения в комнате"></ol>
-      <form id="safeChatForm">
-        <input id="safeMessage" aria-label="Сообщение напарнику" placeholder="Написать напарнику" maxlength="280" autocomplete="off" required>
+      <ol class="roomChatMessages" id="safeMessages" role="log" aria-label="Сообщения в комнате"></ol>
+      <form class="roomChatForm" id="safeChatForm">
+        <input class="roomChatInput" id="safeMessage" aria-label="Сообщение напарнику" placeholder="Написать напарнику" maxlength="280" autocomplete="off" required>
         <button id="safeSend" type="submit">Отправить</button>
       </form>
     </section>
@@ -292,10 +293,10 @@
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/site.js?v=safe"></script><script src="games/battle/game.js?v=room-prompt"></script><script src="games/merge/game.js?v=autosave"></script>
-<script src="games/solitaire/game.js?v=drag-fix"></script>
-<script src="shared/turn-room.js?v=safe"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=utils"></script><script src="shared/room-session.js"></script><script src="shared/restart.js"></script><script src="shared/room-chat.js"></script><script src="games/battle/game.js?v=utils"></script><script src="games/merge/game.js?v=utils"></script>
+<script src="games/solitaire/game.js?v=utils"></script>
+<script src="shared/turn-room.js?v=utils"></script>
 <script src="games/squares/game.js?v=turn-room"></script>
 <script src="games/race/game.js"></script>
-<script src="games/safe/game.js"></script>
+<script src="games/safe/game.js?v=utils"></script>
 </html>
