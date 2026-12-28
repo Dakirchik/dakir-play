@@ -24,17 +24,20 @@ button.cell{min-height:0;min-width:0;padding:0;display:grid;place-items:center}
 .deck.above:before{top:-2px;border-top:1px solid #769aba;border-top-left-radius:0;border-top-right-radius:0;box-shadow:none}
 .deck.below:before{bottom:-2px;border-bottom:none;border-bottom-left-radius:0;border-bottom-right-radius:0}
 .deck.selected:before{background:var(--action);border-color:var(--onAction)}
-#enemy .cell:enabled{cursor:crosshair}
+#enemy .cell[aria-disabled="false"]{cursor:crosshair}
+#enemy.marking .cell[aria-disabled="false"],#enemy .cell.note{cursor:pointer}
 @media (hover:hover) and (pointer:fine){
-  .cell:enabled:hover{background:var(--tint)}
+  .cell:enabled:not([aria-disabled="true"]):hover{background:var(--tint)}
 }
 
 .cell:disabled{opacity:1}
 /* Pin marks to the cell, including on mobile where grid buttons have no intrinsic height. */
 #game{
-  --wound:#df303b;
-  --wreck:#ac162a;
-  --redEdge:#ff898d;
+  --wound:#a83c13;
+  --woundEdge:#ffc16d;
+  --wreck:#451525;
+  --wreckEdge:#ff809c;
+  --wreckFill:repeating-linear-gradient(135deg,#9b314b 0 2px,transparent 2px 6px),var(--wreck);
 }
 .cell.miss:after{
   content:'';
@@ -50,20 +53,21 @@ button.cell{min-height:0;min-width:0;padding:0;display:grid;place-items:center}
   position:absolute;
   inset:1px;
   background:var(--wound);
-  border:1px solid var(--redEdge);
+  border:1px solid var(--woundEdge);
   border-radius:5px;
   box-shadow:none;
 }
 .board .cell.sunk:before{
   inset:0;
-  background:var(--wreck);
+  background:var(--wreckFill);
+  border-color:var(--wreckEdge);
   border-radius:4px;
 }
 .board .sunk.left:before{left:-2px;border-left:none;border-top-left-radius:0;border-bottom-left-radius:0}
 .board .sunk.right:before{right:-1px;border-right:none;border-top-right-radius:0;border-bottom-right-radius:0}
 .board .sunk.above:before{top:-2px;border-top:none;border-top-left-radius:0;border-top-right-radius:0}
 .board .sunk.below:before{bottom:-1px;border-bottom:none;border-bottom-left-radius:0;border-bottom-right-radius:0}
-.cell.hit:after,.cell.sunk:after{
+.cell.hit:after{
   content:'';
   position:absolute;
   inset:20%;
@@ -72,6 +76,33 @@ button.cell{min-height:0;min-width:0;padding:0;display:grid;place-items:center}
   z-index:1;
   pointer-events:none;
 }
+.cell.note:after{
+  content:'';
+  position:absolute;
+  inset:28%;
+  border:2px solid var(--muted);
+  border-radius:50%;
+  pointer-events:none;
+}
+.fleetSummary{
+  display:flex;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:6px 10px;
+  padding:0;
+  margin:12px 0 0;
+  list-style:none;
+  color:var(--muted);
+  font-size:.75rem;
+  font-variant-numeric:tabular-nums;
+}
+.fleetSummary[hidden]{display:none}
+.fleetSummary li,.fleetHull{display:flex;align-items:center;gap:4px}
+.fleetHull{gap:1px}
+.fleetHull i{width:7px;height:7px;border-radius:2px;background:var(--accent)}
+.fleetSummary .depleted i{background:transparent;border:1px solid currentColor}
+.markControls{display:flex;justify-content:center;margin-top:12px}
+#markCells[aria-pressed="true"]{border-color:var(--accent);background:var(--tint);color:var(--accent)}
 .last{outline:2px solid var(--accent);outline-offset:-2px;z-index:2}
 #controls{margin-top:16px;gap:12px}
 #controls button{flex:1}
@@ -206,7 +237,7 @@ button.cell{min-height:0;min-width:0;padding:0;display:grid;place-items:center}
 .markers span:before{content:'';width:14px;height:14px;border-radius:3px}
 #missKey:before{width:9px;height:9px;border-radius:50%;background:var(--ink)}
 .hitKey:before{background:linear-gradient(45deg,transparent 43%,white 44% 56%,transparent 57%),linear-gradient(-45deg,transparent 43%,white 44% 56%,transparent 57%),var(--wound)}
-.markers .sunkKey:before{width:24px;background:var(--wreck);border:1px solid var(--redEdge)}
+.markers .sunkKey:before{width:24px;background:var(--wreckFill);border:1px solid var(--wreckEdge)}
 @media(max-width:639px){
   .roomInfo{gap:4px}
   #modeName,.markers{font-size:.75rem}

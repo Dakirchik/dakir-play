@@ -15,7 +15,7 @@
 <button id="how" data-icon="question">Как играть</button>
 <button id="sound" hidden aria-label="Включить звук"></button>
 <button id="theme" aria-label="Сменить тему"></button>
-<button id="exit" hidden>Выйти</button>
+<button id="exit" hidden>К играм</button>
 </nav></header>
 <main id="main">
 <section id="lobby">
@@ -54,6 +54,7 @@
   <div id="mine" class="board"></div>
   <div id="countdown" hidden><span>До начала боя</span><strong id="seconds"></strong></div>
 </div>
+<ul id="ownFleet" class="fleetSummary" aria-label="Оставшиеся корабли моего флота" hidden></ul>
 <div id="placement" hidden>
   <button id="rotate">
     <span id="direction" aria-hidden="true"></span>
@@ -83,6 +84,8 @@
 <section class="card" id="target" hidden>
 <div class="heading"><h2 data-icon="aim"><span id="opponentName">Поле противника</span></h2><span id="remaining"></span></div>
 <div id="enemy" class="board"></div>
+<ul id="rivalFleet" class="fleetSummary" aria-label="Оставшиеся корабли соперника"></ul>
+<div class="markControls"><button id="markCells" type="button" aria-pressed="false">Пометки</button></div>
 <div id="report" aria-live="polite"></div>
 <div class="markers">
   <span id="missKey">Промах</span>

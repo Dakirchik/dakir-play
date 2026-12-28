@@ -32,7 +32,8 @@ $('rules').onclick=()=>dialog(`<h2>Правила игры</h2>
 <p>Нажмите на корабль, затем на новую клетку для его перемещения. Кнопка «Повернуть» меняет направление. Красные крестики показывают, где корабли соприкасаются. Чтобы снять его, выберите «Убрать».</p>
 <p>Когда оба игрока готовы, первым стреляет создатель комнаты. В реванше первым ходит второй игрок. Попадание даёт ещё один выстрел. При промахе ход переходит сопернику.</p>
 <p>В обычном режиме точки показывают промахи. В сложном промахи исчезают, и повторный выстрел по пустой клетке снова передаёт ход сопернику.</p>
-<p>Красная клетка с крестом — попадание. Когда корабль тонет, весь его корпус становится тёмно-красным. Побеждает тот, кто первым потопит флот соперника.</p>`)
+<p>Оранжевая клетка с крестом — повреждённая палуба. Потопленный корабль целиком покрывается диагональной штриховкой. Побеждает тот, кто первым потопит флот соперника.</p>
+<p>На поле соперника можно пометить клетку правой кнопкой мыши или включить «Пометки» и нажать на клетку. Повторное нажатие снимает пометку.</p>`)
 function beginPlacement(ship,length){
   selected=ship
   size=length
@@ -153,7 +154,11 @@ function board(id){
       const cell=document.createElement('button')
       cell.dataset.index=n
       cell.onclick=e=>{
-        if(id==='enemy') return fire(n)
+        if(id==='enemy'){
+          if(cell.getAttribute('aria-disabled')==='true') return
+          if(marking || notes.has(n)) return toggleNote(n)
+          return fire(n)
+        }
         if(e.detail && performance.now()-dragEnd<300) return
         edit(n)
       }
@@ -166,6 +171,23 @@ function board(id){
 const mine=board('mine'),enemy=board('enemy')
 function alreadyMarked(board,n){
   return (mode==='hard'?board.hits:board.shots).includes(n)
+}
+const notes=new Set()
+let marking=false
+function toggleNote(n){
+  if(!playing() || pending===n || alreadyMarked(remote,n)) return
+  if(!notes.delete(n)) notes.add(n)
+  render()
+}
+$('enemy').oncontextmenu=e=>{
+  const cell=e.target.closest('.cell')
+  if(!cell) return
+  e.preventDefault()
+  toggleNote(Number(cell.dataset.index))
+}
+$('markCells').onclick=()=>{
+  marking=!marking
+  render()
 }
 const resultLabel={miss:', промах',hit:', попадание',sunk:', потоплен'}
 function paint(cells,ships,board,disabled){
@@ -184,11 +206,16 @@ function paint(cells,ships,board,disabled){
       if(!hits.includes(n)) result='miss'
       else result=ship?.every(m=>hits.includes(m))?'sunk':'hit'
     }
+    const note=cells===enemy && !marked && notes.has(n)
+    if(note) cls+=' note'
     if(result) cls+=' '+result
     if(result && last?.n===n && (cells===enemy)===last.mine) cls+=' last'
-    cell.ariaLabel=letters[n%10]+(row(n)+1)+(resultLabel[result] || (ship?', корабль':''))
+    cell.ariaLabel=letters[n%10]+(row(n)+1)+(resultLabel[result] || (note?', пометка':ship?', корабль':''))
     cell.className=cls
-    cell.disabled=disabled || marked
+    if(cells===enemy){
+      cell.setAttribute('aria-disabled',String(disabled || marked))
+      cell.tabIndex=disabled || marked?-1:0
+    } else cell.disabled=disabled || marked
   })
 }
 function followPointer(cell){
@@ -283,6 +310,8 @@ function fresh(number){
   stopCountdown()
   clearTimeout(effectTimer)
   animating=false
+  notes.clear()
+  marking=false
   local=blank()
   remote=blank(bot)
   round=number
@@ -443,12 +472,26 @@ function fire(n){
     render()
   }
 }
+function botTarget({shots,hits,sunk}){
+  const wrecks=sunk.flat()
+  const wounds=hits.filter(n=>!wrecks.includes(n))
+  const open=Array.from({length:100},(_,n)=>n).filter(n=>!shots.includes(n))
+  const available=open.filter(n=>!wrecks.some(m=>touches(n,m)) &&
+    !wounds.some(m=>Math.abs(row(n)-row(m))===1 && Math.abs(n%10-m%10)===1))
+  const adjacent=(n,m)=>Math.abs(row(n)-row(m))+Math.abs(n%10-m%10)===1
+  const targets=available.filter(n=>wounds.some(m=>{
+    if(!adjacent(n,m)) return false
+    const neighbor=wounds.find(other=>adjacent(m,other))
+    return neighbor===undefined || (row(n)===row(m))===(row(m)===row(neighbor))
+  }))
+  const choices=targets.length?targets:available.length?available:open
+  return choices[Math.floor(Math.random()*choices.length)]
+}
 function scheduleBot(){
   clearTimeout(botTimer)
   if(!bot || !playing() || mineTurn()) return
   botTimer=setTimeout(()=>{
-    const choices=mine.flatMap((_,i)=>local.shots.includes(i)?[]:[i])
-    const n=choices[Math.floor(Math.random()*choices.length)]
+    const n=botTarget(local)
     resolve(local,fleet,n)
     impact(n,false)
   },700)
@@ -472,7 +515,7 @@ function again(){
 }
 $('retry').onclick=()=>connect()
 $('exit').onclick=()=>{
-  dialog('<h2>Покинуть комнату?</h2><p>Текущая партия завершится.</p><button class="primary" id="leave">Выйти в меню</button>')
+  dialog('<h2>Вернуться к играм?</h2><p>Текущая партия завершится.</p><button class="primary" id="leave">К списку игр</button>')
   $('leave').onclick=()=>{
     clearTimeout(reopenTimer)
     link?.send({type:'leave'})
@@ -574,6 +617,20 @@ function connectionLabel(rival,fight){
   if(guest) return 'Соперник вне сети'
   return host?'Комната '+code:'Входим в комнату…'
 }
+function fleetSummary(id,sunk){
+  const items=[]
+  for(let length=4;length>=1;length--){
+    const total=5-length
+    const left=total-sunk.filter(ship=>ship.length===length).length
+    const item=document.createElement('li')
+    item.classList.toggle('depleted',left===0)
+    item.setAttribute('aria-label',names[length]+': '+left+' из '+total)
+    item.title=names[length]+': '+left+' из '+total
+    item.innerHTML='<span class="fleetHull" aria-hidden="true">'+'<i></i>'.repeat(length)+'</span><span>'+left+'/'+total+'</span>'
+    items.push(item)
+  }
+  $(id).replaceChildren(...items)
+}
 function render(){
   save()
   const ready=local.ready
@@ -594,6 +651,7 @@ function render(){
   $('direct').textContent=showDirect?'Открыть обмен':'Связь вручную'
   renderMode(fight)
   $('target').hidden=!fight
+  $('ownFleet').hidden=!fight
   $('setup').hidden=fight
   $('controls').hidden=ready || !!size
   document.querySelector('.layout').classList.toggle('fight',fight)
@@ -604,8 +662,17 @@ function render(){
   placementControls()
   if(fight){
     stopCountdown()
-    paint(enemy,remote.sunk,remote,!online || ended || !mineTurn() || animating || pending!=null)
-    if(pending!=null) enemy[pending].classList.add('aiming')
+    fleetSummary('ownFleet',local.sunk)
+    fleetSummary('rivalFleet',remote.sunk)
+    $('markCells').disabled=ended
+    $('markCells').setAttribute('aria-pressed',String(marking && !ended))
+    $('enemy').classList.toggle('marking',marking && !ended)
+    paint(enemy,remote.sunk,remote,ended || (!marking && (!online || !mineTurn() || animating || pending!=null)))
+    if(pending!=null){
+      enemy[pending].setAttribute('aria-disabled','true')
+      enemy[pending].tabIndex=-1
+      enemy[pending].classList.add('aiming')
+    }
     if(last){
       const showPosition=mode==='normal' || last.result!=='Мимо'
       const position=showPosition?' · '+letters[last.n%10]+(row(last.n)+1):''
