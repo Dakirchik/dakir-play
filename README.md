@@ -18,7 +18,7 @@
 
 ## Морской бой
 
-![Поле «Морского боя» в цветах DAKIR Nova](games/battle/cover.webp)
+![Поле «Морского боя» в цветах DAKIR Nova](games/battle/cover.png)
 
 [Играть с компьютером](https://dakirchik.github.io/dakir-play/?game=battle&mode=solo). Ссылки на комнаты используют адрес `?game=battle#КОД`. Старые приглашения вида `#КОД` продолжают открывать комнату.
 
