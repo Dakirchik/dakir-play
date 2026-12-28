@@ -8,9 +8,13 @@
   padding:clamp(20px,4vw,36px);
   border:1px solid var(--line);
   border-radius:16px;
-  background:var(--surface);
+  min-height:200px;
+  color:var(--brand-snow);
+  background:linear-gradient(90deg,#100b1df5 10%,#100b1d85 56%,transparent 86%),
+    url(cover.webp) right center/auto 145% no-repeat,#100b1d;
 }
-.mergeCard p,#mergeHelp{color:var(--muted)}
+.mergeCard p{color:#e1d7f0}
+#mergeHelp{color:var(--muted)}
 .mergeCard p{margin:8px 0 0}
 .mergePlay{
   display:inline-flex;
@@ -69,3 +73,14 @@
 #mergeBoard [data-level="6"]{background:#ffbf59;color:#35180b}
 #mergeBoard [data-level="7"]{background:#f68250;color:#35180b}
 #mergeStatus{min-height:1.5em}
+
+@media(max-width:639px){
+  .mergeCard{
+    align-items:flex-start;
+    flex-direction:column;
+    justify-content:flex-end;
+    min-height:260px;
+    background:linear-gradient(0deg,#100b1d 12%,#100b1dd4 50%,transparent 90%),
+      url(cover.webp) right top/auto 84% no-repeat,#100b1d;
+  }
+}
