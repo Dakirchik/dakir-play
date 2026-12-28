@@ -1,0 +1,89 @@
+#caravanGame{max-width:980px;margin:auto}
+#caravanGame .gameTitle{margin-block:var(--space-5) var(--space-3)}
+#caravanGame h1{margin:0;font:700 clamp(var(--type-4),5vw,var(--type-5))/1.22 var(--font-display)}
+.caravanRound{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+#caravanStatus{font-weight:600}
+#caravanActivity{color:var(--muted);font-size:var(--type-1);margin:0 0 var(--space-3)}
+#caravanActivity:empty{display:none}
+#caravanRound{color:var(--muted);font-variant-numeric:tabular-nums}
+.caravanLayout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:var(--space-4)}
+.caravanSide{display:flex;flex-direction:column;gap:var(--space-4)}
+.caravanPanel{
+  min-width:0;
+  padding:clamp(var(--space-3),2.5vw,var(--space-5));
+  border:1px solid var(--line);
+  border-radius:var(--radius-3);
+  background:var(--surface);
+}
+.caravanPanel h2{margin:0;font:700 var(--type-3)/1.22 var(--font-display)}
+#caravanMap{
+  position:relative;
+  aspect-ratio:1;
+  margin:var(--space-3) 0;
+  border:1px solid var(--line);
+  border-radius:var(--radius-3);
+  background:
+    repeating-linear-gradient(45deg,transparent 0 7px,color-mix(in srgb,var(--accent) 4%,transparent) 7px 8px),
+    radial-gradient(ellipse at 50% 40%,var(--tint),var(--bg) 82%);
+}
+.caravanRoad{
+  position:absolute;
+  height:2px;
+  transform-origin:left center;
+  background:var(--edge);
+  opacity:.65;
+  pointer-events:none;
+}
+button.caravanCity{
+  position:absolute;
+  display:flex;
+  flex-direction:column;
+  gap:1px;
+  width:29%;
+  min-width:0;
+  min-height:52px;
+  padding:var(--space-1);
+  transform:translate(-50%,-50%);
+  background:var(--raised);
+  border-color:var(--line);
+  font-size:clamp(.72rem,2.4vw,var(--type-1));
+  line-height:1.2;
+}
+button.caravanCity:active{transform:translate(-50%,-50%)}
+.caravanCity[aria-disabled=true]{cursor:default}
+.caravanCity[aria-disabled=false]{border-color:var(--accent);background:var(--tint)}
+.caravanCity.current{border-color:var(--action)}
+.caravanCity small,#caravanFleet small,.caravanOrder small{display:block;color:var(--muted);font-size:var(--type-0)}
+.caravanTokens{display:flex;flex-wrap:wrap;justify-content:center;gap:2px}
+.caravanToken{
+  display:grid;
+  place-items:center;
+  width:1.15rem;
+  height:1.15rem;
+  border-radius:50%;
+  color:var(--brand-void);
+  background:var(--brand-amber);
+  font-size:.7rem;
+  font-weight:800;
+}
+.caravanToken.player0{background:color-mix(in srgb,var(--brand-violet) 86%,var(--brand-snow))}
+#caravanFleet,.caravanButtons{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+#caravanFleet{margin-bottom:var(--space-3)}
+#caravanFleet button{flex:1;flex-direction:column;gap:2px;align-items:flex-start}
+#caravanFleet button[aria-pressed=true]{border-color:var(--accent);background:var(--tint)}
+#caravanOrders{display:grid;gap:var(--space-2);margin:var(--space-3) 0 0;padding:0;list-style:none}
+.caravanOrder{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:var(--space-2);
+  padding:var(--space-2);
+  border-radius:var(--radius-2);
+  background:var(--raised);
+}
+.caravanValue{color:var(--accent);font-variant-numeric:tabular-nums}
+#caravanAgain{margin-top:var(--space-3)}
+@media(max-width:720px){
+  .caravanLayout{grid-template-columns:1fr}
+  #caravanGame .gameTitle{flex-wrap:wrap}
+}

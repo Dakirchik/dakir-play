@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="games/race/board.css">
 <link rel="stylesheet" href="shared/room-chat.css">
 <link rel="stylesheet" href="games/safe/board.css?v=utils">
+<link rel="stylesheet" href="games/caravan/board.css">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
 <a class="brand" href="./" aria-label="DAKIR Play"><img id="logo" src="shared/assets/logos/logo-dark.svg" width="124" alt="DAKIR"><span>Play</span></a>
@@ -86,6 +87,18 @@
         <div class="actions"><button id="safeCreate" type="button" class="primary" data-icon="add">Создать комнату</button></div>
       </div>
       <img src="games/safe/cover.webp" width="900" height="720" alt="">
+    </article>
+    <article class="squaresCover">
+      <div>
+        <div class="details soloDetails"><span data-icon="aim">Торговая стратегия</span><span data-icon="clock">15–25 мин</span></div>
+        <h3>Караваны</h3>
+        <p>Планируйте маршруты и доставляйте товары раньше соперника.</p>
+        <div class="actions">
+          <button id="caravanCreate" type="button" class="primary" data-icon="add">Создать комнату</button>
+          <button id="caravanLocal" type="button">На одном устройстве</button>
+        </div>
+      </div>
+      <img src="games/caravan/cover.webp" width="900" height="720" alt="">
     </article>
   </section>
   <section class="gameCategory" id="games-for-one" aria-labelledby="gamesForOne">
@@ -286,6 +299,51 @@
     </section>
   </div>
 </section>
+<section id="caravanGame" hidden aria-labelledby="caravanTitle">
+  <div class="gameTitle"><h1 id="caravanTitle">Караваны</h1><div class="battleTitleActions">
+    <button id="caravanRestart" type="button" hidden>Новая игра</button><button id="caravanRules" type="button" data-icon="question">Правила</button>
+  </div></div>
+  <div id="caravanRoom" class="squaresRoom">
+    <p id="caravanConnection"></p>
+    <div class="squaresButtons">
+      <button id="caravanInvite" type="button" class="primary" hidden>Пригласить друга</button>
+      <button id="caravanRetry" type="button" hidden>Переподключиться</button>
+      <button id="caravanDirect" type="button" hidden>Связь вручную</button>
+    </div>
+  </div>
+  <dl class="squaresScores">
+    <div class="squaresScore player0"><dt id="caravanFirst">Игрок 1</dt><dd id="caravanScore0">0</dd></div>
+    <div class="squaresScore player1"><dt id="caravanSecond">Игрок 2</dt><dd id="caravanScore1">0</dd></div>
+  </dl>
+  <div class="caravanRound"><p id="caravanStatus" role="status"></p><span id="caravanRound"></span></div>
+  <p id="caravanActivity" role="status"></p>
+  <div class="caravanLayout">
+    <section class="caravanPanel" aria-labelledby="caravanMapTitle">
+      <h2 id="caravanMapTitle">Торговые пути</h2>
+      <div id="caravanMap" role="group" aria-label="Города и дороги"></div>
+      <div id="caravanFleet" role="group" aria-label="Выбор каравана"></div>
+      <div class="caravanButtons">
+        <button id="caravanLoad" type="button">Загрузить товар</button>
+        <button id="caravanSell" type="button" class="primary">Продать товар</button>
+      </div>
+    </section>
+    <div class="caravanSide">
+      <section class="caravanPanel" aria-labelledby="caravanOrdersTitle">
+        <h2 id="caravanOrdersTitle">Общие заказы</h2>
+        <ul id="caravanOrders"></ul>
+      </section>
+      <section class="caravanPanel roomChat" id="caravanChat" aria-labelledby="caravanChatTitle">
+        <h2 id="caravanChatTitle">Чат комнаты</h2>
+        <ol class="roomChatMessages" id="caravanMessages" role="log" aria-label="Сообщения в комнате"></ol>
+        <form class="roomChatForm" id="caravanChatForm">
+          <input class="roomChatInput" id="caravanMessage" aria-label="Сообщение сопернику" placeholder="Написать сопернику" maxlength="280" autocomplete="off" required>
+          <button type="submit" id="caravanSend">Отправить</button>
+        </form>
+      </section>
+    </div>
+  </div>
+  <button id="caravanAgain" type="button" class="primary" hidden>Сыграть ещё</button>
+</section>
 <aside id="restartPrompt" aria-label="Приглашение соперника" hidden>
   <div id="restartPromptText" role="status"></div>
   <button id="restartPromptAccept" class="primary" type="button">Да, сыграть ещё</button>
@@ -293,10 +351,11 @@
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=utils"></script><script src="shared/room-session.js"></script><script src="shared/restart.js"></script><script src="shared/room-chat.js"></script><script src="games/battle/game.js?v=utils"></script><script src="games/merge/game.js?v=utils"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=caravans"></script><script src="shared/room-session.js"></script><script src="shared/restart.js"></script><script src="shared/room-chat.js"></script><script src="games/battle/game.js?v=utils"></script><script src="games/merge/game.js?v=utils"></script>
 <script src="games/solitaire/game.js?v=utils"></script>
 <script src="shared/turn-room.js?v=utils"></script>
 <script src="games/squares/game.js?v=turn-room"></script>
 <script src="games/race/game.js"></script>
 <script src="games/safe/game.js?v=utils"></script>
+<script src="games/caravan/game.js"></script>
 </html>
