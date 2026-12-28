@@ -4,6 +4,7 @@ const directions=['left','up','right','down']
 const board=$('mergeBoard')
 const tiles=[]
 const format=new Intl.NumberFormat('ru')
+const saveKey='play-merge-v1'
 let cells,score,record,finished,gesture
 let motion=null,queued=null
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
@@ -51,6 +52,20 @@ function spawn(){
   const index=open[Math.floor(Math.random()*open.length)]
   cells[index]=Math.random()<0.9?2:4
   return index
+}
+function save(){
+  try {localStorage.setItem(saveKey,JSON.stringify({cells,score}))} catch {}
+}
+function restore(){
+  try {
+    const saved=JSON.parse(localStorage.getItem(saveKey))
+    if(!Array.isArray(saved?.cells) || saved.cells.length!==width*width ||
+        !saved.cells.some(Boolean) || !saved.cells.every(n=>n===0 || n>=2 && Number.isSafeInteger(n) && Number.isInteger(Math.log2(n))) ||
+        !Number.isSafeInteger(saved.score) || saved.score<0) return false
+    ;({cells,score}=saved)
+    finished=directions.every(direction=>!slide(cells,direction).changed)
+    return true
+  } catch {return false}
 }
 function render(){
   $('mergeScore').textContent=format.format(score)
@@ -101,14 +116,6 @@ async function move(direction){
   const {next,earned,moves,merges,changed}=slide(cells,direction)
   if(!changed) return
   const animated=!reducedMotion.matches && typeof board.animate==='function'
-  if(animated){
-    const current=animateSlide(moves)
-    motion=current
-    await current
-    if(motion!==current) return
-    clearMotion()
-    motion=null
-  }
   cells=next
   score+=earned
   if(score>record){
@@ -117,6 +124,15 @@ async function move(direction){
   }
   const spawned=spawn()
   finished=directions.every(direction=>!slide(cells,direction).changed)
+  save()
+  if(animated){
+    const current=animateSlide(moves)
+    motion=current
+    await current
+    if(motion!==current) return
+    clearMotion()
+    motion=null
+  }
   render()
   if(animated){
     for(const index of merges){
@@ -142,13 +158,15 @@ function restart(){
   score=0
   spawn()
   spawn()
+  save()
   render()
 }
 function start(){
   record=0
   try {record=Math.max(0,Number(localStorage.getItem('play-merge-best'))||0)} catch {}
   $('exit').onclick=()=>location.assign(gameUrl())
-  restart()
+  if(restore()) render()
+  else restart()
   board.focus({preventScroll:true})
 }
 for(let i=0;i<width*width;i++){

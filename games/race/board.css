@@ -1,0 +1,53 @@
+#raceGame{max-width:560px;margin:auto}
+#raceGame h1{margin:0;font:700 clamp(var(--type-4),5vw,var(--type-5))/1.22 var(--font-display)}
+#raceGame .gameTitle{margin-block:var(--space-5) var(--space-3)}
+#raceGame .squaresScore dd{font:600 var(--type-1)/1.3 var(--font-body)}
+.raceActions{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-bottom:var(--space-3)}
+.raceActions button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:var(--tint)}
+#raceBoard{
+  --gap:clamp(7px,2.1vw,13px);
+  display:grid;
+  grid-template-columns:repeat(6,1fr var(--gap)) 1fr;
+  grid-template-rows:repeat(6,1fr var(--gap)) 1fr;
+  aspect-ratio:1;
+  padding:var(--space-3);
+  border:1px solid var(--line);
+  border-radius:var(--radius-3);
+  background:var(--surface);
+  touch-action:manipulation;
+}
+#raceBoard button{min-width:0;min-height:0;padding:0;position:relative}
+.raceCell{display:flex;align-items:center;justify-content:center;gap:2px;background:var(--raised);border-color:var(--line)}
+.raceCell[aria-disabled=true]{cursor:default}
+.raceCell[aria-disabled=false]{outline:1px solid var(--accent);outline-offset:-1px;background:var(--tint)}
+.raceCell[data-goal="0"]{border-bottom-color:var(--brand-violet)}
+.raceCell[data-goal="1"]{border-top-color:var(--brand-amber)}
+.raceCell[data-gate=true]:before{
+  content:'';
+  position:absolute;
+  inset:16%;
+  border-radius:50%;
+  border:1px dashed var(--accent);
+  pointer-events:none;
+}
+.racePawn{
+  display:grid;
+  place-items:center;
+  width:44%;
+  aspect-ratio:1;
+  z-index:1;
+  border-radius:50%;
+  background:var(--brand-amber);
+  color:var(--brand-void);
+  box-shadow:var(--shadow-1);
+  font-size:clamp(.65rem,3vw,var(--type-1));
+  pointer-events:none;
+}
+.racePawn.player0{background:color-mix(in srgb,var(--brand-violet) 86%,var(--brand-snow))}
+button.raceEdge{background:transparent;border:0;border-radius:var(--radius-1);cursor:default}
+.placingWall .raceEdge[aria-disabled=false]{cursor:pointer;background:var(--tint)}
+.placingWall .raceEdge[aria-disabled=false]:is(:focus-visible,:hover){background:var(--accent)}
+.raceEdge[data-owner="0"]{background:var(--brand-violet)}
+.raceEdge[data-owner="1"]{background:var(--brand-amber)}
+#raceFeedback:not(:empty){color:var(--muted)}
+#raceAgain{margin-top:var(--space-3)}

@@ -80,6 +80,8 @@ $('create').onclick=()=>openGame('B'+generate(7),true)
 $('bot').onclick=()=>openGame('B',true,true)
 $('squaresCreate').onclick=()=>openGame('Q'+generate(7),true)
 $('squaresLocal').onclick=()=>openGame('Q',true,true)
+$('raceCreate').onclick=()=>openGame('R'+generate(7),true)
+$('raceLocal').onclick=()=>openGame('R',true,true)
 $('enter').onsubmit=e=>{
   e.preventDefault()
   const signal=parseSignal($('code').value)
@@ -126,7 +128,7 @@ function showInvite(code,title){
 
 
 $('how').onclick=()=>dialog(`<h2>Как играть</h2>
-<p>В «Слияние» можно играть одному. Для игры с другом выберите «Морской бой» или «Квадраты» и нажмите «Создать комнату». Передайте другу ссылку, код или QR-код.</p>
+<p>В «Слияние» можно играть одному. Для игры с другом выберите игру в разделе «Игры для двоих» и нажмите «Создать комнату». Передайте другу ссылку, код или QR-код.</p>
 <p>Друг открывает ссылку, сканирует QR-код или вводит восемь символов в поле «Код комнаты». Игра сама подключит вас друг к другу.</p>
 <p>Оба игрока могут играть с телефона. Держите вкладки открытыми и подключёнными к интернету до конца партии.</p>`)
 $('about').onclick=()=>dialog('<h2>DAKIR Play</h2><p>Браузерные игры для одного и двоих. PeerJS и Trystero помогают найти соперника. Ходы передаются через WebRTC.</p><p>DAKIR — Инженерия повседневности.</p>')

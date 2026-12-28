@@ -305,11 +305,21 @@ function tick(){
 function blank(ready=false){
   return {ready,started:ready,shots:[],hits:[],sunk:[],again:false}
 }
+const soloSave='play-battle-solo-v1'
 function save(){
-  if(!code) return
+  if(!bot && !code) return
+  const data={host,seat,guest,round,local,remote,fleet,pending,last,mode,revealedFleet}
   try {
-    sessionStorage.setItem('fleet-'+code,JSON.stringify({host,seat,guest,round,local,remote,fleet,pending,last,mode,revealedFleet}))
+    if(bot) localStorage.setItem(soloSave,JSON.stringify({...data,botFleet,notes:[...notes]}))
+    else sessionStorage.setItem('fleet-'+code,JSON.stringify(data))
   } catch {}
+}
+function soloSaveValid(stored){
+  const validBoard=board=>Array.isArray(board?.shots) && Array.isArray(board.hits) && Array.isArray(board.sunk)
+  return Number.isSafeInteger(stored?.round) && stored.round>0 &&
+    Array.isArray(stored.fleet) && stored.fleet.length<=10 &&
+    stored.fleet.every(ship=>Array.isArray(ship) && ship.every(n=>Number.isInteger(n) && n>=0 && n<100)) &&
+    validBoard(stored.local) && validBoard(stored.remote) && validReveal(stored.botFleet,stored.remote)
 }
 function fresh(number){
   stopCountdown()
@@ -340,13 +350,19 @@ function start(room,creator,computer=false,offer=null){
   $('game').hidden=false
   $('exit').hidden=false
   $('notice').textContent=''
+  $('battleNew').hidden=!bot
   let stored
-  try {stored=JSON.parse(sessionStorage.getItem('fleet-'+code))} catch {}
+  try {stored=JSON.parse(bot?localStorage.getItem(soloSave):sessionStorage.getItem('fleet-'+code))} catch {}
   seat=generate(24)
   guest=null
-  if(!bot && stored?.host===host){
+  if(bot?soloSaveValid(stored):stored?.host===host){
     ;({seat,guest,round,local,remote,fleet,pending,last,revealedFleet}=stored)
     mode=stored.mode==='hard'?'hard':'normal'
+    if(bot){
+      botFleet=stored.botFleet
+      notes.clear()
+      if(Array.isArray(stored.notes)) for(const n of stored.notes) if(Number.isInteger(n) && n>=0 && n<100) notes.add(n)
+    }
     if(local.ready && remote.ready && (local.shots.length || remote.shots.length)){
       local.started=remote.started=true
     }
@@ -541,8 +557,23 @@ function again(){
   sync()
   render()
 }
+$('battleNew').onclick=()=>{
+  if(!bot) return
+  dialog('<h2>Начать новую партию?</h2><p>Текущая партия с компьютером будет заменена.</p><button class="primary" id="battleConfirmNew">Новая партия</button>')
+  $('battleConfirmNew').onclick=()=>{
+    $('modal').close()
+    clearTimeout(botTimer)
+    fresh(1)
+  }
+}
 $('retry').onclick=()=>connect()
 $('exit').onclick=()=>{
+  if(bot){
+    save()
+    clearTimeout(botTimer)
+    location.assign(gameUrl())
+    return
+  }
   dialog('<h2>Вернуться к играм?</h2><p>Текущая партия завершится.</p><button class="primary" id="leave">К списку игр</button>')
   $('leave').onclick=()=>{
     clearTimeout(reopenTimer)

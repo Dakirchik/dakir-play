@@ -8,10 +8,11 @@
 <link rel="stylesheet" href="shared/tokens/nova.css">
 <link rel="stylesheet" href="shared/design-system/ui.css">
 <link rel="stylesheet" href="style.css?v=illustrated">
-<link rel="stylesheet" href="games/battle/board.css?v=reveal">
+<link rel="stylesheet" href="games/battle/board.css?v=autosave">
 <link rel="stylesheet" href="games/merge/board.css?v=solitaire">
 <link rel="stylesheet" href="games/solitaire/board.css?v=table">
 <link rel="stylesheet" href="games/squares/board.css">
+<link rel="stylesheet" href="games/race/board.css">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
 <a class="brand" href="./" aria-label="DAKIR Play"><img id="logo" src="shared/assets/logos/logo-dark.svg" width="124" alt="DAKIR"><span>Play</span></a>
@@ -55,6 +56,18 @@
       </div>
       <img src="games/squares/cover.webp" width="900" height="720" alt="">
     </article>
+    <article class="squaresCover">
+      <div>
+        <div class="details soloDetails"><span data-icon="aim">Стратегия</span><span data-icon="clock">5–10 мин</span></div>
+        <h3>Гонка с преградами</h3>
+        <p>Посетите контрольную точку и доберитесь до противоположного края.</p>
+        <div class="actions">
+          <button id="raceCreate" type="button" class="primary" data-icon="add">Создать комнату</button>
+          <button id="raceLocal" type="button">На одном устройстве</button>
+        </div>
+      </div>
+      <img src="games/race/cover.webp" width="900" height="720" alt="">
+    </article>
     <section class="joinBox">
       <div><h3>Войти в комнату</h3><p>Введите код друга или отсканируйте QR-код.</p></div>
       <form id="enter">
@@ -88,7 +101,7 @@
   </section>
 </section>
 <div id="game" hidden>
-<div class="gameTitle"><h1>Морской бой</h1><button id="rules" data-icon="question">Правила</button></div><div id="status" role="status"></div>
+<div class="gameTitle"><h1>Морской бой</h1><div class="battleTitleActions"><button id="battleNew" type="button" hidden>Новая партия</button><button id="rules" data-icon="question">Правила</button></div></div><div id="status" role="status"></div>
 <div class="room"><div class="roomInfo"><span id="connection"></span><span id="modeName" hidden></span></div><button class="primary" id="invite" data-icon="add">Пригласить друга</button><button id="direct" hidden>Связь вручную</button><button id="retry" hidden>Переподключиться</button></div>
 <div class="layout">
 <section class="card" id="home">
@@ -198,10 +211,35 @@
   <div id="squaresBoard" role="group" aria-label="Поле из четырёх на четыре квадрата"></div>
   <button id="squaresAgain" type="button" class="primary" hidden>Сыграть ещё</button>
 </section>
+<section id="raceGame" hidden aria-labelledby="raceTitle">
+  <div class="gameTitle"><h1 id="raceTitle">Гонка с преградами</h1><button id="raceRules" type="button" data-icon="question">Правила</button></div>
+  <div id="raceRoom" class="squaresRoom">
+    <p id="raceConnection"></p>
+    <div class="squaresButtons">
+      <button id="raceInvite" type="button" class="primary" hidden>Пригласить друга</button>
+      <button id="raceRetry" type="button" hidden>Переподключиться</button>
+      <button id="raceDirect" type="button" hidden>Связь вручную</button>
+    </div>
+  </div>
+  <dl class="squaresScores">
+    <div class="squaresScore player0"><dt id="raceFirst">Игрок 1</dt><dd id="raceScore0">6 преград</dd></div>
+    <div class="squaresScore player1"><dt id="raceSecond">Игрок 2</dt><dd id="raceScore1">6 преград</dd></div>
+  </dl>
+  <p id="raceStatus" role="status"></p>
+  <div class="raceActions" role="group" aria-label="Действие">
+    <button id="raceWalk" type="button" aria-pressed="true">Ход фигурой</button>
+    <button id="raceWall" type="button" aria-pressed="false">Поставить преграду</button>
+  </div>
+  <div id="raceBoard" role="group" aria-label="Поле семь на семь"></div>
+  <p id="raceFeedback" role="status"></p>
+  <button id="raceAgain" type="button" class="primary" hidden>Сыграть ещё</button>
+</section>
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/site.js?v=squares"></script><script src="games/battle/game.js?v=reveal"></script><script src="games/merge/game.js?v=nova"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/site.js?v=squares"></script><script src="games/battle/game.js?v=autosave"></script><script src="games/merge/game.js?v=autosave"></script>
 <script src="games/solitaire/game.js?v=drag-fix"></script>
-<script src="games/squares/game.js?v=invite"></script>
+<script src="shared/turn-room.js"></script>
+<script src="games/squares/game.js?v=turn-room"></script>
+<script src="games/race/game.js"></script>
 </html>
