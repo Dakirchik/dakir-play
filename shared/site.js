@@ -201,7 +201,7 @@ async function scanner(onSignal){
 }
 $('scan').onclick=scanner
 window.addEventListener('hashchange',()=>{
-  if(location.hash!=='#main') location.reload()
+  if(!['#main','#games-for-two','#games-for-one'].includes(location.hash)) location.reload()
 })
 window.addEventListener('DOMContentLoaded',()=>{
   const signal=parseSignal(location.hash)

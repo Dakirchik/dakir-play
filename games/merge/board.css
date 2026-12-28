@@ -1,53 +1,74 @@
-.mergeCard{
+.gameCategories,.mergeControls{
+  display:flex;
+  flex-wrap:wrap;
+  gap:var(--space-2);
+}
+.gameCategories{width:auto;height:auto;margin:0}
+.gameCategory{
+  margin-block:var(--space-6) var(--space-7);
+  scroll-margin-block-start:var(--space-6);
+}
+.gameCategory:target > h2,.gameCategory:target .lobbyHeading h2{color:var(--accent)}
+.gameCategory .lobbyHeading{margin-block:0 var(--space-3)}
+.gameCategory > h2{margin-block:0 var(--space-3)}
+.mergeCard,.soloBattle{
   display:flex;
   align-items:center;
   justify-content:space-between;
-  flex-wrap:wrap;
-  gap:16px;
-  margin-top:24px;
-  padding:clamp(20px,4vw,36px);
+  overflow:hidden;
   border:1px solid var(--line);
-  border-radius:16px;
-  min-height:200px;
-  color:var(--brand-snow);
-  background:linear-gradient(90deg,#100b1df5 10%,#100b1d85 56%,transparent 86%),
-    url(cover.webp?v=f562934) right center/auto 145% no-repeat,#100b1d;
-}
-.mergeCard p{color:#e1d7f0}
-#mergeHelp{color:var(--muted)}
-.mergeCard p{margin:8px 0 0}
-.mergePlay{
-  display:inline-flex;
-  min-height:44px;
-  align-items:center;
-  padding:0 16px;
-  border-radius:8px;
-  background:var(--action);
-  color:var(--onAction);
-  font-weight:700;
-}
-#mergeGame{max-width:520px;margin:auto}
-#mergeGame .gameTitle{margin-block:24px 12px}
-#mergeGame h1{margin:0;font-size:clamp(1.7rem,5vw,2.4rem)}
-.mergeScores{display:flex;gap:8px;margin:0}
-.mergeScores div{
-  flex:1;
-  padding:8px 14px;
-  border:1px solid var(--line);
-  border-radius:10px;
   background:var(--surface);
 }
-.mergeScores dt{font-size:.875rem;color:var(--muted)}
-.mergeScores dd{margin:0;font-size:1.45rem;font-weight:700;font-variant-numeric:tabular-nums}
-#mergeHelp{font-size:.9rem}
+.mergeCard{border-radius:var(--radius-4)}
+.mergeCardCopy{padding:var(--space-5)}
+.mergeCard h3,.soloBattle h3{
+  margin:0;
+  font:700 var(--type-4)/1.22 var(--font-display);
+}
+.mergeCard p,#mergeHelp{color:var(--muted)}
+.mergeCard p{margin:var(--space-2) 0 var(--space-4)}
+.mergeCard img{
+  display:block;
+  width:46%;
+  max-height:320px;
+  height:auto;
+  object-fit:cover;
+  align-self:stretch;
+  background:var(--brand-void);
+}
+.soloBattle{
+  flex-wrap:wrap;
+  gap:var(--space-3);
+  margin-top:var(--space-3);
+  padding:var(--space-4) var(--space-5);
+  border-radius:var(--radius-3);
+}
+#mergeGame{max-width:520px;margin:auto}
+#mergeGame .gameTitle{margin-block:var(--space-5) var(--space-3)}
+#mergeGame h1{margin:0;font:700 clamp(1.5rem,5vw,2rem)/1.22 var(--font-display)}
+.mergeScores{display:flex;gap:var(--space-3);margin:0}
+.mergeScores div{
+  flex:1;
+  padding:var(--space-2) var(--space-4);
+  border:1px solid var(--line);
+  border-radius:var(--radius-3);
+  background:var(--surface);
+}
+.mergeScores dt{font-size:var(--type-1);color:var(--muted)}
+.mergeScores dd{
+  margin:0;
+  font:700 var(--type-4)/1.22 var(--font-display);
+  font-variant-numeric:tabular-nums;
+}
+#mergeHelp{font-size:var(--type-1)}
 #mergeBoard{
   position:relative;
   display:grid;
   grid-template-columns:repeat(5,minmax(0,1fr));
-  gap:clamp(4px,1.3vw,8px);
-  padding:clamp(5px,1.5vw,10px);
+  gap:clamp(var(--space-1),1.3vw,var(--space-2));
+  padding:var(--space-2);
   border:1px solid var(--line);
-  border-radius:14px;
+  border-radius:var(--radius-3);
   background:var(--surface);
   touch-action:none;
   user-select:none;
@@ -56,30 +77,24 @@
   display:grid;
   place-items:center;
   aspect-ratio:1;
-  border-radius:8px;
+  border-radius:var(--radius-1);
   background:var(--raised);
-  font-size:clamp(.85rem,4vw,1.6rem);
-  font-weight:800;
+  font:700 clamp(var(--type-1),4vw,var(--type-4))/1 var(--font-display);
   font-variant-numeric:tabular-nums;
 }
 #mergeBoard .mergeMotion{position:absolute;pointer-events:none;z-index:1}
 #mergeBoard.mergeMoving > span:not(.mergeMotion){background:var(--raised);color:transparent}
-#mergeBoard [data-level="1"]{background:#e8dcff;color:#24113d}
-#mergeBoard [data-level="2"]{background:#c9b0ff;color:#24113d}
-#mergeBoard [data-level="3"]{background:#8c62db;color:#130624}
-#mergeBoard [data-level="4"]{background:#5626a4;color:#fff}
-#mergeBoard [data-level="5"]{background:#351464;color:#fff}
-#mergeBoard [data-level="6"]{background:#ffbf59;color:#35180b}
-#mergeBoard [data-level="7"]{background:#f68250;color:#35180b}
+#mergeBoard [data-level="1"]{background:var(--tint);color:var(--ink)}
+#mergeBoard [data-level="2"]{background:var(--brand-amethyst);color:var(--brand-snow)}
+#mergeBoard [data-level="3"]{background:color-mix(in srgb,var(--brand-violet) 86%,var(--brand-snow));color:var(--brand-void)}
+#mergeBoard [data-level="4"]{background:var(--brand-orchid);color:var(--brand-void)}
+#mergeBoard [data-level="5"]{background:var(--brand-rose);color:var(--brand-void)}
+#mergeBoard [data-level="6"]{background:var(--brand-sunrise);color:var(--brand-void)}
+#mergeBoard [data-level="7"]{background:var(--action);color:var(--onAction)}
+.mergeControls{justify-content:center;margin-top:var(--space-3)}
+.mergeControls button{width:44px;padding-inline:0;font-size:var(--type-3)}
 #mergeStatus{min-height:1.5em}
-
 @media(max-width:639px){
-  .mergeCard{
-    align-items:flex-start;
-    flex-direction:column;
-    justify-content:flex-end;
-    min-height:260px;
-    background:linear-gradient(0deg,#100b1d 12%,#100b1dd4 50%,transparent 90%),
-      url(cover.webp?v=f562934) right top/auto 84% no-repeat,#100b1d;
-  }
+  .mergeCard{flex-direction:column;align-items:stretch}
+  .mergeCard img{order:-1;width:100%;max-height:210px}
 }

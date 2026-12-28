@@ -7,9 +7,9 @@
 <link rel="icon" href="shared/assets/icons/icon-32.png">
 <link rel="stylesheet" href="shared/tokens/nova.css">
 <link rel="stylesheet" href="shared/design-system/ui.css">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=nova">
 <link rel="stylesheet" href="games/battle/board.css">
-<link rel="stylesheet" href="games/merge/board.css?v=f562934">
+<link rel="stylesheet" href="games/merge/board.css?v=nova">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
 <a class="brand" href="./" aria-label="DAKIR Play"><img id="logo" src="shared/assets/logos/logo-dark.svg" width="124" alt="DAKIR"><span>Play</span></a>
@@ -20,34 +20,51 @@
 </nav></header>
 <main id="main">
 <section id="lobby">
-  <div class="lobbyHeading">
-    <h1>Игры</h1>
-    <label id="profile" for="nickname">
-      <span>Ваш ник</span>
-      <input id="nickname" autocomplete="nickname" placeholder="Игрок" maxlength="20" spellcheck="false">
-    </label>
-  </div>
-  <article class="cover" data-game="B">
-    <div class="details"><span data-icon="aim">Стратегия</span><span data-icon="clock">10–20 мин</span></div>
-    <h2>Морской бой</h2>
-    <div class="actions">
-      <button id="create" class="primary" data-icon="add">Создать комнату</button>
-      <button id="bot" data-icon="bot">С компьютером</button>
+  <h1>Игры</h1>
+  <nav class="gameCategories" aria-label="Разделы каталога">
+    <a class="btn" href="#games-for-two">Игры для двоих</a>
+    <a class="btn" href="#games-for-one">Игры для одного</a>
+  </nav>
+  <section class="gameCategory" id="games-for-two" aria-labelledby="gamesForTwo">
+    <div class="lobbyHeading">
+      <h2 id="gamesForTwo">Игры для двоих</h2>
+      <label id="profile" for="nickname">
+        <span>Ваш ник</span>
+        <input id="nickname" autocomplete="nickname" placeholder="Игрок" maxlength="20" spellcheck="false">
+      </label>
     </div>
-  </article>
-  <section class="joinBox">
-    <div><h2>Войти в комнату</h2><p>Введите код друга или отсканируйте QR-код.</p></div>
-    <form id="enter">
-      <input id="code" placeholder="Код комнаты" aria-label="Код комнаты" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16000" aria-describedby="notice" required>
-      <button id="join" data-icon="arrow">Войти</button>
-      <button type="button" id="scan" data-icon="qr" aria-label="Сканировать QR-код" title="Сканировать QR-код"></button>
-    </form>
+    <article class="cover" data-game="B">
+      <div class="details"><span data-icon="aim">Стратегия</span><span data-icon="clock">10–20 мин</span></div>
+      <h3>Морской бой</h3>
+      <div class="actions">
+        <button id="create" class="primary" data-icon="add">Создать комнату</button>
+      </div>
+    </article>
+    <section class="joinBox">
+      <div><h3>Войти в комнату</h3><p>Введите код друга или отсканируйте QR-код.</p></div>
+      <form id="enter">
+        <input id="code" placeholder="Код комнаты" aria-label="Код комнаты" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16000" aria-describedby="notice" required>
+        <button id="join" data-icon="arrow">Войти</button>
+        <button type="button" id="scan" data-icon="qr" aria-label="Сканировать QR-код" title="Сканировать QR-код"></button>
+      </form>
+    </section>
+    <div id="notice" role="alert"></div>
   </section>
-  <div id="notice" role="alert"></div>
-  <article class="mergeCard">
-    <div><h2>Слияние</h2><p>Объединяйте плитки и набирайте очки.</p></div>
-    <a class="mergePlay" href="?game=merge">Играть одному</a>
-  </article>
+  <section class="gameCategory" id="games-for-one" aria-labelledby="gamesForOne">
+    <h2 id="gamesForOne">Игры для одного</h2>
+    <article class="mergeCard">
+      <div class="mergeCardCopy">
+        <h3>Слияние</h3>
+        <p>Объединяйте плитки и набирайте очки.</p>
+        <a class="btn primary" href="?game=merge">Играть</a>
+      </div>
+      <img src="games/merge/cover.webp?v=nova" alt="" width="600" height="480">
+    </article>
+    <article class="soloBattle">
+      <h3>Морской бой</h3>
+      <button id="bot" type="button" data-icon="bot">С компьютером</button>
+    </article>
+  </section>
 </section>
 <div id="game" hidden>
 <div class="gameTitle"><h1>Морской бой</h1><button id="rules" data-icon="question">Правила</button></div><div id="status" role="status"></div>
@@ -108,10 +125,16 @@
   </dl>
   <p id="mergeHelp">Сдвигайте плитки стрелками или свайпом. Одинаковые плитки сливаются и дают очки.</p>
   <div id="mergeBoard" tabindex="0" role="group" aria-label="Игровое поле 5 на 5" aria-describedby="mergeHelp"></div>
+  <div class="mergeControls" role="group" aria-label="Сдвинуть плитки">
+    <button type="button" data-move="left" aria-label="Влево">←</button>
+    <button type="button" data-move="up" aria-label="Вверх">↑</button>
+    <button type="button" data-move="down" aria-label="Вниз">↓</button>
+    <button type="button" data-move="right" aria-label="Вправо">→</button>
+  </div>
   <p id="mergeStatus" role="status"></p>
 </section>
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/site.js"></script><script src="games/battle/game.js"></script><script src="games/merge/game.js?v=f562934"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/site.js?v=nova"></script><script src="games/battle/game.js"></script><script src="games/merge/game.js?v=nova"></script>
 </html>

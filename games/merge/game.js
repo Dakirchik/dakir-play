@@ -6,7 +6,11 @@ const tiles=[]
 const format=new Intl.NumberFormat('ru')
 let cells,score,record,finished,gesture
 let motion=null,queued=null
-const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)")
+const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)')
+const nova=getComputedStyle(board)
+const slideDuration=parseFloat(nova.getPropertyValue('--motion-0'))
+const emphasisDuration=parseFloat(nova.getPropertyValue('--motion-1'))
+const easing=nova.getPropertyValue('--ease').trim()
 
 function lines(direction){
   const vertical=direction==='up' || direction==='down'
@@ -83,7 +87,7 @@ function animateSlide(moves){
     animations.push(tile.animate([
       {transform:'translate(0,0)'},
       {transform:'translate('+dx+'px,'+dy+'px)'}
-    ],{duration:135,easing:'cubic-bezier(.2,.7,.25,1)',fill:'forwards'}).finished)
+    ],{duration:slideDuration,easing,fill:'forwards'}).finished)
   }
   board.classList.add('mergeMoving')
   return Promise.allSettled(animations)
@@ -117,11 +121,11 @@ async function move(direction){
   if(animated){
     for(const index of merges){
       tiles[index].animate([{transform:'scale(.94)'},{transform:'scale(1.11)',offset:.55},{transform:'scale(1)'}],
-        {duration:175,easing:'ease-out'})
+        {duration:emphasisDuration,easing})
     }
     if(spawned!==undefined){
       tiles[spawned].animate([{transform:'scale(.65)',opacity:.2},{transform:'scale(1)',opacity:1}],
-        {duration:160,easing:'ease-out'})
+        {duration:emphasisDuration,easing})
     }
   }
   const following=queued
@@ -152,6 +156,9 @@ for(let i=0;i<width*width;i++){
   tile.setAttribute('role','img')
   tiles.push(tile)
   board.append(tile)
+}
+for(const button of $('mergeGame').querySelectorAll('[data-move]')){
+  button.onclick=()=>move(button.dataset.move)
 }
 $('mergeRestart').onclick=()=>{
   restart()
