@@ -47,20 +47,34 @@ function registerGame(prefix,game){games.set(prefix,game)}
 function roomCode(value){
   return value.split('#').at(-1).trim().toUpperCase().replace(/[- ]/g,'')
 }
+function gameUrl(route='',hash='',mode=''){
+  const url=new URL(location.href)
+  if(/^https?:$/.test(url.protocol)) url.pathname=url.pathname.replace(/index\.html$/,'')
+  url.search=''
+  url.hash=hash
+  if(route) url.searchParams.set('game',route)
+  if(mode) url.searchParams.set('mode',mode)
+  return url
+}
+function launchGame(game,...args){
+  $('modal').close()
+  $('lobby').hidden=true
+  $(game.panel).hidden=false
+  $('exit').hidden=false
+  $('how').hidden=true
+  $('sound').hidden=!game.sound
+  document.title=game.title+' · DAKIR Play'
+  game.start(...args)
+}
 function openGame(room,host,computer=false,offer=null){
   const game=games.get(room[0])
-  if(!game){
+  if(!game?.rooms){
     $('notice').textContent='Такой игры пока нет. Проверьте код приглашения.'
     return
   }
-  $('modal').close()
-  $('lobby').hidden=true
-  $('game').hidden=false
-  $('exit').hidden=false
-  $('how').hidden=true
-  $('sound').hidden=false
-  document.title=game.title+' · DAKIR Play'
-  game.start(computer?'':room,host,computer,offer)
+  const hash=computer?'':host?'host='+room:room
+  history.replaceState(null,'',gameUrl(game.route,hash,computer?'solo':''))
+  launchGame(game,computer?'':room,host,computer,offer)
 }
 $('create').onclick=()=>openGame('B'+generate(7),true)
 $('bot').onclick=()=>openGame('B',true,true)
@@ -81,7 +95,7 @@ $('enter').onsubmit=e=>{
 }
 
 function showInvite(code,title){
-  const url=location.origin+location.pathname.replace(/index\.html$/,'')+'#'+code
+  const url=gameUrl(games.get(code[0]).route,code).href
   dialog(`<h2>Пригласить друга</h2>
   <p>Отправьте другу ссылку или покажите QR-код. Он также может ввести код комнаты на главной странице.</p>
   <div id="roomCode">${code}</div><div id="qr"></div>
@@ -110,10 +124,10 @@ function showInvite(code,title){
 
 
 $('how').onclick=()=>dialog(`<h2>Как играть</h2>
-<p>Выберите игру и нажмите «Создать комнату». Передайте другу ссылку, код или QR-код.</p>
+<p>В «Слияние» можно играть одному. Для игры с другом выберите «Морской бой» и нажмите «Создать комнату». Передайте другу ссылку, код или QR-код.</p>
 <p>Друг открывает ссылку, сканирует QR-код или вводит восемь символов в поле «Код комнаты». Игра сама подключит вас друг к другу.</p>
 <p>Оба игрока могут играть с телефона. Держите вкладки открытыми и подключёнными к интернету до конца партии.</p>`)
-$('about').onclick=()=>dialog('<h2>DAKIR Play</h2><p>Игры для двоих в браузере. PeerJS и Trystero помогают найти соперника. Ходы передаются через WebRTC.</p><p>DAKIR — Инженерия повседневности.</p>')
+$('about').onclick=()=>dialog('<h2>DAKIR Play</h2><p>Браузерные игры для одного и двоих. PeerJS и Trystero помогают найти соперника. Ходы передаются через WebRTC.</p><p>DAKIR — Инженерия повседневности.</p>')
 function theme(mode){
   document.documentElement.dataset.theme=mode
   $('logo').src='shared/assets/logos/logo-'+mode+'.svg'
@@ -173,7 +187,7 @@ async function scanner(onSignal){
         return openGame(signal.code,false,false,signal)
       }
       const value=roomCode(found.data)
-      if(!/^[A-HJ-NP-Z2-9]{8}$/.test(value) || !games.has(value[0])){
+      if(!/^[A-HJ-NP-Z2-9]{8}$/.test(value) || !games.get(value[0])?.rooms){
         $('cameraText').textContent='Наведите камеру на код комнаты DAKIR Play.'
         return
       }
@@ -197,7 +211,13 @@ window.addEventListener('DOMContentLoaded',()=>{
     const room=match[2].toUpperCase()
     let owner=false
     try {owner=!!match[1] && !!sessionStorage.getItem('fleet-'+room)} catch {}
-    openGame(room,owner)
+    return openGame(room,owner)
   }
+  const params=new URLSearchParams(location.search)
+  const game=[...games.values()].find(game=>game.route===params.get('game'))
+  if(!game) return
+  if(!game.rooms) return launchGame(game)
+  if(params.get('mode')==='solo') return openGame('B',true,true)
+  document.title=game.title+' · DAKIR Play'
 })
 

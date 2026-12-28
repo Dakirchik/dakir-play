@@ -348,7 +348,6 @@ function start(room,creator,computer=false,offer=null){
   } else fresh(1)
   if(bot) scheduleBot()
   if(!bot){
-    history.replaceState(null,'',host?'#host='+code:'#'+code)
     connect(!!offer,offer)
   }
 }
@@ -520,8 +519,7 @@ $('exit').onclick=()=>{
     clearTimeout(reopenTimer)
     link?.send({type:'leave'})
     if(code) sessionStorage.removeItem('fleet-'+code)
-    history.replaceState(null,'',location.pathname)
-    location.reload()
+    location.assign(gameUrl())
   }
 }
 
@@ -707,6 +705,6 @@ function render(){
   $('tip').innerHTML=icon('info')+'<span>'+(locked?'Флоты готовы. Занимаем позиции.':ready?'Ваш флот готов. '+(online?'Соперник расставляет корабли.':'Отправьте другу ссылку на комнату.'):(size?'Выберите клетку для размещения.':'Нажмите на корабль, чтобы переместить его. Нажмите ещё раз, чтобы повернуть.'))+'</span>'
 
 }
-registerGame('B',{title:'Морской бой',start})
+registerGame('B',{title:'Морской бой',route:'battle',panel:'game',rooms:true,sound:true,start})
 
 }

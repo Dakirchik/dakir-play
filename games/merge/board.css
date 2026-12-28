@@ -1,0 +1,71 @@
+.mergeCard{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:16px;
+  margin-top:24px;
+  padding:clamp(20px,4vw,36px);
+  border:1px solid var(--line);
+  border-radius:16px;
+  background:var(--surface);
+}
+.mergeCard p,#mergeHelp{color:var(--muted)}
+.mergeCard p{margin:8px 0 0}
+.mergePlay{
+  display:inline-flex;
+  min-height:44px;
+  align-items:center;
+  padding:0 16px;
+  border-radius:8px;
+  background:var(--action);
+  color:var(--onAction);
+  font-weight:700;
+}
+#mergeGame{max-width:520px;margin:auto}
+#mergeGame .gameTitle{margin-block:24px 12px}
+#mergeGame h1{margin:0;font-size:clamp(1.7rem,5vw,2.4rem)}
+.mergeScores{display:flex;gap:8px;margin:0}
+.mergeScores div{
+  flex:1;
+  padding:8px 14px;
+  border:1px solid var(--line);
+  border-radius:10px;
+  background:var(--surface);
+}
+.mergeScores dt{font-size:.875rem;color:var(--muted)}
+.mergeScores dd{margin:0;font-size:1.45rem;font-weight:700;font-variant-numeric:tabular-nums}
+#mergeHelp{font-size:.9rem}
+#mergeBoard{
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  gap:clamp(4px,1.3vw,8px);
+  padding:clamp(5px,1.5vw,10px);
+  border:1px solid var(--line);
+  border-radius:14px;
+  background:var(--surface);
+  touch-action:none;
+  user-select:none;
+}
+#mergeBoard span{
+  display:grid;
+  place-items:center;
+  aspect-ratio:1;
+  border-radius:8px;
+  background:var(--raised);
+  font-size:clamp(.85rem,4vw,1.6rem);
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+}
+#mergeBoard .mergeBarrier{
+  background:repeating-linear-gradient(135deg,var(--line) 0 3px,var(--surface) 3px 8px);
+  border:1px solid var(--muted);
+}
+#mergeBoard [data-level="1"]{background:#e8dcff;color:#24113d}
+#mergeBoard [data-level="2"]{background:#c9b0ff;color:#24113d}
+#mergeBoard [data-level="3"]{background:#8c62db;color:#130624}
+#mergeBoard [data-level="4"]{background:#5626a4;color:#fff}
+#mergeBoard [data-level="5"]{background:#351464;color:#fff}
+#mergeBoard [data-level="6"]{background:#ffbf59;color:#35180b}
+#mergeBoard [data-level="7"]{background:#f68250;color:#35180b}
+#mergeStatus{min-height:1.5em}

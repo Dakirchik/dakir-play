@@ -3,12 +3,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#100E18">
-<title>DAKIR Play · Игры для двоих</title>
+<title>DAKIR Play · Игры в браузере</title>
 <link rel="icon" href="shared/assets/icons/icon-32.png">
 <link rel="stylesheet" href="shared/tokens/nova.css">
 <link rel="stylesheet" href="shared/design-system/ui.css">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="games/battle/board.css">
+<link rel="stylesheet" href="games/merge/board.css">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
 <a class="brand" href="./" aria-label="DAKIR Play"><img id="logo" src="shared/assets/logos/logo-dark.svg" width="124" alt="DAKIR"><span>Play</span></a>
@@ -20,7 +21,7 @@
 <main id="main">
 <section id="lobby">
   <div class="lobbyHeading">
-    <h1>Игры для двоих</h1>
+    <h1>Игры</h1>
     <label id="profile" for="nickname">
       <span>Ваш ник</span>
       <input id="nickname" autocomplete="nickname" placeholder="Игрок" maxlength="20" spellcheck="false">
@@ -43,6 +44,10 @@
     </form>
   </section>
   <div id="notice" role="alert"></div>
+  <article class="mergeCard">
+    <div><h2>Слияние</h2><p>Объединяйте плитки вокруг перегородки и набирайте очки.</p></div>
+    <a class="mergePlay" href="?game=merge">Играть одному</a>
+  </article>
 </section>
 <div id="game" hidden>
 <div class="gameTitle"><h1>Морской бой</h1><button id="rules" data-icon="question">Правила</button></div><div id="status" role="status"></div>
@@ -95,8 +100,18 @@
 </section>
 </div>
 </div>
+<section id="mergeGame" hidden aria-labelledby="mergeTitle">
+  <div class="gameTitle"><h1 id="mergeTitle">Слияние</h1><button id="mergeRestart" type="button">Новая игра</button></div>
+  <dl class="mergeScores">
+    <div><dt>Очки</dt><dd id="mergeScore">0</dd></div>
+    <div><dt>Рекорд</dt><dd id="mergeBest">0</dd></div>
+  </dl>
+  <p id="mergeHelp">Сдвигайте плитки стрелками или свайпом. Одинаковые плитки сливаются и дают очки. Перегородка в центре останавливает плитки.</p>
+  <div id="mergeBoard" tabindex="0" role="group" aria-label="Игровое поле 5 на 5" aria-describedby="mergeHelp"></div>
+  <p id="mergeStatus" role="status"></p>
+</section>
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/site.js"></script><script src="games/battle/game.js"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/site.js"></script><script src="games/battle/game.js"></script><script src="games/merge/game.js"></script>
 </html>

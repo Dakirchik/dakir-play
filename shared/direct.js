@@ -176,7 +176,7 @@ function directInvite(code,host,session,incoming){
     try {
       const description=await session.create()
       if(!description) return
-      const prefix=host && /^https?:$/.test(location.protocol)?location.origin+location.pathname.replace(/index\.html$/,'')+'#':''
+      const prefix=host && /^https?:$/.test(location.protocol)?gameUrl(games.get(code[0]).route).href+'#':''
       outgoing=prefix+description
       display()
     } catch {
