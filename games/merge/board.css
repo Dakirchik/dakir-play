@@ -41,6 +41,7 @@
 .mergeScores dd{margin:0;font-size:1.45rem;font-weight:700;font-variant-numeric:tabular-nums}
 #mergeHelp{font-size:.9rem}
 #mergeBoard{
+  position:relative;
   display:grid;
   grid-template-columns:repeat(5,minmax(0,1fr));
   gap:clamp(4px,1.3vw,8px);
@@ -61,10 +62,8 @@
   font-weight:800;
   font-variant-numeric:tabular-nums;
 }
-#mergeBoard .mergeBarrier{
-  background:repeating-linear-gradient(135deg,var(--line) 0 3px,var(--surface) 3px 8px);
-  border:1px solid var(--muted);
-}
+#mergeBoard .mergeMotion{position:absolute;pointer-events:none;z-index:1}
+#mergeBoard.mergeMoving > span:not(.mergeMotion){background:var(--raised);color:transparent}
 #mergeBoard [data-level="1"]{background:#e8dcff;color:#24113d}
 #mergeBoard [data-level="2"]{background:#c9b0ff;color:#24113d}
 #mergeBoard [data-level="3"]{background:#8c62db;color:#130624}

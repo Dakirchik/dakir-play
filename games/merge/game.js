@@ -1,55 +1,52 @@
 {
 const width=5
-const center=12
 const directions=['left','up','right','down']
 const board=$('mergeBoard')
 const tiles=[]
 const format=new Intl.NumberFormat('ru')
 let cells,score,record,finished,gesture
+let motion=null,queued=null
+const reducedMotion=matchMedia("(prefers-reduced-motion: reduce)")
 
-function segments(direction){
+function lines(direction){
   const vertical=direction==='up' || direction==='down'
   const reverse=direction==='right' || direction==='down'
-  const lines=[]
-  for(let line=0;line<width;line++){
-    let segment=[]
-    for(let offset=0;offset<width;offset++){
-      const n=reverse?width-1-offset:offset
-      const index=vertical?n*width+line:line*width+n
-      if(index===center){
-        lines.push(segment)
-        segment=[]
-      } else segment.push(index)
-    }
-    lines.push(segment)
-  }
-  return lines
+  return Array.from({length:width},(_,line)=>Array.from({length:width},(_,offset)=>{
+    const n=reverse?width-1-offset:offset
+    return vertical?n*width+line:line*width+n
+  }))
 }
-const lanes=Object.fromEntries(directions.map(direction=>[direction,segments(direction)]))
+const lanes=Object.fromEntries(directions.map(direction=>[direction,lines(direction)]))
 
 function slide(source,direction){
-  const next=source.slice()
+  const next=Array(source.length).fill(0)
+  const moves=[],merges=[]
   let earned=0
-  for(const segment of lanes[direction]){
-    const values=segment.map(index=>source[index]).filter(Boolean)
-    const merged=[]
-    for(let i=0;i<values.length;i++){
-      let value=values[i]
-      if(value===values[i+1]){
-        value*=2
-        earned+=value
-        i++
+  for(const line of lanes[direction]){
+    const occupied=line.filter(index=>source[index]>0)
+    let slot=0
+    for(let i=0;i<occupied.length;i++){
+      const from=occupied[i]
+      const to=line[slot++]
+      const value=source[from]
+      next[to]=value
+      moves.push({from,to})
+      if(value===source[occupied[i+1]]){
+        moves.push({from:occupied[++i],to})
+        next[to]*=2
+        earned+=next[to]
+        merges.push(to)
       }
-      merged.push(value)
     }
-    segment.forEach((index,i)=>{next[index]=merged[i]||0})
   }
-  return {next,earned,changed:next.some((value,i)=>value!==source[i])}
+  return {next,earned,moves,merges,changed:next.some((value,i)=>value!==source[i])}
 }
 function spawn(){
   const open=cells.flatMap((value,i)=>value===0?[i]:[])
   if(!open.length) return
-  cells[open[Math.floor(Math.random()*open.length)]]=Math.random()<0.9?2:4
+  const index=open[Math.floor(Math.random()*open.length)]
+  cells[index]=Math.random()<0.9?2:4
+  return index
 }
 function render(){
   $('mergeScore').textContent=format.format(score)
@@ -59,26 +56,84 @@ function render(){
     const value=cells[i]
     tile.dataset.level=value>0?Math.min(7,Math.log2(value)):0
     tile.textContent=value>0?value:''
-    tile.setAttribute('aria-label',value<0?'Перегородка':value?String(value):'Пустая клетка')
+    tile.setAttribute('aria-label',value?String(value):'Пустая клетка')
   })
 }
-function move(direction){
+function clearMotion(){
+  for(const tile of board.querySelectorAll('.mergeMotion')){
+    for(const animation of tile.getAnimations()) animation.cancel()
+    tile.remove()
+  }
+  board.classList.remove('mergeMoving')
+}
+function animateSlide(moves){
+  const animations=[]
+  for(const {from,to} of moves){
+    const source=tiles[from],destination=tiles[to]
+    const tile=source.cloneNode(true)
+    tile.className='mergeMotion'
+    tile.setAttribute('aria-hidden','true')
+    tile.style.left=source.offsetLeft+'px'
+    tile.style.top=source.offsetTop+'px'
+    tile.style.width=source.offsetWidth+'px'
+    tile.style.height=source.offsetHeight+'px'
+    board.append(tile)
+    const dx=destination.offsetLeft-source.offsetLeft
+    const dy=destination.offsetTop-source.offsetTop
+    animations.push(tile.animate([
+      {transform:'translate(0,0)'},
+      {transform:'translate('+dx+'px,'+dy+'px)'}
+    ],{duration:135,easing:'cubic-bezier(.2,.7,.25,1)',fill:'forwards'}).finished)
+  }
+  board.classList.add('mergeMoving')
+  return Promise.allSettled(animations)
+}
+async function move(direction){
   if(finished) return
-  const {next,earned,changed}=slide(cells,direction)
+  if(motion){
+    queued=direction
+    return
+  }
+  const {next,earned,moves,merges,changed}=slide(cells,direction)
   if(!changed) return
+  const animated=!reducedMotion.matches && typeof board.animate==='function'
+  if(animated){
+    const current=animateSlide(moves)
+    motion=current
+    await current
+    if(motion!==current) return
+    clearMotion()
+    motion=null
+  }
   cells=next
   score+=earned
   if(score>record){
     record=score
     try {localStorage.setItem('play-merge-best',record)} catch {}
   }
-  spawn()
+  const spawned=spawn()
   finished=directions.every(direction=>!slide(cells,direction).changed)
   render()
+  if(animated){
+    for(const index of merges){
+      tiles[index].animate([{transform:'scale(.94)'},{transform:'scale(1.11)',offset:.55},{transform:'scale(1)'}],
+        {duration:175,easing:'ease-out'})
+    }
+    if(spawned!==undefined){
+      tiles[spawned].animate([{transform:'scale(.65)',opacity:.2},{transform:'scale(1)',opacity:1}],
+        {duration:160,easing:'ease-out'})
+    }
+  }
+  const following=queued
+  queued=null
+  if(following) move(following)
 }
 function restart(){
+  motion=null
+  queued=null
+  clearMotion()
+  for(const tile of tiles) for(const animation of tile.getAnimations()) animation.cancel()
   cells=Array(width*width).fill(0)
-  cells[center]=-1
   finished=false
   score=0
   spawn()
@@ -95,7 +150,6 @@ function start(){
 for(let i=0;i<width*width;i++){
   const tile=document.createElement('span')
   tile.setAttribute('role','img')
-  if(i===center) tile.className='mergeBarrier'
   tiles.push(tile)
   board.append(tile)
 }
