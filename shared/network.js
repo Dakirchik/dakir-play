@@ -11,12 +11,12 @@ function connectRoom(code,host,seat,events) {
   }
   function waitForConnection(){
     clearTimeout(timer)
-    timer=setTimeout(()=>fail('Нет связи. Проверьте код комнаты и доступ к сети.'),20000)
+    timer=setTimeout(()=>fail('Нет связи. Проверьте код комнаты и доступ к сети.',true),12000)
   }
-  function fail(reason){
+  function fail(reason,canPair=false){
     if(closed) return
     stop()
-    events.error(reason)
+    events.error(reason,canPair)
   }
   function attach(conn){
     if(host && (!conn.metadata?.seat || !events.accept(conn.metadata.seat))){
@@ -69,11 +69,13 @@ function connectRoom(code,host,seat,events) {
   },5000)
   waitForConnection()
   peer.on('open',()=>{
+    if(closed) return
     clearTimeout(timer)
     events.registered()
     if(!host && !channel) dial()
   })
   peer.on('connection',conn=>{
+    if(closed) return conn.close()
     if(host) attach(conn)
     else conn.close()
   })
@@ -88,7 +90,7 @@ function connectRoom(code,host,seat,events) {
       'webrtc':'Устройства не смогли соединиться. Попробуйте другую сеть.',
       'browser-incompatible':'Откройте игру в современном браузере с WebRTC.'
     }
-    fail(reasons[err.type] || 'Сервис связи PeerJS недоступен. Повторите подключение.')
+    fail(reasons[err.type] || 'Нет связи с PeerJS. Попробуйте прямое соединение.',!['peer-unavailable','unavailable-id','browser-incompatible'].includes(err.type))
   })
   return {stop,send(data){if(channel?.open) channel.send(data)}}
 }

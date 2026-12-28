@@ -23,7 +23,7 @@ const icon=name=>'<svg viewBox="0 0 24 24"><path d="'+icons[name]+'"/></svg>'
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)))
 function dialog(html){
   $('body').innerHTML=html
-  $('modal').showModal()
+  if(!$('modal').open) $('modal').showModal()
 }
 $('close').onclick=()=>$('modal').close()
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -47,7 +47,7 @@ function registerGame(prefix,game){games.set(prefix,game)}
 function roomCode(value){
   return value.split('#').at(-1).trim().toUpperCase().replace(/[- ]/g,'')
 }
-function openGame(room,host,computer=false){
+function openGame(room,host,computer=false,offer=null){
   const game=games.get(room[0])
   if(!game){
     $('notice').textContent='Такой игры пока нет. Проверьте код приглашения.'
@@ -60,15 +60,21 @@ function openGame(room,host,computer=false){
   $('how').hidden=true
   $('sound').hidden=false
   document.title=game.title+' · DAKIR Play'
-  game.start(computer?'':room,host,computer)
+  game.start(computer?'':room,host,computer,offer)
 }
 $('create').onclick=()=>openGame('B'+generate(7),true)
 $('bot').onclick=()=>openGame('B',true,true)
 $('enter').onsubmit=e=>{
   e.preventDefault()
+  const signal=parseSignal($('code').value)
+  if(signal?.type==='offer') return openGame(signal.code,false,false,signal)
+  if(signal?.type==='answer'){
+    $('notice').textContent='Вставьте ответ в окно прямого соединения в той вкладке, где вы создали комнату.'
+    return
+  }
   const value=roomCode($('code').value)
   if(!/^[A-HJ-NP-Z2-9]{8}$/.test(value)){
-    $('notice').textContent='Введите 8 символов из приглашения.'
+    $('notice').textContent='Введите 8 символов комнаты или вставьте полное приглашение.'
     return
   }
   openGame(value,false)
@@ -81,7 +87,8 @@ function showInvite(code,title){
   <div id="roomCode">${code}</div><div id="qr"></div>
   <input id="url" aria-label="Ссылка на комнату" readonly>
   <button class="primary" id="copy">Скопировать ссылку</button>
-  <button id="share">Поделиться</button>`)
+  <button id="share">Поделиться</button><button id="manualInvite">Друг не может войти?</button>`)
+  $('manualInvite').onclick=()=>$('direct').click()
   $('url').value=url
   const web=/^https?:$/.test(location.protocol)
   const direct=web && url.length<=106
@@ -105,9 +112,9 @@ function showInvite(code,title){
 
 $('how').onclick=()=>dialog(`<h2>Как играть</h2>
 <p>Выберите игру и нажмите «Создать комнату». Передайте другу ссылку, код или QR-код.</p>
-<p>Ссылка и QR-код сразу открывают игру. Для входа по коду введите его в поле «Код комнаты» и нажмите «Войти».</p>
+<p>Для входа по коду введите его в поле «Код комнаты» и нажмите «Войти». Если PeerJS недоступен, выберите «Соединить напрямую» и обменяйтесь приглашением и ответом.</p>
 <p>Оба игрока могут играть с телефона. Держите вкладки открытыми и подключёнными к интернету до конца партии.</p>`)
-$('about').onclick=()=>dialog('<h2>DAKIR Play</h2><p>Игры для двоих в браузере. Для подключения игроков используется PeerJS. Игра идёт между устройствами по WebRTC.</p><p>DAKIR — Инженерия повседневности.</p>')
+$('about').onclick=()=>dialog('<h2>DAKIR Play</h2><p>Игры для двоих в браузере. PeerJS помогает подключить игроков. Если он недоступен, можно обменяться приглашением и ответом напрямую. Игра идёт между устройствами по WebRTC.</p><p>DAKIR — Инженерия повседневности.</p>')
 function theme(mode){
   document.documentElement.dataset.theme=mode
   $('logo').src='shared/assets/logos/logo-'+mode+'.svg'
@@ -119,7 +126,7 @@ $('theme').onclick=()=>theme(document.documentElement.dataset.theme==='dark'?'li
 let preferred='dark'
 try {preferred=localStorage.getItem('play-theme')||preferred} catch {}
 theme(preferred==='light'?'light':'dark')
-async function scanner(){
+async function scanner(onSignal){
   dialog('<h2>Вход по QR-коду</h2><video id="camera" autoplay muted playsinline></video><p id="cameraText" role="status">Наведите камеру на приглашение.</p>')
   const video=$('camera'), canvas=document.createElement('canvas')
   const ctx=canvas.getContext('2d',{willReadFrequently:true})
@@ -130,6 +137,10 @@ async function scanner(){
     stream?.getTracks().forEach(track=>track.stop())
   }
   $('modal').addEventListener('close',stop,{once:true})
+  if(typeof onSignal==='function'){
+    $('cameraText').insertAdjacentHTML('afterend','<button id="backPair">Вставить текст</button>')
+    $('backPair').onclick=()=>{stop();onSignal()}
+  }
   try {
     if(!window.jsQR) await new Promise((ok,fail)=>{
       const script=document.createElement('script')
@@ -139,18 +150,29 @@ async function scanner(){
       document.head.append(script)
     })
     if(!active()) return
-    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280}},audio:false})
     if(!active()) return stop()
     video.srcObject=stream
     await video.play()
+    let frame=0
     interval=setInterval(()=>{
       if(!active()) return stop()
       if(!video.videoWidth) return
-      canvas.width=Math.min(720,video.videoWidth)
+      // Vary the sampling scale so dense invitation codes align with more camera grids.
+      canvas.width=Math.min([1080,900,720][frame++%3],video.videoWidth)
       canvas.height=Math.round(canvas.width*video.videoHeight/video.videoWidth)
       ctx.drawImage(video,0,0,canvas.width,canvas.height)
       const found=jsQR(ctx.getImageData(0,0,canvas.width,canvas.height).data,canvas.width,canvas.height)
       if(!found) return
+      const signal=parseSignal(found.data)
+      if(typeof onSignal==='function'){
+        stop()
+        return onSignal(found.data)
+      }
+      if(signal?.type==='offer'){
+        stop()
+        return openGame(signal.code,false,false,signal)
+      }
       const value=roomCode(found.data)
       if(!/^[A-HJ-NP-Z2-9]{8}$/.test(value) || !games.has(value[0])){
         $('cameraText').textContent='Наведите камеру на код комнаты DAKIR Play.'
@@ -169,6 +191,8 @@ window.addEventListener('hashchange',()=>{
   if(location.hash!=='#main') location.reload()
 })
 window.addEventListener('DOMContentLoaded',()=>{
+  const signal=parseSignal(location.hash)
+  if(signal?.type==='offer') return openGame(signal.code,false,false,signal)
   const match=location.hash.match(/^#(host=)?([A-HJ-NP-Z2-9]{8})$/i)
   if(match){
     const room=match[2].toUpperCase()

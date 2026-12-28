@@ -101,4 +101,22 @@ h2{gap:10px;margin:0}
   #profile{gap:8px}
   #nickname{flex:1;width:0}
 }
+#manualInvite,#pairValue,#pairCopy,#pairShare,#pairScan,#pairApply{margin-top:10px}
+#manualInvite,#pairValue,#pairCopy,#pairShare,#pairText{width:100%}
+#pairQR svg{display:block;width:min(100%,360px);height:auto;margin:12px auto;background:#fff;fill:#000;stroke:none}
+#pairValue,#pairText{font:.875rem/1.5 var(--font-code);padding:10px;border:1px solid var(--edge);border-radius:10px;background:var(--surface);color:var(--ink)}
+#inputBox{margin-top:12px}
+#pairText{margin-top:5px;max-height:140px;resize:vertical;overflow-wrap:anywhere}
+.pairActions{display:flex;gap:8px}
+#pairApply{flex:1}
+#pairStatus{color:var(--muted);font-size:.875rem;margin:10px 0 0}
+#pairStatus:empty{display:none}
 
+#pairQR svg{image-rendering:pixelated}
+#pairValue{font-size:1rem}
+#inputBox{scroll-margin:20px}
+#pairText{font-size:1rem}
+#pairCopy,#pairShare,#manualInvite{min-height:44px}
+@media(max-height:780px){
+  #pairQR svg{width:min(100%,290px)}
+}

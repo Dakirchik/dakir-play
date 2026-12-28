@@ -293,7 +293,7 @@ function fresh(number){
 }
 function invite(){showInvite(code,'Морской бой')}
 $('invite').onclick=invite
-function start(room,creator,computer=false){
+function start(room,creator,computer=false,offer=null){
   $('setup').insertBefore($('profile'),$('modes'))
   code=room
   host=creator
@@ -320,19 +320,22 @@ function start(room,creator,computer=false){
   if(bot) scheduleBot()
   if(!bot){
     history.replaceState(null,'',host?'#host='+code:'#'+code)
-    connect()
+    connect(!!offer,offer)
   }
 }
-function connect(){
+let showDirect
+$('direct').onclick=()=>{
+  if(online || bot) return
+  if(showDirect) return showDirect()
+  connect(true)
+}
+function connect(manual=false,incoming=null){
   link?.stop()
+  showDirect=null
   online=registered=false
   problem=''
   render()
-  if(!window.Peer){
-    problem='Не удалось загрузить PeerJS. Обновите страницу.'
-    return render()
-  }
-  link=connectRoom(code,host,seat,{
+  const events={
     accept:token=>typeof token==='string' && (!guest || guest===token),
     registered(){
       registered=true
@@ -342,7 +345,8 @@ function connect(){
     open(token){
       if(host) guest=token
       online=true
-      if($('url')) $('modal').close()
+      if($('url') || $('pairStatus') || $('cameraText')) $('modal').close()
+      showDirect=null
       sync()
       render()
     },
@@ -350,14 +354,26 @@ function connect(){
       online=false
       render()
     },
-    error(reason){
+    error(reason,canPair){
+      if(canPair && !online && !manual && !$('modal').open) return connect(true)
       problem=reason
       online=false
-      if($('url')) $('modal').close()
+      if($('url') || $('pairStatus')) $('modal').close()
+      showDirect=null
       render()
     },
     receive
-  })
+  }
+  if(manual || !window.Peer){
+    try {link=directRoom(code,host,seat,events)}
+    catch {return events.error('Не удалось запустить WebRTC. Откройте игру в Chrome или Safari.')}
+    problem='Прямое соединение · '+code
+    showDirect=directInvite(code,host,link,incoming)
+    render()
+  } else {
+    try {link=connectRoom(code,host,seat,events)}
+    catch {connect(true)}
+  }
 }
 $('nickname').addEventListener('change',()=>{
   if(!local || local.ready) return
@@ -451,7 +467,7 @@ function again(){
   sync()
   render()
 }
-$('retry').onclick=connect
+$('retry').onclick=()=>connect()
 $('exit').onclick=()=>{
   dialog('<h2>Покинуть комнату?</h2><p>Текущая партия завершится.</p><button class="primary" id="leave">Выйти в меню</button>')
   $('leave').onclick=()=>{
@@ -570,6 +586,8 @@ function render(){
   $('connection').classList.toggle('on',online)
   $('invite').hidden=!host || online || !registered || !!problem || !!guest
   $('retry').hidden=!(problem || guest && !online)
+  $('direct').hidden=bot || online || !$('invite').hidden
+  $('direct').textContent=showDirect?'Открыть обмен':'Соединить напрямую'
   renderMode(fight)
   $('target').hidden=!fight
   $('setup').hidden=fight
