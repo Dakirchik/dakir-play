@@ -211,7 +211,7 @@ function paint(cells,ships,board,disabled){
       else result=ship?.every(m=>hits.includes(m))?'sunk':'hit'
     } else if(knownWater(board,n)) result='water'
     const unavailable=marked || result==='water'
-    const note=cells===enemy && !unavailable && notes.has(n)
+    const note=cells===enemy && !unavailable && !ship && notes.has(n)
     if(note) cls+=' note'
     if(result) cls+=' '+result
     if(result && last?.n===n && (cells===enemy)===last.mine) cls+=' last'
@@ -264,7 +264,7 @@ let fleet,selected,size,vertical,last,anchor
 let opponent=''
 let mode='normal'
 let code,host,bot,link,online,registered,problem,animating=false
-let local,remote,round,seat,guest,pending,botFleet
+let local,remote,round,seat,guest,pending,botFleet,revealedFleet
 let effectTimer,botTimer
 let countdownTimer,deadline=0
 function stopCountdown(){
@@ -308,7 +308,7 @@ function blank(ready=false){
 function save(){
   if(!code) return
   try {
-    sessionStorage.setItem('fleet-'+code,JSON.stringify({host,seat,guest,round,local,remote,fleet,pending,last,mode}))
+    sessionStorage.setItem('fleet-'+code,JSON.stringify({host,seat,guest,round,local,remote,fleet,pending,last,mode,revealedFleet}))
   } catch {}
 }
 function fresh(number){
@@ -319,6 +319,7 @@ function fresh(number){
   marking=false
   local=blank()
   remote=blank(bot)
+  revealedFleet=null
   round=number
   pending=null
   last=null
@@ -344,7 +345,7 @@ function start(room,creator,computer=false,offer=null){
   seat=generate(24)
   guest=null
   if(!bot && stored?.host===host){
-    ;({seat,guest,round,local,remote,fleet,pending,last}=stored)
+    ;({seat,guest,round,local,remote,fleet,pending,last,revealedFleet}=stored)
     mode=stored.mode==='hard'?'hard':'normal'
     if(local.ready && remote.ready && (local.shots.length || remote.shots.length)){
       local.started=remote.started=true
@@ -417,7 +418,28 @@ $('nickname').addEventListener('change',()=>{
   render()
 })
 function sync(){
-  if(!bot && online) link.send({type:'state',round,board:local,pending,mode,nickname:playerName($('nickname').value)})
+  if(bot || !online) return
+  const data={type:'state',round,board:local,pending,mode,nickname:playerName($('nickname').value)}
+  if(remote.hits.length===20) data.reveal=fleet
+  link.send(data)
+}
+function validReveal(ships,board){
+  if(!Array.isArray(ships) || ships.length!==sizes.length) return false
+  const placed=[]
+  for(const ship of ships){
+    if(!Array.isArray(ship) || !ship.length || ship.length>4 ||
+        !ship.every(n=>Number.isInteger(n) && n>=0 && n<100)) return false
+    const sorted=[...ship].sort((a,b)=>a-b)
+    const contiguous=[false,true].some(vertical=>{
+      const expected=place(sorted[0],ship.length,vertical)
+      return expected.length===sorted.length && expected.every((n,i)=>n===sorted[i])
+    })
+    if(!contiguous || !fits(placed,sorted)) return false
+    placed.push(sorted)
+  }
+  if(placed.map(ship=>ship.length).sort((a,b)=>b-a).some((length,i)=>length!==sizes[i])) return false
+  const occupied=new Set(placed.flat())
+  return board.shots.every(n=>occupied.has(n)===board.hits.includes(n))
 }
 function receive(data){
   if(data?.type!=='state' || !Number.isInteger(data.round)) return
@@ -437,8 +459,10 @@ function receive(data){
     const n=pending
     pending=null
     remote=next
+    if(remote.hits.length===20) sync()
     impact(n,true)
   } else if(next.shots.length===remote.shots.length) remote=next
+  if(local.hits.length===20 && data.reveal && validReveal(data.reveal,remote)) revealedFleet=data.reveal
   if(local.again && remote.again){
     fresh(round+1)
     sync()
@@ -670,7 +694,9 @@ function render(){
     $('markCells').disabled=ended
     $('markCells').setAttribute('aria-pressed',String(marking && !ended))
     $('enemy').classList.toggle('marking',marking && !ended)
-    paint(enemy,remote.sunk,remote,ended || (!marking && (!online || !mineTurn() || animating || pending!=null)))
+    const reveal=ended && !won?(bot?botFleet:revealedFleet):null
+    $('revealKey').hidden=!reveal
+    paint(enemy,reveal || remote.sunk,remote,ended || (!marking && (!online || !mineTurn() || animating || pending!=null)))
     if(pending!=null){
       enemy[pending].setAttribute('aria-disabled','true')
       enemy[pending].tabIndex=-1

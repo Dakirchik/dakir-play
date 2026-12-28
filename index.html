@@ -8,7 +8,7 @@
 <link rel="stylesheet" href="shared/tokens/nova.css">
 <link rel="stylesheet" href="shared/design-system/ui.css">
 <link rel="stylesheet" href="style.css?v=illustrated">
-<link rel="stylesheet" href="games/battle/board.css?v=perimeter">
+<link rel="stylesheet" href="games/battle/board.css?v=reveal">
 <link rel="stylesheet" href="games/merge/board.css?v=solitaire">
 <link rel="stylesheet" href="games/solitaire/board.css?v=table">
 <a class="skip" href="#main">К содержимому</a>
@@ -121,6 +121,7 @@
   <span id="missKey">Промах или пустая клетка</span>
   <span class="hitKey">Ранен</span>
   <span class="sunkKey">Потоплен</span>
+  <span class="revealKey" id="revealKey" hidden>Уцелевший корабль</span>
 </div>
 </section>
 </div>
@@ -169,6 +170,6 @@
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/site.js?v=nova"></script><script src="games/battle/game.js?v=water"></script><script src="games/merge/game.js?v=nova"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/site.js?v=nova"></script><script src="games/battle/game.js?v=reveal"></script><script src="games/merge/game.js?v=nova"></script>
 <script src="games/solitaire/game.js?v=drag-fix"></script>
 </html>
