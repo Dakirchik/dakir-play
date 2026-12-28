@@ -19,15 +19,14 @@
 #solitaireGame .gameTitle{flex-wrap:wrap}
 #solitaireHelp,#solitaireStatus{font-size:var(--type-1)}
 #solitaireBoard{
-  --card-paper:var(--brand-snow);
-  --card-black:var(--brand-void);
-  --card-red:#a42548;
   --stack-step:clamp(14px,4vw,36px);
   --stack-back:clamp(9px,2.4vw,20px);
   padding:clamp(var(--space-2),2vw,var(--space-5));
   border:1px solid var(--line);
   border-radius:var(--radius-3);
-  background:var(--surface);
+  background:
+    repeating-linear-gradient(45deg,transparent 0 3px,color-mix(in srgb,var(--accent) 4%,transparent) 3px 4px),
+    radial-gradient(ellipse at 50% 0%,var(--tint),var(--surface) 72%);
 }
 .solitaireRow{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:clamp(3px,1vw,var(--space-3))}
 #solitaireTop{margin-bottom:var(--space-5)}
@@ -50,13 +49,18 @@
 #solitaireColumns .solitairePile{container-type:inline-size}
 #solitaireColumns .solitaireCard + .solitaireCard{margin-top:calc(var(--stack-step) - 140cqw)}
 #solitaireColumns .solitaireBack + .solitaireCard{margin-top:calc(var(--stack-back) - 140cqw)}
-.solitaireSlot{color:var(--muted);background:var(--raised);border-style:dashed}
+.solitaireSlot{
+  color:var(--muted);
+  background:color-mix(in srgb,var(--bg) 75%,transparent);
+  border:1px dashed var(--edge);
+}
 .solitaireFace,.solitaireFace:hover{
   align-items:flex-start;
   justify-content:space-between;
   gap:0;
-  background:var(--brand-snow);
+  background:linear-gradient(145deg,#fff,var(--brand-snow) 70%,#ebe3fa);
   color:var(--brand-void);
+  box-shadow:inset 0 0 0 1px #fff9,0 2px 4px #120b1f26;
   cursor:grab;
   touch-action:none;
   -webkit-touch-callout:none;
@@ -69,6 +73,16 @@
 }
 .solitaireFace.solitaireRed{color:#a42548}
 .solitaireFace span{pointer-events:none}
+.solitaireIndex{position:absolute;top:8%;left:8%;font-size:clamp(.65rem,1.8vw,var(--type-3))}
+.solitaireIndexBottom{inset:auto 8% 8% auto;transform:rotate(180deg)}
+.solitairePip{
+  position:absolute;
+  inset:0;
+  display:grid;
+  place-items:center;
+  font-size:clamp(1rem,5vw,3rem);
+  opacity:.88;
+}
 .solitaireBack,.solitaireBack:hover{
   color:var(--brand-snow);
   background:repeating-linear-gradient(135deg,var(--brand-amethyst) 0 5px,var(--brand-void) 5px 10px);
@@ -95,4 +109,5 @@
   .solitaireCover{flex-direction:column;align-items:stretch}
   .solitaireCover img{order:-1;width:100%;max-height:210px}
   .solitaireCard{gap:0}
+  .solitaireIndexBottom{display:none}
 }

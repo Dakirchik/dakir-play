@@ -90,7 +90,11 @@ function face(card){
   const el=button((rankNames[rank(card)]||rank(card))+' · '+suitNames[suit(card)])
   el.classList.add('solitaireFace')
   el.classList.toggle('solitaireRed',red(card))
-  el.innerHTML='<span aria-hidden="true">'+ranks[rank(card)]+'</span><span aria-hidden="true">'+suits[suit(card)]+'</span>'
+  const value=ranks[rank(card)]
+  const pip=suits[suit(card)]
+  el.innerHTML='<span class="solitaireIndex" aria-hidden="true">'+value+
+    ' <span>'+pip+'</span></span><span class="solitairePip" aria-hidden="true">'+pip+'</span>'+
+    '<span class="solitaireIndex solitaireIndexBottom" aria-hidden="true">'+value+' <span>'+pip+'</span></span>'
   return el
 }
 function sourceCard(el,source){
