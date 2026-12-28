@@ -47,7 +47,7 @@ button.cell{min-height:0;min-width:0;padding:0;display:grid;place-items:center}
   background:var(--ink);
   pointer-events:none;
 }
-.cell.water:after{background:var(--muted);inset:38%}
+.cell.water:after{background:var(--muted)}
 .board .cell.hit:before,
 .board .cell.sunk:before{
   content:'';
