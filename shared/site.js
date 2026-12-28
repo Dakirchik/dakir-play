@@ -94,6 +94,7 @@ $('squaresCreate').onclick=()=>openGame('Q'+generate(7),true)
 $('squaresLocal').onclick=()=>openGame('Q',true,true)
 $('raceCreate').onclick=()=>openGame('R'+generate(7),true)
 $('raceLocal').onclick=()=>openGame('R',true,true)
+$('safeCreate').onclick=()=>openGame('V'+generate(7),true)
 $('enter').onsubmit=e=>{
   e.preventDefault()
   const signal=parseSignal($('code').value)

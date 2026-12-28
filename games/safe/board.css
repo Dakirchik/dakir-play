@@ -1,0 +1,76 @@
+#safeGame{max-width:980px;margin:auto}
+#safeGame .gameTitle{margin-block:var(--space-5) var(--space-3)}
+#safeGame h1{margin:0;font:700 clamp(var(--type-4),5vw,var(--type-5))/1.22 var(--font-display)}
+#safeStatus{font-weight:600}
+.safeLayout{display:grid;grid-template-columns:1.45fr 1fr;gap:var(--space-5)}
+.safePanel{
+  min-width:0;
+  padding:clamp(var(--space-3),3vw,var(--space-5));
+  border:1px solid var(--line);
+  border-radius:var(--radius-3);
+  background:var(--surface);
+}
+.safePanel h2{margin:0;font:700 var(--type-4)/1.22 var(--font-display)}
+.safePanel p{color:var(--muted)}
+#safeGlyphs{
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:var(--space-2);
+  margin:var(--space-4) 0;
+  padding:0;
+  list-style:none;
+}
+#safeGlyphs li{
+  display:grid;
+  place-items:center;
+  gap:var(--space-1);
+  padding:var(--space-2) var(--space-1);
+  border:1px solid var(--line);
+  border-radius:var(--radius-2);
+  background:var(--raised);
+}
+#safeGlyphs span{color:var(--accent);white-space:nowrap;font-size:clamp(1.05rem,3vw,var(--type-5))}
+#safeGlyphs small{overflow-wrap:anywhere;text-align:center;color:var(--muted)}
+#safeUnlock{display:flex;align-items:end;flex-wrap:wrap;gap:var(--space-2)}
+#safeUnlock label{flex:1 0 100%;color:var(--muted)}
+#safeCode{width:7em;letter-spacing:.24em;font-family:var(--font-code)}
+#safeLookup{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-2)}
+#safeLookup div{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:var(--space-2);
+  padding:var(--space-2) var(--space-3);
+  border:1px solid var(--line);
+  border-radius:var(--radius-1);
+  background:var(--raised);
+}
+#safeLookup dt{overflow-wrap:anywhere;color:var(--ink)}
+#safeLookup dd{margin:0;font-weight:700;color:var(--accent)}
+.safeChat{display:flex;flex-direction:column}
+#safeMessages{
+  flex:1;
+  min-height:9rem;
+  max-height:18rem;
+  overflow:auto;
+  display:flex;
+  flex-direction:column;
+  gap:var(--space-2);
+  padding:var(--space-2) 0;
+  list-style:none;
+}
+#safeMessages li{
+  padding:var(--space-2) var(--space-3);
+  border-radius:var(--radius-2);
+  background:var(--raised);
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+#safeMessages strong{display:block;color:var(--accent);font-size:var(--type-0)}
+#safeChatForm{gap:var(--space-2)}
+#safeMessage{min-width:0;flex:1}
+#safeChatForm button{padding-inline:var(--space-2)}
+@media(max-width:720px){
+  .safeLayout{grid-template-columns:1fr;gap:var(--space-3)}
+  #safeGame .gameTitle{flex-wrap:wrap}
+}

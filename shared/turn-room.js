@@ -1,5 +1,5 @@
 // Shared room transport for deterministic, turn-based games.
-function createTurnRoom({prefix,title,storage,empty,play,canPlay,replay,winner,renderBoard}){
+function createTurnRoom({prefix,title,storage,empty,play,canPlay,replay,winner,renderBoard,resultText,onChat}){
 const element=suffix=>$(prefix+suffix)
 let game=empty(),room,host,local,seat,guest,link,reconnectTimer,error,ready,online,pending,registered
 let round=1,rematch=[false,false],manualInvite
@@ -16,7 +16,7 @@ function snapshot(){
 function render(){
   const done=finished()
   const enabled=(local || online && ready && game.turn===player()) && !pending && !done
-  renderBoard(game,enabled,local,player())
+  renderBoard(game,enabled,local,player(),{connected:online && ready,pending})
   element('Room').hidden=local
   element('Connection').textContent=error || (online?'Соперник подключён':!registered?'Подключение…':guest?'Соперник вне сети':host?'Комната '+room:'Подключение к комнате '+room+'…')
   element('Invite').hidden=local || !host || online || !registered || !!error || !!guest
@@ -33,24 +33,26 @@ function render(){
   element('Again').disabled=!local && (!online || rematch[player()])
   element('Again').textContent=!local && rematch[player()]?'Ждём ответ':'Сыграть ещё'
   const victor=winner(game)
-  element('Status').textContent=done?(victor===null?'Ничья':local?'Победил игрок '+(victor+1):victor===player()?'Победа':'Поражение'):
+  element('Status').textContent=done?(resultText?resultText(game):victor===null?'Ничья':local?'Победил игрок '+(victor+1):victor===player()?'Победа':'Поражение'):
     local?'Ходит игрок '+(game.turn+1):!online || !ready?'Ждём соединения':pending?'Передаём ход…':game.turn===player()?'Ваш ход':'Ход соперника'
   save()
 }
 function choose(id){
-  if(finished() || !canPlay(game,id)) return
-  if(!local && (!online || !ready || pending || game.turn!==player())) return
+  if(finished() || !canPlay(game,id)) return false
+  if(!local && (!online || !ready || pending || game.turn!==player())) return false
   if(local || host){
-    if(play(game,id)){snapshot();render()}
+    if(!play(game,id)) return false
+    snapshot()
   } else {
     pending=true
     link.send({type:prefix+'-move',round,index:game.moves.length,id})
-    render()
   }
+  render()
+  return true
 }
 function nextRound(){
   round++
-  game=empty(1-game.first)
+  game=empty(1-game.first,round)
   rematch=[false,false]
   pending=false
 }
@@ -62,6 +64,10 @@ function requestRematch(who){
 }
 function receive(data){
   if(!online || !data) return
+  if(onChat && data.type===prefix+'-chat'){
+    if(typeof data.text==='string' && data.text.length<=280 && data.text.trim()) onChat(data.text.trim(),false)
+    return
+  }
   if(host){
     if(data?.round!==round) return snapshot()
     if(data.type===prefix+'-move'){
@@ -71,7 +77,7 @@ function receive(data){
     } else if(data.type===prefix+'-again') requestRematch(1)
     else if(data.type===prefix+'-ready') snapshot()
   } else if(data?.type===prefix+'-state' && Number.isSafeInteger(data.round) && data.round>=round){
-    const incoming=replay(data.first,data.moves)
+    const incoming=replay(data.first,data.moves,data.round)
     if(!incoming || !Array.isArray(data.rematch) || data.rematch.length!==2 ||
         !data.rematch.every(value=>typeof value==='boolean')) return
     if(data.round===round && game.moves.some((id,i)=>incoming.moves[i]!==id)) return
@@ -144,7 +150,7 @@ function start(code,creator,sharedDevice,offer){
   if(!local){
     try {
       const saved=JSON.parse(sessionStorage.getItem(storage+room))
-      const previous=saved?.host===host && replay(saved.first,saved.moves)
+      const previous=saved?.host===host && replay(saved.first,saved.moves,saved.round)
       if(previous){
         game=previous
         ;({seat,guest,round,rematch}=saved)
@@ -190,5 +196,12 @@ element('Restart').onclick=()=>{
     if(round===requestedRound && !finished()) confirmRematch()
   }
 }
-return {start,choose}
+function sendChat(value){
+  const text=value.trim()
+  if(!onChat || !online || !ready || !text || text.length>280) return false
+  link.send({type:prefix+'-chat',text})
+  onChat(text,true)
+  return true
+}
+return {start,choose,sendChat}
 }
