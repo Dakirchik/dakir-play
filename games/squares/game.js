@@ -58,7 +58,7 @@ function replay(first,moves){
   for(const id of moves) if(!play(game,id)) return null
   return game
 }
-let game=empty(),room,host,local,seat,guest,link,reconnectTimer,error,ready,online,pending
+let game=empty(),room,host,local,seat,guest,link,reconnectTimer,error,ready,online,pending,registered
 let round=1,rematch=[false,false],manualInvite
 const player=()=>host?0:1
 const finished=()=>game.moves.length===maxEdges
@@ -88,10 +88,10 @@ function render(){
     node.parentElement.classList.toggle('active',!done && game.turn===i)
   }
   $('squaresRoom').hidden=local
-  $('squaresConnection').textContent=error || (online?'Соперник подключён':host?'Комната '+room:'Подключение к комнате '+room+'…')
-  $('squaresInvite').hidden=local || !host || online
-  $('squaresRetry').hidden=local || online || !error
-  $('squaresDirect').hidden=local || online || (!host && !error && !manualInvite)
+  $('squaresConnection').textContent=error || (online?'Соперник подключён':!registered?'Подключение…':guest?'Соперник вне сети':host?'Комната '+room:'Подключение к комнате '+room+'…')
+  $('squaresInvite').hidden=local || !host || online || !registered || !!error || !!guest
+  $('squaresRetry').hidden=local || online || !(error || guest)
+  $('squaresDirect').hidden=local || online || (!error && !manualInvite)
   $('squaresAgain').hidden=!done
   $('squaresAgain').disabled=!local && (!online || rematch[player()])
   $('squaresAgain').textContent=!local && rematch[player()]?'Ждём ответ':'Сыграть ещё'
@@ -151,31 +151,43 @@ function connect(manual=false,incoming=null){
   link?.stop()
   manualInvite=null
   ready=false
-  online=false
+  online=registered=false
   pending=false
   error=''
   const events={
-    accept:token=>!guest || token===guest,
-    registered(){render()},
+    accept:token=>typeof token==='string' && (!guest || token===guest),
+    registered(){
+      registered=true
+      render()
+      if(host && !guest && !$('modal').open) showInvite(room,'Квадраты')
+    },
     open(token){
       if(host && token) guest=token
       ready=host
       online=true
       manualInvite=null
       error=''
-      if($('url') || $('pairStatus')) $('modal').close()
+      if($('url') || $('pairStatus') || $('cameraText')) $('modal').close()
       if(host) snapshot()
       else link.send({type:'squares-ready',round})
       render()
     },
     receive,
-    offline(){online=false;pending=false;error='Связь прервалась';render()},
+    offline(){online=false;pending=false;render()},
     reconnect(){reconnectTimer=setTimeout(()=>connect(),1200)},
-    error(reason){online=false;pending=false;manualInvite=null;error=reason;render()}
+    error(reason){
+      online=false
+      pending=false
+      manualInvite=null
+      error=reason
+      if($('url') || $('pairStatus')) $('modal').close()
+      render()
+    }
   }
   if(manual){
     try {
       link=directRoom(room,host,seat,events)
+      error='Прямое соединение · '+room
       manualInvite=directInvite(room,host,link,incoming)
     } catch {events.error('Прямое соединение недоступно в этом браузере.')}
   } else link=connectRoom(room,host,seat,events)
