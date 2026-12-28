@@ -1,0 +1,623 @@
+{
+const letters='АБВГДЕЖЗИК'
+const names=['','Катер','Эсминец','Крейсер','Линкор']
+const sizes=[4,3,3,2,2,2,1,1,1,1]
+const row=n=>Math.floor(n/10)
+function touches(n,m){
+  return Math.abs(n%10-m%10)<=1 && Math.abs(row(n)-row(m))<=1
+}
+function fits(fleet,ship) {
+  const occupied=fleet.flat()
+  return ship.every(n=>n<100 && !occupied.some(m=>touches(n,m)))
+}
+function place(n,size,vertical) {
+  if(!vertical && n%10+size>10) return []
+  return Array.from({length:size},(_,i)=>n+i*(vertical?10:1))
+}
+function randomFleet(){
+  const ships=[]
+  for(const size of sizes) {
+    const choices=[]
+    for(let n=0;n<100;n++) for(const vertical of [true,false]) {
+      const ship=place(n,size,vertical)
+      if(ship.length && fits(ships,ship)) choices.push(ship)
+    }
+    if(!choices.length) return randomFleet()
+    ships.push(choices[Math.floor(Math.random()*choices.length)])
+  }
+  return ships
+}
+$('rules').onclick=()=>dialog(`<h2>Правила игры</h2>
+<p>Расставьте 10 кораблей по вертикали или горизонтали. Между кораблями оставьте хотя бы одну клетку, даже по диагонали.</p>
+<p>Нажмите на корабль, затем на новую клетку для его перемещения. Кнопка «Повернуть» меняет направление. Красные крестики показывают, где корабли соприкасаются. Чтобы снять его, выберите «Убрать».</p>
+<p>Когда оба игрока готовы, первым стреляет создатель комнаты. В реванше первым ходит второй игрок. Попадание даёт ещё один выстрел. При промахе ход переходит сопернику.</p>
+<p>В обычном режиме точки показывают промахи. В сложном промахи исчезают, и повторный выстрел по пустой клетке снова передаёт ход сопернику.</p>
+<p>Красная клетка с крестом — попадание. Когда корабль тонет, весь его корпус становится тёмно-красным. Побеждает тот, кто первым потопит флот соперника.</p>`)
+function beginPlacement(ship,length){
+  selected=ship
+  size=length
+  vertical=ship?.[1]-ship?.[0]===10
+  // Start with a visible example, even before a touch or mouse movement.
+  anchor=ship?.[0] ?? 43
+  if(!ship){
+    const distance=n=>Math.abs(n%10-4)+Math.abs(row(n)-4)
+    const free=mine.map((_,n)=>n).filter(n=>candidate(n).valid)
+    if(free.length) anchor=free.sort((a,b)=>distance(a)-distance(b))[0]
+  }
+  render()
+}
+
+function candidate(n){
+  const rest=fleet.filter(s=>s!==selected)
+  const available=10-(vertical?row(n):n%10)
+  const cells=place(n,Math.min(size,available),vertical)
+  const blocked=new Set(),neighbors=new Set()
+  const occupied=rest.flat()
+  for(const cell of cells){
+    for(const other of occupied){
+      if(touches(cell,other)){
+        blocked.add(cell)
+        neighbors.add(other)
+      }
+    }
+  }
+  const overflow=cells.length<size
+  return {cells,blocked,neighbors,overflow,valid:!overflow && !blocked.size}
+}
+
+function preview(n){
+  for(const cell of $('mine').querySelectorAll('.ghost,.obstacle')){
+    cell.classList.remove('ghost','blocked','obstacle','endRight','endBottom')
+  }
+  if(!size || local.ready) return
+  anchor=n
+  const draft=candidate(n)
+  for(const i of draft.cells) mine[i].classList.add('ghost')
+  for(const i of draft.blocked) mine[i].classList.add('blocked')
+  for(const i of draft.neighbors) mine[i].classList.add('obstacle')
+  if(draft.overflow) mine[draft.cells.at(-1)].classList.add(vertical?'endBottom':'endRight')
+  const reason=draft.overflow?'Корабль выходит за край поля.':draft.blocked.size?'Корабли соприкасаются. Оставьте одну клетку между ними.':''
+  $('feedback').textContent=reason
+  $('feedback').hidden=!reason
+}
+
+function commitPlacement(n){
+  const draft=candidate(n)
+  if(!draft.valid) return preview(n)
+  redistribute([...fleet.filter(s=>s!==selected),draft.cells])
+}
+
+function rotate(){
+  vertical=!vertical
+  if(selected && anchor===selected[0] && candidate(anchor).valid) {
+    return commitPlacement(anchor)
+  }
+  updateRotation()
+  preview(anchor)
+}
+
+function edit(n){
+  if(local.ready) return
+  if(!size){
+    const ship=fleet.find(s=>s.includes(n))
+    if(ship) beginPlacement(ship,ship.length)
+    return
+  }
+  if(selected?.includes(n) && size>1){
+    anchor=selected[0]
+    rotate()
+  } else commitPlacement(n)
+}
+
+function updateRotation(){
+  const direction=vertical?'вертикально':'горизонтально'
+  $('rotate').ariaLabel='Повернуть. Сейчас '+direction
+  $('rotate').classList.toggle('vertical',vertical)
+  $('direction').replaceChildren()
+  for(let i=0;i<size;i++) $('direction').append(document.createElement('i'))
+}
+
+function placementControls(){
+  const active=!!size && !local.ready
+  $('placement').hidden=!active
+  $('mine').classList.toggle('placing',active)
+  $('feedback').hidden=true
+  if(!active) return
+  $('rotate').hidden=size===1
+  $('remove').hidden=!selected
+  updateRotation()
+  preview(anchor)
+}
+$('rotate').onclick=rotate
+$('cancelPlace').onclick=()=>redistribute(fleet)
+$('remove').onclick=()=>redistribute(fleet.filter(ship=>ship!==selected))
+
+function redistribute(ships){
+  selected=null
+  size=0
+  fleet=ships
+  render()
+}
+$('shuffle').onclick=()=>redistribute(randomFleet())
+$('clear').onclick=()=>redistribute([])
+function board(id){
+  const cells=[]
+  const container=$(id)
+  for(let y=-1;y<10;y++) for(let x=-1;x<10;x++){
+    const n=y*10+x
+    if(x<0 || y<0){
+      const label=document.createElement('span')
+      label.textContent=x>=0?letters[x]:y>=0?y+1:''
+      container.append(label)
+    } else {
+      const cell=document.createElement('button')
+      cell.dataset.index=n
+      cell.onclick=e=>{
+        if(id==='enemy') return fire(n)
+        if(e.detail && performance.now()-dragEnd<300) return
+        edit(n)
+      }
+      cells.push(cell)
+      container.append(cell)
+    }
+  }
+  return cells
+}
+const mine=board('mine'),enemy=board('enemy')
+function alreadyMarked(board,n){
+  return (mode==='hard'?board.hits:board.shots).includes(n)
+}
+const resultLabel={miss:', промах',hit:', попадание',sunk:', потоплен'}
+function paint(cells,ships,board,disabled){
+  const {hits}=board
+  cells.forEach((cell,n)=>{
+    const ship=ships.find(s=>s.includes(n))
+    let cls='cell'+(n<10?' top':'')+(n%10===0?' start':'')
+    if(ship){
+      cls+=' deck'
+      if(ship===selected) cls+=' selected'
+      for(const [delta,side] of [[-1,'left'],[1,'right'],[-10,'above'],[10,'below']]) if(ship.includes(n+delta)) cls+=' '+side
+    }
+    const marked=alreadyMarked(board,n)
+    let result=''
+    if(marked){
+      if(!hits.includes(n)) result='miss'
+      else result=ship?.every(m=>hits.includes(m))?'sunk':'hit'
+    }
+    if(result) cls+=' '+result
+    if(result && last?.n===n && (cells===enemy)===last.mine) cls+=' last'
+    cell.ariaLabel=letters[n%10]+(row(n)+1)+(resultLabel[result] || (ship?', корабль':''))
+    cell.className=cls
+    cell.disabled=disabled || marked
+  })
+}
+function followPointer(cell){
+  if(!size || local.ready || !cell?.matches('#mine .cell')) return
+  const n=Number(cell.dataset.index)
+  const next=selected?.includes(n)?selected[0]:n
+  if(anchor!==next) preview(next)
+}
+$('mine').onpointerover=e=>{
+  if(e.pointerType!=='touch') followPointer(e.target)
+}
+$('mine').onfocusin=e=>followPointer(e.target)
+
+// A tap uses the normal button action. A slide previews each cell before release.
+let drag=null
+$('mine').onpointerdown=e=>{
+  if(!size || local.ready || e.pointerType!=='touch' || !e.isPrimary || !e.target.matches('.cell')) return
+  dragEnd=-Infinity
+  drag={id:e.pointerId,cell:e.target}
+  followPointer(e.target)
+}
+$('mine').onpointermove=e=>{
+  if(drag?.id!==e.pointerId) return
+  const cell=document.elementFromPoint(e.clientX,e.clientY)
+  if(cell!==drag.cell) drag.moved=true
+  followPointer(cell)
+}
+$('mine').onpointercancel=()=>{drag=null}
+$('mine').onpointerup=e=>{
+  if(drag?.id!==e.pointerId) return
+  const moved=drag.moved
+  drag=null
+  if(!moved) return
+  const cell=document.elementFromPoint(e.clientX,e.clientY)
+  if(cell?.matches('#mine .cell')) commitPlacement(Number(cell.dataset.index))
+  // Touch browsers also generate a click after a drag.
+  dragEnd=performance.now()
+}
+let dragEnd=-Infinity
+let fleet,selected,size,vertical,last,anchor
+let opponent=''
+let mode='normal'
+let code,host,bot,link,online,registered,problem,animating=false
+let local,remote,round,seat,guest,pending,botFleet
+let effectTimer,botTimer
+let countdownTimer,deadline=0
+function stopCountdown(){
+  clearTimeout(countdownTimer)
+  deadline=0
+  $('countdown').hidden=true
+}
+
+// Each player signals completion so even a delayed peer gets all three seconds.
+function updateCountdown(){
+  const both=local.ready && remote.ready
+  if(!both || !online || local.started){
+    stopCountdown()
+    return
+  }
+  if(!deadline) deadline=performance.now()+3000
+  tick()
+}
+function tick(){
+  clearTimeout(countdownTimer)
+  const left=deadline-performance.now()
+  if(left<=0){
+    stopCountdown()
+    local.started=true
+    sync()
+    render()
+    scheduleBot()
+    return
+  }
+  const seconds=Math.ceil(left/1000)
+  const first=$('countdown').hidden
+  $('countdown').hidden=false
+  if(first && matchMedia('(max-width:800px)').matches) $('mine').scrollIntoView({block:'center'})
+  $('seconds').textContent=seconds
+  $('status').textContent='До боя · '+seconds
+  countdownTimer=setTimeout(tick,Math.ceil(left-(seconds-1)*1000))
+}
+function blank(ready=false){
+  return {ready,started:ready,shots:[],hits:[],sunk:[],again:false}
+}
+function save(){
+  if(!code) return
+  try {
+    sessionStorage.setItem('fleet-'+code,JSON.stringify({host,seat,guest,round,local,remote,fleet,pending,last,mode}))
+  } catch {}
+}
+function fresh(number){
+  stopCountdown()
+  clearTimeout(effectTimer)
+  animating=false
+  local=blank()
+  remote=blank(bot)
+  round=number
+  pending=null
+  last=null
+  if(bot) botFleet=randomFleet()
+  redistribute(randomFleet())
+}
+function invite(){showInvite(code,'Морской бой')}
+$('invite').onclick=invite
+function start(room,creator,computer=false){
+  $('setup').insertBefore($('profile'),$('modes'))
+  code=room
+  host=creator
+  bot=computer
+  opponent=bot?'Компьютер':''
+  online=registered=bot
+  problem=''
+  $('lobby').hidden=true
+  $('game').hidden=false
+  $('exit').hidden=false
+  $('notice').textContent=''
+  let stored
+  try {stored=JSON.parse(sessionStorage.getItem('fleet-'+code))} catch {}
+  seat=generate(24)
+  guest=null
+  if(!bot && stored?.host===host){
+    ;({seat,guest,round,local,remote,fleet,pending,last}=stored)
+    mode=stored.mode==='hard'?'hard':'normal'
+    if(local.ready && remote.ready && (local.shots.length || remote.shots.length)){
+      local.started=remote.started=true
+    }
+    redistribute(fleet)
+  } else fresh(1)
+  if(bot) scheduleBot()
+  if(!bot){
+    history.replaceState(null,'',host?'#host='+code:'#'+code)
+    connect()
+  }
+}
+function connect(){
+  link?.stop()
+  online=registered=false
+  problem=''
+  render()
+  if(!window.Peer){
+    problem='Не удалось загрузить PeerJS. Обновите страницу.'
+    return render()
+  }
+  link=connectRoom(code,host,seat,{
+    accept:token=>typeof token==='string' && (!guest || guest===token),
+    registered(){
+      registered=true
+      render()
+      if(host && !guest && !$('modal').open) invite()
+    },
+    open(token){
+      if(host) guest=token
+      online=true
+      if($('url')) $('modal').close()
+      sync()
+      render()
+    },
+    offline(){
+      online=false
+      render()
+    },
+    error(reason){
+      problem=reason
+      online=false
+      if($('url')) $('modal').close()
+      render()
+    },
+    receive
+  })
+}
+$('nickname').addEventListener('change',()=>{
+  if(!local || local.ready) return
+  sync()
+  render()
+})
+function sync(){
+  if(!bot && online) link.send({type:'state',round,board:local,pending,mode,nickname:playerName($('nickname').value)})
+}
+function receive(data){
+  if(data?.type!=='state' || !Number.isInteger(data.round)) return
+  if(data.round===round+1 && local.again) fresh(data.round)
+  if(data.round!==round) return
+  const next=data.board
+  const valid=n=>Number.isInteger(n) && n>=0 && n<100
+  if(!next || !Array.isArray(next.shots) || !Array.isArray(next.hits) || !Array.isArray(next.sunk)) return
+  if(!next.shots.every(valid) || !next.hits.every(n=>next.shots.includes(n)) ||
+      !next.sunk.every(ship=>Array.isArray(ship) && ship.length && ship.every(n=>next.hits.includes(n)))) return
+  opponent=playerName(data.nickname)
+  if(!host && !(local.started && remote.started)){
+    mode=data.mode==='hard'?'hard':'normal'
+  }
+  if(next.shots.length>remote.shots.length){
+    if(next.shots.length!==remote.shots.length+1 || next.shots.at(-1)!==pending) return
+    const n=pending
+    pending=null
+    remote=next
+    impact(n,true)
+  } else if(next.shots.length===remote.shots.length) remote=next
+  if(local.again && remote.again){
+    fresh(round+1)
+    sync()
+  } else if(valid(data.pending) && playing() && !mineTurn() && !alreadyMarked(local,data.pending)){
+    resolve(local,fleet,data.pending)
+    sync()
+    impact(data.pending,false)
+  } else {
+    render()
+  }
+}
+function playing(){return local.ready && remote.ready && local.started && remote.started && !finished()}
+function finished(){return local.hits.length===20 || remote.hits.length===20}
+function mineTurn(){
+  const mine=remote.shots.length-remote.hits.length
+  const theirs=local.shots.length-local.hits.length
+  return mine===theirs?host===(round%2===1):mine<theirs
+}
+function resolve(board,ships,n){
+  board.shots.push(n)
+  const ship=ships.find(s=>s.includes(n))
+  if(ship){
+    board.hits.push(n)
+    if(ship.every(x=>board.hits.includes(x))) board.sunk.push(ship)
+  }
+}
+function fire(n){
+  if(!online || !playing() || !mineTurn() || animating || pending!=null || alreadyMarked(remote,n)) return
+  if(bot){
+    resolve(remote,botFleet,n)
+    impact(n,true)
+  } else {
+    pending=n
+    sync()
+    render()
+  }
+}
+function scheduleBot(){
+  clearTimeout(botTimer)
+  if(!bot || !playing() || mineTurn()) return
+  botTimer=setTimeout(()=>{
+    const choices=mine.flatMap((_,i)=>local.shots.includes(i)?[]:[i])
+    const n=choices[Math.floor(Math.random()*choices.length)]
+    resolve(local,fleet,n)
+    impact(n,false)
+  },700)
+}
+$('ready').onclick=()=>{
+  if((local.ready && remote.ready) || fleet.length!==10) return
+  selected=null
+  size=0
+  local.ready=!local.ready
+  local.started=false
+  sync()
+  render()
+  if(!local.ready && matchMedia('(max-width:800px)').matches) $('mine').scrollIntoView({block:'center'})
+}
+function again(){
+  if(bot){fresh(round+1);scheduleBot();return}
+  local.again=true
+  if(remote.again) fresh(round+1)
+  sync()
+  render()
+}
+$('retry').onclick=connect
+$('exit').onclick=()=>{
+  dialog('<h2>Покинуть комнату?</h2><p>Текущая партия завершится.</p><button class="primary" id="leave">Выйти в меню</button>')
+  $('leave').onclick=()=>{
+    link?.send({type:'leave'})
+    if(code) sessionStorage.removeItem('fleet-'+code)
+    history.replaceState(null,'',location.pathname)
+    location.reload()
+  }
+}
+
+let audioContext
+$('sound').innerHTML=icon('mute')
+$('sound').onclick=()=>{
+  if(audioContext){
+    audioContext.close()
+    audioContext=null
+  } else {
+    audioContext=new AudioContext()
+    audioContext.resume()
+  }
+  $('sound').innerHTML=icon(audioContext?'volume':'mute')
+  $('sound').ariaLabel=audioContext?'Выключить звук':'Включить звук'
+}
+function boom(hit){
+  const ctx=audioContext
+  if(!ctx) return
+  const buffer=ctx.createBuffer(1,ctx.sampleRate*(hit?.58:.28),ctx.sampleRate)
+  const samples=buffer.getChannelData(0)
+  for(let i=0;i<samples.length;i++) samples[i]=(Math.random()*2-1)*Math.pow(1-i/samples.length,3)
+  const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain()
+  source.buffer=buffer
+  filter.frequency.value=hit?720:3100
+  filter.frequency.exponentialRampToValueAtTime(hit?60:580,ctx.currentTime+buffer.duration)
+  gain.gain.value=hit?.8:.2
+  source.connect(filter).connect(gain).connect(ctx.destination)
+  source.start()
+}
+function burst(cell,hit,sunk){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const layer=document.createElement('span')
+  layer.className=hit?'blast':'spray'
+  layer.ariaHidden=true
+  cell.append(layer)
+  const duration=sunk?750:520
+  const colors=hit?['#ffb020','#ff7047','#fff2c2']:['#83cdff','#e1fcff','#71a8ff']
+  const range=cell.clientWidth*(sunk?2.1:1.35)
+  for(let i=0;i<(sunk?28:15);i++){
+    const dot=document.createElement('i')
+    const angle=Math.random()*2*Math.PI
+    const radius=range*(.4+Math.random()*.6)
+    dot.style.backgroundColor=colors[i%3]
+    layer.append(dot)
+    const x=Math.cos(angle)*radius, y=hit?Math.sin(angle)*radius:-Math.abs(Math.sin(angle)*radius)
+    dot.animate([{transform:'scale(0)'},{transform:'translate('+x*.65+'px,'+y+'px)',opacity:1,offset:.46},{transform:'translate('+x+'px,'+(y+range*.77)+'px) scale(.3)',opacity:0}],{duration,easing:'ease-out'})
+  }
+  if(hit) cell.closest('.board').animate([0,-3,3,-2,1,0].map(x=>({transform:'translateX('+x+'px)'})),230)
+  setTimeout(()=>layer.remove(),duration+30)
+}
+function impact(n,own){
+  const board=own?remote:local
+  const hit=board.hits.includes(n)
+  const sunk=board.sunk.some(ship=>ship.includes(n))
+  last={mine:own,n,result:sunk?'Потоплен!':hit?'Попадание!':'Мимо'}
+  animating=true
+  render()
+  burst((own?enemy:mine)[n],hit,sunk)
+  boom(hit)
+  clearTimeout(effectTimer)
+  effectTimer=setTimeout(()=>{
+    animating=false
+    render()
+    scheduleBot()
+  },matchMedia('(prefers-reduced-motion: reduce)').matches?80:520)
+}
+$('modes').onchange=e=>{
+  if(!host || local.ready || !['normal','hard'].includes(e.target.value)) return
+  mode=e.target.value
+  sync()
+  render()
+}
+function renderMode(fight){
+  const hard=mode==='hard'
+  $('modes').hidden=!host || local.ready
+  $('normal').checked=!hard
+  $('hard').checked=hard
+  $('modeHint').hidden=fight
+  $('modeHint').textContent=hard?'Промахи скрыты. Повторный промах тоже стоит хода.':'Промахи и попадания остаются на поле.'
+  $('modeName').hidden=host && !local.ready
+  $('modeName').textContent=hard?'Сложный режим':'Обычный режим'
+  $('missKey').hidden=hard
+}
+function connectionLabel(rival,fight){
+  if(problem) return problem
+  if(bot) return 'Игра с компьютером'
+  if(online){
+    if(fight) return rival+' · в игре'
+    return rival+(remote.ready?' · флот готов':' в комнате')
+  }
+  if(!registered) return 'Подключение…'
+  if(guest) return 'Соперник вне сети'
+  return host?'Комната '+code:'Входим в комнату…'
+}
+function render(){
+  save()
+  const ready=local.ready
+  const locked=ready && remote.ready
+  const fight=locked && local.started && remote.started
+  const ended=finished()
+  const won=remote.hits.length===20
+  const rival=opponent || 'Соперник'
+  $('profile').hidden=ready
+  $('myName').textContent=fight && $('nickname').value?$('nickname').value:'Мой флот'
+  $('opponentName').textContent=opponent || 'Поле противника'
+  $('status').textContent=ended?(won?'Победа!':'Поражение'):fight?(!online?'Пауза':pending!=null?'Выстрел…':mineTurn()?'Ваш ход':'Ходит '+rival):ready?'Ждём соперника':'Расстановка кораблей'
+  $('connection').textContent=connectionLabel(rival,fight)
+  $('connection').classList.toggle('on',online)
+  $('invite').hidden=!host || online || !registered || !!problem || !!guest
+  $('retry').hidden=!(problem || guest && !online)
+  renderMode(fight)
+  $('target').hidden=!fight
+  $('setup').hidden=fight
+  $('controls').hidden=ready || !!size
+  document.querySelector('.layout').classList.toggle('fight',fight)
+  $('count').textContent=fight?'Осталось '+(10-local.sunk.length)+'/10':ready?'Готов':fleet.length+' / 10'
+  $('total').textContent=fleet.flat().length+' / 20 палуб'
+  $('remaining').textContent='Осталось '+(10-remote.sunk.length)+'/10'
+  paint(mine,fleet,local,ready)
+  placementControls()
+  if(fight){
+    stopCountdown()
+    paint(enemy,remote.sunk,remote,!online || ended || !mineTurn() || animating || pending!=null)
+    if(pending!=null) enemy[pending].classList.add('aiming')
+    if(last){
+      const showPosition=mode==='normal' || last.result!=='Мимо'
+      const position=showPosition?' · '+letters[last.n%10]+(row(last.n)+1):''
+      $('report').textContent=(last.mine?'Вы':rival)+position+' — '+last.result
+    } else $('report').textContent=mineTurn()?'Выберите цель':rival+' выбирает цель'
+    if(ended){
+      $('report').insertAdjacentHTML('beforeend','<button class="primary" id="again"></button>')
+      $('again').textContent=local.again?'Ждём ответа':bot?'Сыграть ещё':remote.again?'Принять реванш':'Реванш'
+      $('again').disabled=local.again || !online
+      $('again').onclick=again
+    }
+    return
+  }
+  updateCountdown()
+  $('ready').disabled=fleet.length!==10 || locked
+  $('ready').classList.toggle('primary',!ready)
+  $('ready').innerHTML=locked?'Оба флота готовы':ready?'Изменить расстановку':icon('check')+'Готов к бою'
+  $('list').replaceChildren()
+  for(let length=4;length;length--){
+    const total=5-length
+    const left=total-fleet.filter(ship=>ship.length===length).length
+    const button=document.createElement('button')
+    button.className='row'+(size===length?' active':'')
+    button.innerHTML='<span class="model">'+'<i></i>'.repeat(length)+'</span>'+names[length]+'<b>'+(total-left)+' / '+total+'</b>'
+    button.disabled=ready
+    button.onclick=()=>{
+      beginPlacement(left?null:fleet.find(ship=>ship.length===length),length)
+      if(matchMedia('(max-width:800px)').matches) $('mine').scrollIntoView({block:'center'})
+    }
+    $('list').append(button)
+  }
+  $('tip').innerHTML=icon('info')+'<span>'+(locked?'Флоты готовы. Занимаем позиции.':ready?'Ваш флот готов. '+(online?'Соперник расставляет корабли.':'Отправьте другу ссылку на комнату.'):(size?'Выберите клетку для размещения.':'Нажмите на корабль, чтобы переместить его. Нажмите ещё раз, чтобы повернуть.'))+'</span>'
+
+}
+registerGame('B',{title:'Морской бой',start})
+
+}

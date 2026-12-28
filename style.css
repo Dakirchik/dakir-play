@@ -1,0 +1,104 @@
+[hidden]{display:none!important}
+:root{--content:1104px}
+body{min-height:100svh;display:flex;flex-direction:column}
+header{border-bottom:1px solid var(--line);background:var(--surface)}
+nav,main,footer{width:min(var(--content),calc(100% - 48px));margin-inline:auto}
+nav,footer,.brand,.details,.details span,.actions,.joinBox,form,h2{display:flex;align-items:center}
+nav{height:80px;gap:12px}
+.brand{margin-right:auto;gap:16px;text-decoration:none;color:var(--ink)}
+.brand img{width:128px;display:block}
+.brand span{
+  border-left:1px solid var(--edge);
+  padding:0 0 2px 16px;
+  font:600 1.05rem/1.25 var(--font-display);
+  text-transform:uppercase;
+  letter-spacing:.15em;
+}
+svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{gap:9px}
+#theme,#sound,#how,#about,#rules,#close{border-color:transparent;background:transparent;padding:0 10px}
+#theme,#sound,#close{width:44px}
+#theme:hover,#sound:hover,#how:hover,#about:hover,#rules:hover,#close:hover{background:var(--tint)}
+#theme{border-color:var(--line)}
+.skip{position:absolute;top:-150px;background:var(--surface);padding:12px;z-index:10}
+.skip:focus{top:0}
+main{flex:1}
+h1{font-size:clamp(2rem,4vw,3rem);margin:44px 0 28px;line-height:1.08}
+.cover{background:linear-gradient(90deg,#0d062580,transparent 58%),url(games/battle/cover.png) center center/cover no-repeat,#120b1f;border-radius:var(--radius-4);padding:0 5%;height:clamp(336px,32vw,398px);color:var(--brand-snow);display:flex;flex-direction:column;justify-content:center;align-items:start}
+.cover h2{font-size:clamp(2.5rem,5vw,4rem);line-height:1.1;margin:14px 0 36px}
+.details,.details span{gap:8px;font-size:.925rem;font-weight:600}
+.details{gap:24px}
+.details svg{color:var(--brand-amber)}
+.actions{gap:12px}
+.actions button{font-size:1rem;height:52px;padding-inline:20px}
+#bot{background:#160f29d9;color:var(--brand-snow);border-color:#b9b3c9}
+#bot:hover{background:var(--brand-amethyst)}
+.joinBox{background:var(--surface);margin-top:24px;gap:24px;border:1px solid var(--line);border-radius:16px;padding:32px 40px;justify-content:space-between}
+.joinBox h2{margin-bottom:6px}
+.joinBox p{margin:0;color:var(--muted)}
+form{gap:12px}
+form button,form input{min-height:48px}
+#code{width:204px;text-transform:uppercase;letter-spacing:2px;font:600 1.125rem var(--font-code);background:var(--bg)}
+#code::placeholder{text-transform:none;font:400 1rem var(--font-body);letter-spacing:0;color:var(--muted)}
+#join{background:var(--tint);border-color:var(--accent);color:var(--accent);flex-direction:row-reverse}
+#join:hover,#scan:hover{background:var(--raised)}
+#scan{width:48px;padding:0}
+#scan svg{width:24px;height:24px}
+#notice{color:var(--danger);padding-top:8px}
+footer{justify-content:space-between;padding:32px 0;color:var(--muted);font-size:.875rem}
+footer button{color:inherit}
+dialog{color:var(--ink);border-radius:16px;width:min(94%,440px);padding:28px;background:var(--raised);border:1px solid var(--line);box-shadow:var(--shadow-2)}
+dialog::backdrop{background:#090513b8}
+dialog h2{margin-right:28px}
+#close{position:absolute;right:10px;top:10px;font-size:26px}
+#camera{width:100%;border-radius:12px}
+#qr svg{background:white;fill:black;stroke:none;width:min(225px,100%);height:auto;display:block;margin:auto}
+#roomCode{text-align:center;font:700 1.75rem var(--font-code);letter-spacing:4px}
+#url,#copy,#share,#leave{width:100%;margin-top:12px}
+h2{gap:10px;margin:0}
+@media(max-width:980px){
+  .cover{background-position:63% center;height:325px}
+  .actions{flex-direction:column;align-items:stretch}
+  .cover h2{margin:10px 0 22px}
+  .joinBox{padding:24px;flex-wrap:wrap}
+}
+@media(max-width:800px){
+  .joinBox form{width:100%}#code{width:auto;flex:1}
+}
+@media(max-width:639px){
+  nav,main,footer{width:calc(100% - 32px)}
+  nav{height:64px;gap:6px}
+  .brand img{width:120px}
+  .brand{gap:8px}
+  .brand span{padding-left:10px;font-size:.95rem;letter-spacing:.12em}
+  #how{font-size:0;gap:0;width:44px}
+  h1{margin:26px 0 20px;font-size:clamp(1.75rem,8vw,2.25rem)}
+  .cover{background:linear-gradient(0deg,#100922 35%,transparent 69%),url(games/battle/cover.png) 100% top / auto 55% no-repeat,#100922;height:392px;justify-content:end;align-items:stretch;padding:20px;border-radius:16px}
+  .cover h2{font-size:2rem;margin:6px 0 16px}
+  .actions{gap:8px}.actions button{height:46px;font-size:.9rem}
+  .details{font-size:.8rem;gap:16px}.details span{font-size:inherit}
+  .joinBox{margin-top:16px;padding:16px;gap:16px}
+  .joinBox h2{font-size:1.25rem}.joinBox p{font-size:.875rem}
+  form{gap:6px}#join{padding:0 12px}#join svg{display:none}
+  #code{padding:0 8px;letter-spacing:0;font-size:1rem}
+  #code::placeholder{font-size:.875rem}
+  body:has(#game:not([hidden])) .brand span{display:none}
+  #exit{padding:0 6px}
+  dialog{padding:18px}
+  footer{padding:16px 0}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+.lobbyHeading,#profile{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#profile{color:var(--muted);font-size:.875rem;flex-shrink:0}
+#profile span{white-space:nowrap}
+#nickname{width:190px;background:var(--surface);color:var(--ink);font:500 1rem var(--font-body);min-width:0}
+#nickname::placeholder{color:var(--muted)}
+#setup #profile{margin:0 0 12px}
+#setup #nickname{flex:1}
+@media(max-width:720px){
+  .lobbyHeading{align-items:stretch;flex-direction:column;gap:0;margin-bottom:16px}
+  .lobbyHeading h1{margin-bottom:16px}
+  #profile{gap:8px}
+  #nickname{flex:1;width:0}
+}
+
