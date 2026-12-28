@@ -101,7 +101,7 @@
   </section>
 </section>
 <div id="game" hidden>
-<div class="gameTitle"><h1>Морской бой</h1><div class="battleTitleActions"><button id="battleNew" type="button" hidden>Новая партия</button><button id="rules" data-icon="question">Правила</button></div></div><div id="status" role="status"></div>
+<div class="gameTitle"><h1>Морской бой</h1><div class="battleTitleActions"><button id="battleNew" type="button" hidden>Новая партия</button><button id="battleRestart" type="button" hidden>Новая игра</button><button id="rules" data-icon="question">Правила</button></div></div><div id="status" role="status"></div>
 <div class="room"><div class="roomInfo"><span id="connection"></span><span id="modeName" hidden></span></div><button class="primary" id="invite" data-icon="add">Пригласить друга</button><button id="direct" hidden>Связь вручную</button><button id="retry" hidden>Переподключиться</button></div>
 <div class="layout">
 <section class="card" id="home">
@@ -194,7 +194,7 @@
   <p id="solitaireStatus" role="status"></p>
 </section>
 <section id="squaresGame" hidden aria-labelledby="squaresTitle">
-  <div class="gameTitle"><h1 id="squaresTitle">Квадраты</h1><button id="squaresRules" type="button" data-icon="question">Правила</button></div>
+  <div class="gameTitle"><h1 id="squaresTitle">Квадраты</h1><div class="battleTitleActions"><button id="squaresRestart" type="button" hidden>Новая игра</button><button id="squaresRules" type="button" data-icon="question">Правила</button></div></div>
   <div id="squaresRoom" class="squaresRoom">
     <p id="squaresConnection"></p>
     <div class="squaresButtons">
@@ -212,7 +212,7 @@
   <button id="squaresAgain" type="button" class="primary" hidden>Сыграть ещё</button>
 </section>
 <section id="raceGame" hidden aria-labelledby="raceTitle">
-  <div class="gameTitle"><h1 id="raceTitle">Гонка с преградами</h1><button id="raceRules" type="button" data-icon="question">Правила</button></div>
+  <div class="gameTitle"><h1 id="raceTitle">Гонка с преградами</h1><div class="battleTitleActions"><button id="raceRestart" type="button" hidden>Новая игра</button><button id="raceRules" type="button" data-icon="question">Правила</button></div></div>
   <div id="raceRoom" class="squaresRoom">
     <p id="raceConnection"></p>
     <div class="squaresButtons">
@@ -237,9 +237,9 @@
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/site.js?v=squares"></script><script src="games/battle/game.js?v=autosave"></script><script src="games/merge/game.js?v=autosave"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/site.js?v=squares"></script><script src="games/battle/game.js?v=restart"></script><script src="games/merge/game.js?v=autosave"></script>
 <script src="games/solitaire/game.js?v=drag-fix"></script>
-<script src="shared/turn-room.js"></script>
+<script src="shared/turn-room.js?v=restart"></script>
 <script src="games/squares/game.js?v=turn-room"></script>
 <script src="games/race/game.js"></script>
 </html>

@@ -22,6 +22,11 @@ function render(){
   element('Invite').hidden=local || !host || online || !registered || !!error || !!guest
   element('Retry').hidden=local || online || !(error || guest)
   element('Direct').hidden=local || online || (!error && !manualInvite)
+  const restart=element('Restart')
+  restart.hidden=done
+  restart.disabled=!local && (!online || !ready || rematch[player()])
+  restart.textContent=!local && rematch[player()]?'Ждём подтверждения':
+    !local && rematch[1-player()]?'Принять перезапуск':'Новая игра'
   element('Again').hidden=!done
   element('Again').disabled=!local && (!online || rematch[player()])
   element('Again').textContent=!local && rematch[player()]?'Ждём ответ':'Сыграть ещё'
@@ -61,7 +66,7 @@ function receive(data){
       if(!finished() && game.turn===1 && data.index===game.moves.length) play(game,data.id)
       snapshot()
       render()
-    } else if(data.type===prefix+'-again' && finished()) requestRematch(1)
+    } else if(data.type===prefix+'-again') requestRematch(1)
     else if(data.type===prefix+'-ready') snapshot()
   } else if(data?.type===prefix+'-state' && Number.isSafeInteger(data.round) && data.round>=round){
     const incoming=replay(data.first,data.moves)
@@ -159,14 +164,28 @@ function start(code,creator,sharedDevice,offer){
 element('Invite').onclick=()=>showInvite(room,title)
 element('Retry').onclick=()=>connect()
 element('Direct').onclick=()=>manualInvite?manualInvite():connect(true)
-element('Again').onclick=()=>{
-  if(!finished()) return
+function confirmRematch(){
+  if(!local && (!online || rematch[player()])) return
   if(local){nextRound();render()}
   else if(host) requestRematch(0)
   else {
     rematch[1]=true
     link.send({type:prefix+'-again',round})
     render()
+  }
+}
+element('Again').onclick=()=>{
+  if(finished()) confirmRematch()
+}
+element('Restart').onclick=()=>{
+  if(finished() || !local && (!online || !ready || rematch[player()])) return
+  const accepting=!local && rematch[1-player()]
+  const message=local?'Текущая партия завершится.':accepting?'Соперник уже согласился. Текущая партия завершится.':'Текущая партия завершится после подтверждения соперника.'
+  dialog('<h2>Начать новую игру?</h2><p>'+message+'</p><button class="primary" id="turnConfirmRestart">Подтвердить</button>')
+  const requestedRound=round
+  $('turnConfirmRestart').onclick=()=>{
+    $('modal').close()
+    if(round===requestedRound && !finished()) confirmRematch()
   }
 }
 return {start,choose}

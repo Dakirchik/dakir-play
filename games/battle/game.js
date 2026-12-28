@@ -557,6 +557,16 @@ function again(){
   sync()
   render()
 }
+$('battleRestart').onclick=()=>{
+  if(bot || !online || local.again || finished()) return
+  const message=remote.again?'Соперник уже согласился. Текущая партия завершится.':'Текущая партия завершится после подтверждения соперника.'
+  dialog('<h2>Начать новую игру?</h2><p>'+message+'</p><button class="primary" id="battleConfirmRestart">Подтвердить</button>')
+  const requestedRound=round
+  $('battleConfirmRestart').onclick=()=>{
+    $('modal').close()
+    if(round===requestedRound && online && !local.again && !finished()) again()
+  }
+}
 $('battleNew').onclick=()=>{
   if(!bot) return
   dialog('<h2>Начать новую партию?</h2><p>Текущая партия с компьютером будет заменена.</p><button class="primary" id="battleConfirmNew">Новая партия</button>')
@@ -695,6 +705,10 @@ function render(){
   const locked=ready && remote.ready
   const fight=locked && local.started && remote.started
   const ended=finished()
+  const restart=$('battleRestart')
+  restart.hidden=bot || ended || !online
+  restart.disabled=local.again
+  restart.textContent=local.again?'Ждём подтверждения':remote.again?'Принять перезапуск':'Новая игра'
   const won=remote.hits.length===20
   const rival=opponent || 'Соперник'
   $('profile').hidden=ready
