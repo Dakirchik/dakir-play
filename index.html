@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="games/battle/board.css?v=reveal">
 <link rel="stylesheet" href="games/merge/board.css?v=solitaire">
 <link rel="stylesheet" href="games/solitaire/board.css?v=table">
+<link rel="stylesheet" href="games/squares/board.css">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
 <a class="brand" href="./" aria-label="DAKIR Play"><img id="logo" src="shared/assets/logos/logo-dark.svg" width="124" alt="DAKIR"><span>Play</span></a>
@@ -41,6 +42,18 @@
         <button id="create" class="primary" data-icon="add">Создать комнату</button>
         <button id="bot" type="button" data-icon="bot">С компьютером</button>
       </div>
+    </article>
+    <article class="squaresCover">
+      <div>
+        <div class="details soloDetails"><span data-icon="aim">Стратегия</span><span data-icon="clock">5–10 мин</span></div>
+        <h3>Квадраты</h3>
+        <p>Замыкайте квадраты и забирайте их себе.</p>
+        <div class="actions">
+          <button id="squaresCreate" type="button" class="primary" data-icon="add">Создать комнату</button>
+          <button id="squaresLocal" type="button">На одном устройстве</button>
+        </div>
+      </div>
+      <img src="games/squares/cover.webp" width="900" height="720" alt="">
     </article>
     <section class="joinBox">
       <div><h3>Войти в комнату</h3><p>Введите код друга или отсканируйте QR-код.</p></div>
@@ -167,9 +180,28 @@
   </div>
   <p id="solitaireStatus" role="status"></p>
 </section>
+<section id="squaresGame" hidden aria-labelledby="squaresTitle">
+  <div class="gameTitle"><h1 id="squaresTitle">Квадраты</h1><button id="squaresRules" type="button" data-icon="question">Правила</button></div>
+  <div id="squaresRoom" class="squaresRoom">
+    <p id="squaresConnection"></p>
+    <div class="squaresButtons">
+      <button id="squaresInvite" type="button" class="primary" hidden>Пригласить друга</button>
+      <button id="squaresRetry" type="button" hidden>Переподключиться</button>
+      <button id="squaresDirect" type="button" hidden>Связь вручную</button>
+    </div>
+  </div>
+  <dl class="squaresScores">
+    <div class="squaresScore player0"><dt id="squaresFirst">Игрок 1</dt><dd id="squaresScore0">0</dd></div>
+    <div class="squaresScore player1"><dt id="squaresSecond">Игрок 2</dt><dd id="squaresScore1">0</dd></div>
+  </dl>
+  <p id="squaresStatus" role="status"></p>
+  <div id="squaresBoard" role="group" aria-label="Поле из четырёх на четыре квадрата"></div>
+  <button id="squaresAgain" type="button" class="primary" hidden>Сыграть ещё</button>
+</section>
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/site.js?v=nova"></script><script src="games/battle/game.js?v=reveal"></script><script src="games/merge/game.js?v=nova"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/site.js?v=squares"></script><script src="games/battle/game.js?v=reveal"></script><script src="games/merge/game.js?v=nova"></script>
 <script src="games/solitaire/game.js?v=drag-fix"></script>
+<script src="games/squares/game.js"></script>
 </html>

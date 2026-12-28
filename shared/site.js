@@ -73,11 +73,13 @@ function openGame(room,host,computer=false,offer=null){
     return
   }
   const hash=computer?'':host?'host='+room:room
-  history.replaceState(null,'',gameUrl(game.route,hash,computer?'solo':''))
+  history.replaceState(null,'',gameUrl(game.route,hash,computer?(game.localMode || 'solo'):''))
   launchGame(game,computer?'':room,host,computer,offer)
 }
 $('create').onclick=()=>openGame('B'+generate(7),true)
 $('bot').onclick=()=>openGame('B',true,true)
+$('squaresCreate').onclick=()=>openGame('Q'+generate(7),true)
+$('squaresLocal').onclick=()=>openGame('Q',true,true)
 $('enter').onsubmit=e=>{
   e.preventDefault()
   const signal=parseSignal($('code').value)
@@ -124,7 +126,7 @@ function showInvite(code,title){
 
 
 $('how').onclick=()=>dialog(`<h2>Как играть</h2>
-<p>В «Слияние» можно играть одному. Для игры с другом выберите «Морской бой» и нажмите «Создать комнату». Передайте другу ссылку, код или QR-код.</p>
+<p>В «Слияние» можно играть одному. Для игры с другом выберите «Морской бой» или «Квадраты» и нажмите «Создать комнату». Передайте другу ссылку, код или QR-код.</p>
 <p>Друг открывает ссылку, сканирует QR-код или вводит восемь символов в поле «Код комнаты». Игра сама подключит вас друг к другу.</p>
 <p>Оба игрока могут играть с телефона. Держите вкладки открытыми и подключёнными к интернету до конца партии.</p>`)
 $('about').onclick=()=>dialog('<h2>DAKIR Play</h2><p>Браузерные игры для одного и двоих. PeerJS и Trystero помогают найти соперника. Ходы передаются через WebRTC.</p><p>DAKIR — Инженерия повседневности.</p>')
@@ -210,14 +212,16 @@ window.addEventListener('DOMContentLoaded',()=>{
   if(match){
     const room=match[2].toUpperCase()
     let owner=false
-    try {owner=!!match[1] && !!sessionStorage.getItem('fleet-'+room)} catch {}
+    const game=games.get(room[0])
+    try {owner=!!match[1] && !!sessionStorage.getItem((game?.roomStorage || 'fleet-')+room)} catch {}
     return openGame(room,owner)
   }
   const params=new URLSearchParams(location.search)
-  const game=[...games.values()].find(game=>game.route===params.get('game'))
+  const entry=[...games.entries()].find(([,game])=>game.route===params.get('game'))
+  const [prefix,game]=entry || []
   if(!game) return
   if(!game.rooms) return launchGame(game)
-  if(params.get('mode')==='solo') return openGame('B',true,true)
+  if(params.get('mode')===(game.localMode || 'solo')) return openGame(prefix,true,true)
   document.title=game.title+' · DAKIR Play'
 })
 
