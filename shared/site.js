@@ -83,12 +83,11 @@ $('enter').onsubmit=e=>{
 function showInvite(code,title){
   const url=location.origin+location.pathname.replace(/index\.html$/,'')+'#'+code
   dialog(`<h2>Пригласить друга</h2>
-  <p>Откройте ссылку на втором устройстве или введите код на главной странице игры.</p>
+  <p>Отправьте другу ссылку или покажите QR-код. Он также может ввести код комнаты на главной странице.</p>
   <div id="roomCode">${code}</div><div id="qr"></div>
   <input id="url" aria-label="Ссылка на комнату" readonly>
   <button class="primary" id="copy">Скопировать ссылку</button>
-  <button id="share">Поделиться</button><button id="manualInvite">Друг не может войти?</button>`)
-  $('manualInvite').onclick=()=>$('direct').click()
+  <button id="share">Поделиться</button>`)
   $('url').value=url
   const web=/^https?:$/.test(location.protocol)
   const direct=web && url.length<=106
@@ -112,9 +111,9 @@ function showInvite(code,title){
 
 $('how').onclick=()=>dialog(`<h2>Как играть</h2>
 <p>Выберите игру и нажмите «Создать комнату». Передайте другу ссылку, код или QR-код.</p>
-<p>Для входа по коду введите его в поле «Код комнаты» и нажмите «Войти». Если PeerJS недоступен, выберите «Соединить напрямую» и обменяйтесь приглашением и ответом.</p>
+<p>Друг открывает ссылку, сканирует QR-код или вводит восемь символов в поле «Код комнаты». Игра сама подключит вас друг к другу.</p>
 <p>Оба игрока могут играть с телефона. Держите вкладки открытыми и подключёнными к интернету до конца партии.</p>`)
-$('about').onclick=()=>dialog('<h2>DAKIR Play</h2><p>Игры для двоих в браузере. PeerJS помогает подключить игроков. Если он недоступен, можно обменяться приглашением и ответом напрямую. Игра идёт между устройствами по WebRTC.</p><p>DAKIR — Инженерия повседневности.</p>')
+$('about').onclick=()=>dialog('<h2>DAKIR Play</h2><p>Игры для двоих в браузере. PeerJS и Trystero помогают найти соперника. Ходы передаются через WebRTC.</p><p>DAKIR — Инженерия повседневности.</p>')
 function theme(mode){
   document.documentElement.dataset.theme=mode
   $('logo').src='shared/assets/logos/logo-'+mode+'.svg'

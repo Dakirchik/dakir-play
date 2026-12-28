@@ -329,7 +329,9 @@ $('direct').onclick=()=>{
   if(showDirect) return showDirect()
   connect(true)
 }
+let reopenTimer
 function connect(manual=false,incoming=null){
+  clearTimeout(reopenTimer)
   link?.stop()
   showDirect=null
   online=registered=false
@@ -354,8 +356,10 @@ function connect(manual=false,incoming=null){
       online=false
       render()
     },
-    error(reason,canPair){
-      if(canPair && !online && !manual && !$('modal').open) return connect(true)
+    reconnect(){
+      reopenTimer=setTimeout(()=>connect(),1200)
+    },
+    error(reason){
       problem=reason
       online=false
       if($('url') || $('pairStatus')) $('modal').close()
@@ -364,15 +368,14 @@ function connect(manual=false,incoming=null){
     },
     receive
   }
-  if(manual || !window.Peer){
+  if(manual){
     try {link=directRoom(code,host,seat,events)}
     catch {return events.error('Не удалось запустить WebRTC. Откройте игру в Chrome или Safari.')}
     problem='Прямое соединение · '+code
     showDirect=directInvite(code,host,link,incoming)
     render()
   } else {
-    try {link=connectRoom(code,host,seat,events)}
-    catch {connect(true)}
+    link=connectRoom(code,host,seat,events)
   }
 }
 $('nickname').addEventListener('change',()=>{
@@ -471,6 +474,7 @@ $('retry').onclick=()=>connect()
 $('exit').onclick=()=>{
   dialog('<h2>Покинуть комнату?</h2><p>Текущая партия завершится.</p><button class="primary" id="leave">Выйти в меню</button>')
   $('leave').onclick=()=>{
+    clearTimeout(reopenTimer)
     link?.send({type:'leave'})
     if(code) sessionStorage.removeItem('fleet-'+code)
     history.replaceState(null,'',location.pathname)
@@ -586,8 +590,8 @@ function render(){
   $('connection').classList.toggle('on',online)
   $('invite').hidden=!host || online || !registered || !!problem || !!guest
   $('retry').hidden=!(problem || guest && !online)
-  $('direct').hidden=bot || online || !$('invite').hidden
-  $('direct').textContent=showDirect?'Открыть обмен':'Соединить напрямую'
+  $('direct').hidden=bot || online || !problem
+  $('direct').textContent=showDirect?'Открыть обмен':'Связь вручную'
   renderMode(fight)
   $('target').hidden=!fight
   $('setup').hidden=fight
