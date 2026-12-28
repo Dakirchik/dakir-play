@@ -9,7 +9,8 @@
 <link rel="stylesheet" href="shared/design-system/ui.css">
 <link rel="stylesheet" href="style.css?v=nova">
 <link rel="stylesheet" href="games/battle/board.css">
-<link rel="stylesheet" href="games/merge/board.css?v=nova">
+<link rel="stylesheet" href="games/merge/board.css?v=solitaire">
+<link rel="stylesheet" href="games/solitaire/board.css">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
 <a class="brand" href="./" aria-label="DAKIR Play"><img id="logo" src="shared/assets/logos/logo-dark.svg" width="124" alt="DAKIR"><span>Play</span></a>
@@ -38,6 +39,7 @@
       <h3>Морской бой</h3>
       <div class="actions">
         <button id="create" class="primary" data-icon="add">Создать комнату</button>
+        <button id="bot" type="button" data-icon="bot">С компьютером</button>
       </div>
     </article>
     <section class="joinBox">
@@ -60,9 +62,13 @@
       </div>
       <img src="games/merge/cover.webp?v=nova" alt="" width="600" height="480">
     </article>
-    <article class="soloBattle">
-      <h3>Морской бой</h3>
-      <button id="bot" type="button" data-icon="bot">С компьютером</button>
+    <article class="solitaireCover">
+      <div>
+        <h3>Косынка</h3>
+        <p>Разложите колоду по мастям от туза до короля.</p>
+        <a class="btn primary" href="?game=solitaire">Играть</a>
+      </div>
+      <img src="games/solitaire/cover.webp" width="600" height="480" alt="">
     </article>
   </section>
 </section>
@@ -133,8 +139,24 @@
   </div>
   <p id="mergeStatus" role="status"></p>
 </section>
+<section id="solitaireGame" hidden aria-labelledby="solitaireTitle">
+  <div class="gameTitle">
+    <h1 id="solitaireTitle">Косынка</h1>
+    <div class="solitaireActions">
+      <button id="solitaireUndo" type="button" disabled>Отменить ход</button>
+      <button id="solitaireNew" type="button">Новая раздача</button>
+    </div>
+  </div>
+  <p id="solitaireHelp">Перетащите карту или выберите её, затем нажмите на место назначения. В столбцах чередуйте цвета по убыванию. В пустой столбец кладите короля. Соберите четыре масти от туза до короля.</p>
+  <div id="solitaireBoard" aria-describedby="solitaireHelp">
+    <div id="solitaireTop" class="solitaireRow"></div>
+    <div id="solitaireColumns" class="solitaireRow"></div>
+  </div>
+  <p id="solitaireStatus" role="status"></p>
+</section>
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
 <script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/site.js?v=nova"></script><script src="games/battle/game.js"></script><script src="games/merge/game.js?v=nova"></script>
+<script src="games/solitaire/game.js"></script>
 </html>
