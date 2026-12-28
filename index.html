@@ -7,7 +7,7 @@
 <link rel="icon" href="shared/assets/icons/icon-32.png">
 <link rel="stylesheet" href="shared/tokens/nova.css">
 <link rel="stylesheet" href="shared/design-system/ui.css">
-<link rel="stylesheet" href="style.css?v=illustrated">
+<link rel="stylesheet" href="style.css?v=room-prompt">
 <link rel="stylesheet" href="games/battle/board.css?v=autosave">
 <link rel="stylesheet" href="games/merge/board.css?v=solitaire">
 <link rel="stylesheet" href="games/solitaire/board.css?v=table">
@@ -31,11 +31,19 @@
   <section class="gameCategory" id="games-for-two" aria-labelledby="gamesForTwo">
     <div class="lobbyHeading">
       <h2 id="gamesForTwo">Игры для двоих</h2>
-      <label id="profile" for="nickname">
-        <span>Ваш ник</span>
-        <input id="nickname" autocomplete="nickname" placeholder="Игрок" maxlength="20" spellcheck="false">
-      </label>
+      <div class="lobbyAccess">
+        <label id="profile" for="nickname">
+          <span>Ваш ник</span>
+          <input id="nickname" autocomplete="nickname" placeholder="Игрок" maxlength="20" spellcheck="false">
+        </label>
+        <form id="enter">
+          <input id="code" placeholder="Код комнаты" aria-label="Код комнаты" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16000" aria-describedby="notice" required>
+          <button id="join" type="submit" data-icon="arrow">Войти</button>
+          <button type="button" id="scan" data-icon="qr" aria-label="Сканировать QR-код" title="Сканировать QR-код"></button>
+        </form>
+      </div>
     </div>
+    <div id="notice" role="alert"></div>
     <article class="cover" data-game="B">
       <div class="details"><span data-icon="aim">Стратегия</span><span data-icon="clock">10–20 мин</span></div>
       <h3>Морской бой</h3>
@@ -68,15 +76,6 @@
       </div>
       <img src="games/race/cover.webp" width="900" height="720" alt="">
     </article>
-    <section class="joinBox">
-      <div><h3>Войти в комнату</h3><p>Введите код друга или отсканируйте QR-код.</p></div>
-      <form id="enter">
-        <input id="code" placeholder="Код комнаты" aria-label="Код комнаты" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16000" aria-describedby="notice" required>
-        <button id="join" data-icon="arrow">Войти</button>
-        <button type="button" id="scan" data-icon="qr" aria-label="Сканировать QR-код" title="Сканировать QR-код"></button>
-      </form>
-    </section>
-    <div id="notice" role="alert"></div>
   </section>
   <section class="gameCategory" id="games-for-one" aria-labelledby="gamesForOne">
     <h2 id="gamesForOne">Игры для одного</h2>
@@ -234,12 +233,16 @@
   <p id="raceFeedback" role="status"></p>
   <button id="raceAgain" type="button" class="primary" hidden>Сыграть ещё</button>
 </section>
+<aside id="restartPrompt" aria-label="Приглашение соперника" hidden>
+  <div id="restartPromptText" role="status"></div>
+  <button id="restartPromptAccept" class="primary" type="button">Да, сыграть ещё</button>
+</aside>
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/site.js?v=squares"></script><script src="games/battle/game.js?v=restart"></script><script src="games/merge/game.js?v=autosave"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/site.js?v=room-prompt"></script><script src="games/battle/game.js?v=room-prompt"></script><script src="games/merge/game.js?v=autosave"></script>
 <script src="games/solitaire/game.js?v=drag-fix"></script>
-<script src="shared/turn-room.js?v=restart"></script>
+<script src="shared/turn-room.js?v=room-prompt"></script>
 <script src="games/squares/game.js?v=turn-room"></script>
 <script src="games/race/game.js"></script>
 </html>

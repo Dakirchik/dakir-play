@@ -392,12 +392,12 @@ function connect(manual=false,incoming=null){
     registered(){
       registered=true
       render()
-      if(host && !guest && !$('modal').open) invite()
+      if(host && !online && !guest && !$('modal').open) invite()
     },
     open(token){
       if(host) guest=token
       online=true
-      if($('url') || $('pairStatus') || $('cameraText')) $('modal').close()
+      closeConnectionDialog()
       showDirect=null
       sync()
       render()
@@ -706,7 +706,9 @@ function render(){
   const fight=locked && local.started && remote.started
   const ended=finished()
   const restart=$('battleRestart')
-  restart.hidden=bot || ended || !online
+  const incoming=!bot && online && !local.again && remote.again
+  showRestartPrompt(incoming?(ended?(opponent || 'Соперник')+' предлагает реванш.':(opponent || 'Соперник')+' предлагает начать новую игру.'):null,again)
+  restart.hidden=bot || ended || !online || incoming
   restart.disabled=local.again
   restart.textContent=local.again?'Ждём подтверждения':remote.again?'Принять перезапуск':'Новая игра'
   const won=remote.hits.length===20
@@ -756,6 +758,7 @@ function render(){
       $('report').insertAdjacentHTML('beforeend','<button class="primary" id="again"></button>')
       $('again').textContent=local.again?'Ждём ответа':bot?'Сыграть ещё':remote.again?'Принять реванш':'Реванш'
       $('again').disabled=local.again || !online
+      $('again').hidden=incoming
       $('again').onclick=again
     }
     return

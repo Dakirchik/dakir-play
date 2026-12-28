@@ -22,12 +22,14 @@ function render(){
   element('Invite').hidden=local || !host || online || !registered || !!error || !!guest
   element('Retry').hidden=local || online || !(error || guest)
   element('Direct').hidden=local || online || (!error && !manualInvite)
+  const incoming=!local && online && ready && !rematch[player()] && rematch[1-player()]
+  showRestartPrompt(incoming?(done?'Соперник предлагает реванш.':'Соперник предлагает начать новую игру.'):null,confirmRematch)
   const restart=element('Restart')
-  restart.hidden=done
+  restart.hidden=done || incoming
   restart.disabled=!local && (!online || !ready || rematch[player()])
   restart.textContent=!local && rematch[player()]?'Ждём подтверждения':
     !local && rematch[1-player()]?'Принять перезапуск':'Новая игра'
-  element('Again').hidden=!done
+  element('Again').hidden=!done || incoming
   element('Again').disabled=!local && (!online || rematch[player()])
   element('Again').textContent=!local && rematch[player()]?'Ждём ответ':'Сыграть ещё'
   const victor=winner(game)
@@ -94,7 +96,7 @@ function connect(manual=false,incoming=null){
     registered(){
       registered=true
       render()
-      if(host && !guest && !$('modal').open) showInvite(room,title)
+      if(host && !online && !guest && !$('modal').open) showInvite(room,title)
     },
     open(token){
       if(host && token) guest=token
@@ -102,7 +104,7 @@ function connect(manual=false,incoming=null){
       online=true
       manualInvite=null
       error=''
-      if($('url') || $('pairStatus') || $('cameraText')) $('modal').close()
+      closeConnectionDialog()
       if(host) snapshot()
       else link.send({type:prefix+'-ready',round})
       render()

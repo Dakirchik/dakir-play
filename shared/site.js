@@ -21,9 +21,21 @@ const icons={
 }
 const icon=name=>'<svg viewBox="0 0 24 24"><path d="'+icons[name]+'"/></svg>'
 document.querySelectorAll('[data-icon]').forEach(el=>el.insertAdjacentHTML('afterbegin',icon(el.dataset.icon)))
-function dialog(html){
+function dialog(html,kind=''){
+  $('modal').dataset.kind=kind
   $('body').innerHTML=html
   if(!$('modal').open) $('modal').showModal()
+}
+function closeConnectionDialog(){
+  const modal=$('modal')
+  if(modal.open && (modal.dataset.kind==='invite' || modal.querySelector('#roomCode,#pairStatus,#cameraText'))) modal.close()
+}
+function showRestartPrompt(message,accept){
+  const panel=$('restartPrompt')
+  const text=$('restartPromptText')
+  panel.hidden=!message
+  if(text.textContent!==(message||'')) text.textContent=message||''
+  $('restartPromptAccept').onclick=message?accept:null
 }
 $('close').onclick=()=>$('modal').close()
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -105,7 +117,7 @@ function showInvite(code,title){
   <div id="roomCode">${code}</div><div id="qr"></div>
   <input id="url" aria-label="Ссылка на комнату" readonly>
   <button class="primary" id="copy">Скопировать ссылку</button>
-  <button id="share">Поделиться</button>`)
+  <button id="share">Поделиться</button>`,'invite')
   $('url').value=url
   const web=/^https?:$/.test(location.protocol)
   const direct=web && url.length<=106
