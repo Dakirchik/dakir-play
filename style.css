@@ -24,7 +24,7 @@ button{gap:9px}
 .skip:focus{top:0}
 main{flex:1}
 h1{font-size:clamp(2rem,4vw,3rem);margin:44px 0 28px;line-height:1.08}
-.cover{background:linear-gradient(90deg,#0d062580,transparent 58%),url(games/battle/cover.png) center center/cover no-repeat,#120b1f;border-radius:var(--radius-4);padding:0 5%;height:clamp(336px,32vw,398px);color:var(--brand-snow);display:flex;flex-direction:column;justify-content:center;align-items:start}
+.cover{background:linear-gradient(90deg,color-mix(in srgb,var(--brand-void) 50%,transparent),transparent 58%),url(games/battle/cover.webp?v=brand-cards) center center/cover no-repeat,var(--brand-void);border-radius:var(--radius-4);padding:0 5%;height:clamp(336px,32vw,398px);color:var(--brand-snow);display:flex;flex-direction:column;justify-content:center;align-items:start}
 .cover h3{font-size:clamp(2.5rem,5vw,4rem);line-height:1.1;margin:14px 0 36px}
 .details,.details span{gap:8px;font-size:.925rem;font-weight:600}
 .details{gap:24px}
@@ -71,7 +71,7 @@ h2{gap:10px;margin:0}
   .brand span{padding-left:10px;font-size:.95rem;letter-spacing:.12em}
   #how{font-size:0;gap:0;width:44px}
   h1{margin:26px 0 20px;font-size:clamp(1.75rem,8vw,2.25rem)}
-  .cover{background:linear-gradient(0deg,#100922 35%,transparent 69%),url(games/battle/cover.png) 100% top / auto 55% no-repeat,#100922;height:392px;justify-content:end;align-items:stretch;padding:20px;border-radius:16px}
+  .cover{background:linear-gradient(0deg,var(--brand-void) 35%,transparent 69%),url(games/battle/cover.webp?v=brand-cards) 100% top / auto 55% no-repeat,var(--brand-void);height:392px;justify-content:end;align-items:stretch;padding:20px;border-radius:16px}
   .cover h3{font-size:2rem;margin:6px 0 16px}
   .actions{gap:8px}.actions button{height:46px;font-size:.9rem}
   .details{font-size:.8rem;gap:16px}.details span{font-size:inherit}

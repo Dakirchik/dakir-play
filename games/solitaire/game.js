@@ -7,7 +7,8 @@ const board=$('solitaireBoard')
 const rank=card=>card%13+1
 const suit=card=>Math.floor(card/13)
 const red=card=>suit(card)%2===1
-let state,history,selected,dragSource,dragPreview
+let state,history,selected,drag
+let suppressClick=false
 
 function deal(){
   const stock=Array.from({length:52},(_,i)=>i)
@@ -93,7 +94,6 @@ function face(card){
   return el
 }
 function sourceCard(el,source){
-  el.draggable=true
   el.source=source
   el.setAttribute('aria-pressed','false')
   return el
@@ -147,6 +147,10 @@ function select(el){
   if(selected) el.setAttribute('aria-pressed','true')
 }
 board.onclick=e=>{
+  if(suppressClick && e.detail){
+    suppressClick=false
+    return
+  }
   const el=e.target.closest('button')
   const target=targetAt(e.target)
   if(!target) return
@@ -169,44 +173,68 @@ board.ondblclick=e=>{
   if(card!==undefined) move(source,{pile:'homes',index:suit(card)})
 }
 function endDrag(){
-  dragSource=null
-  dragPreview?.remove()
-  dragPreview=null
-  board.querySelector('.solitaireDrop')?.classList.remove('solitaireDrop')
+  const current=drag
+  drag=null
+  current?.preview?.remove()
+  for(const card of current?.cards||[]) card.classList.remove('solitairePicked')
+  current?.target?.classList.remove('solitaireDrop')
+  if(current && board.hasPointerCapture(current.id)) board.releasePointerCapture(current.id)
 }
-board.ondragstart=e=>{
-  const source=e.target.source
-  if(!source) return
-  dragSource=source
-  select(null)
-  e.dataTransfer.effectAllowed='move'
-  e.dataTransfer.setData('text/plain','dakir-solitaire')
-  dragPreview=document.createElement('div')
-  dragPreview.className='solitaireDragPreview'
-  dragPreview.setAttribute('aria-hidden','true')
-  dragPreview.style.width=e.target.offsetWidth+'px'
-  for(const card of cardsAt(state,source)) dragPreview.append(face(card))
-  document.body.append(dragPreview)
-  e.dataTransfer.setDragImage(dragPreview,Math.max(0,e.offsetX),Math.max(0,e.offsetY))
+board.onpointerdown=e=>{
+  if(!e.isPrimary || e.button!==0) return
+  suppressClick=false
+  const card=e.target.closest('.solitaireFace')
+  if(!card?.source) return
+  const rect=card.getBoundingClientRect()
+  drag={id:e.pointerId,card,source:card.source,x:e.clientX,y:e.clientY,
+    offsetX:e.clientX-rect.left,offsetY:e.clientY-rect.top,width:rect.width}
 }
-board.ondragover=e=>{
-  board.querySelector('.solitaireDrop')?.classList.remove('solitaireDrop')
-  if(!legal(state,dragSource,targetAt(e.target))) return
-  e.preventDefault()
-  e.dataTransfer.dropEffect='move'
-  e.target.closest('[data-pile]').classList.add('solitaireDrop')
+board.onpointermove=e=>{
+  if(drag?.id!==e.pointerId) return
+  if(!drag.preview){
+    if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4) return
+    board.setPointerCapture(e.pointerId)
+    select(null)
+    const preview=document.createElement('div')
+    preview.className='solitaireDragPreview'
+    preview.setAttribute('aria-hidden','true')
+    preview.style.width=drag.width+'px'
+    const step=getComputedStyle(board).getPropertyValue('--stack-step')
+    preview.style.setProperty('--stack-step',step)
+    const cards=cardsAt(state,drag.source)
+    for(const card of cards) preview.append(face(card))
+    document.body.append(preview)
+    drag.preview=preview
+    const siblings=[...drag.card.parentElement.querySelectorAll('.solitaireFace')]
+    drag.cards=siblings.slice(siblings.indexOf(drag.card))
+    for(const card of drag.cards) card.classList.add('solitairePicked')
+  }
+  drag.preview.style.transform='translate3d('+(e.clientX-drag.offsetX)+'px,'+(e.clientY-drag.offsetY)+'px,0)'
+  const pile=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-pile]')
+  const target=pile && legal(state,drag.source,targetAt(pile))?pile:null
+  if(target===drag.target) return
+  drag.target?.classList.remove('solitaireDrop')
+  target?.classList.add('solitaireDrop')
+  drag.target=target
 }
-board.ondragleave=e=>{
-  const highlight=board.querySelector('.solitaireDrop')
-  if(highlight && !highlight.contains(e.relatedTarget)) highlight.classList.remove('solitaireDrop')
-}
-board.ondrop=e=>{
-  if(!dragSource) return
-  e.preventDefault()
-  move(dragSource,targetAt(e.target))
+board.onpointerup=e=>{
+  if(drag?.id!==e.pointerId) return
+  const current=drag
   endDrag()
+  if(!current.preview) return
+  suppressClick=true
+  const hit=document.elementFromPoint(e.clientX,e.clientY)
+  if(hit) move(current.source,targetAt(hit))
 }
-board.ondragend=endDrag
+board.onpointercancel=board.onlostpointercapture=e=>{
+  if(drag?.id===e.pointerId) endDrag()
+}
+board.onpointerleave=()=>{
+  if(drag && !drag.preview) endDrag()
+}
+board.oncontextmenu=e=>{
+  if(e.target.closest('.solitaireFace')) e.preventDefault()
+}
 function restart(){
   endDrag()
   state=deal()

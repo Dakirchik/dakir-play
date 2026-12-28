@@ -1,4 +1,4 @@
-![DAKIR · DAKIR Play](docs/dakir.svg)
+![DAKIR Play · Морской бой, Слияние и Косынка](docs/cover.webp)
 
 # DAKIR Play
 
@@ -17,6 +17,8 @@
 [Открыть игру](https://dakirchik.github.io/dakir-play/?game=solitaire). Соберите четыре масти от туза до короля. Карты и стопки можно перетаскивать мышью или переносить двумя нажатиями. Колода выдаёт по одной карте, а ошибочный ход можно отменить.
 
 ## Морской бой
+
+![Поле «Морского боя» в цветах DAKIR Nova](games/battle/cover.webp)
 
 [Играть с компьютером](https://dakirchik.github.io/dakir-play/?game=battle&mode=solo). Ссылки на комнаты используют адрес `?game=battle#КОД`. Старые приглашения вида `#КОД` продолжают открывать комнату.
 
