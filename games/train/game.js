@@ -8,15 +8,20 @@
   const once={KeyQ:'heal',KeyR:'reload',KeyG:'give',KeyF:'flare',Space:'bomb',KeyE:'tap'}
   const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
   const step=1/60
+  let mission='station'
+  const sound=railAudio(el('Sound'))
   let view,s,host,solo,id,session,online=false,ready=false,playing=false,paused=false,peerPaused=false
   let votes=[false,false],round=1,cache={},remote=idle(),local=idle(),mouse,sendAt=0
   let stick=null,touchFire=null,quickShot=false
+  const coarse=matchMedia('(pointer:coarse)')
   let sent=false,previous=0,elapsed=0,serial=0,ack=0,pending=[],remoteAt=0,latest
   const ended=()=>s.phase==='won'||s.phase==='lost'
   const waiting=()=>!solo&&(!online||!ready)
   const running=()=>playing&&!ended()&&!paused&&!peerPaused&&!waiting()
-  function reset(){
-    s=Rail.newRun(solo?1:2)
+  function reset(next=null){
+    s=next||Rail.newRun(solo?1:2,mission)
+    mission=s.mission
+    sound.reset()
     playing=paused=peerPaused=false
     votes=[false,false]
     cache={}
@@ -32,6 +37,7 @@
     stick=null
     local={...idle(),a:local.a}
     touchFire=null
+    el('Fire').classList.remove('firing')
     mouse=null
     quickShot=false
     el('Move').hidden=true
@@ -46,7 +52,7 @@
   function vote(i){
     votes[i]=true
     if(votes.every(Boolean)){
-      if(ended()){round++;reset()}
+      if(ended()){round++;reset(Rail.nextRun(s))}
       playing=true
       votes=[false,false]
     }
@@ -55,8 +61,9 @@
   }
   function play(){
     if(waiting()) return
+    sound.unlock()
     if(solo){
-      if(ended()) reset()
+      if(ended()){round++;reset(Rail.nextRun(s))}
       playing=true
     } else if(host) return vote(0)
     else {
@@ -75,8 +82,16 @@
   }
   function panel(){
     const done=ended(),blocked=waiting(),active=playing&&!done&&!blocked
-    const asked=votes[id],label=asked?'Ждём напарника':done?'Сыграть ещё':solo?'Начать вылазку':'Я готов'
+    const aboard=done && !quiet && s.phase==='won'
+    const nextLabel=aboard?'Дальше: тихий маршрут':quiet && s.campaign && s.phase==='lost'?'Повторить тихий маршрут':
+      quiet && s.campaign?'Начать новый рейс':'Сыграть ещё'
+    const asked=votes[id],label=asked?'Ждём напарника':done?nextLabel:solo?'Начать вылазку':'Я готов'
+    const quiet=s.mission==='stealth'
     el('Game').classList.toggle('onRails',active)
+    el('Game').classList.toggle('stealthRun',quiet)
+    el('MissionPicker').hidden=!host || active
+    el('Mission').value=s.mission || 'station'
+    el('Mission').disabled=votes.some(Boolean)
     el('Full').hidden=!active||!document.fullscreenEnabled
     if(!active && document.fullscreenElement===el('Game')) document.exitFullscreen().catch(()=>{})
     el('Room').hidden=solo||online
@@ -86,24 +101,28 @@
     el('Start').disabled=blocked||asked
     el('Start').textContent=label
     el('Intro').hidden=active
-    el('IntroTitle').textContent=done?s.phase==='won'?'Поезд отправился':'Станция захвачена':
-      blocked?playing?'Связь прервалась':'Ждём напарника':votes[1-id]?'Напарник готов':'Станция «Северная»'
+    el('IntroTitle').textContent=done?s.phase==='won'?(aboard?'Поезд отправился':'Вы спаслись!'):'Вылазка сорвалась':
+      blocked?playing?'Связь прервалась':'Ждём напарника':votes[1-id]?'Напарник готов':quiet?'Тихий маршрут':'Станция «Северная»'
     el('Curtain').hidden=!active||(!paused&&!peerPaused)
     el('Resume').hidden=!paused
     el('Reason').textContent=paused?'Пауза':'Напарник взял паузу'
     el('IntroText').textContent=done?summary():blocked?'Когда оба игрока подключатся, подтвердите готовность.':
+      quiet?'Пройдите служебное крыло и доберитесь до выхода. Прячьтесь в шкафах и обходите громил.':
       'Зомби уже на станции. Чтобы вызвать поезд, восстановите питание. Сначала подберите светящийся предохранитель слева от вас.'
-    const detail=done?summary():''
-    result(done,s.phase==='won'?'Вы спаслись!':'Станция захвачена',detail,play,blocked||asked,asked?label:'Сыграть ещё',s.phase==='won')
+    const detail=!done?'':aboard?'Поезд увёз вас со станции, но остановился у ремонтного тоннеля. Теперь нужно тихо пройти служебное крыло. '+summary():summary()
+    if(!running()) sound.silence()
+    result(done,s.phase==='won'?(aboard?'Поезд отправился':'Вы спаслись!'):'Вылазка сорвалась',detail,play,blocked||asked,label,s.phase==='won')
   }
   function summary(){
+    if(s.mission==='stealth') return 'Тихий маршрут · '+(s.campaign?'Общее время '+clock(s.campaign.time+s.time):'Время '+clock(s.time))
     return 'Время '+clock(s.time)+' · Уничтожено зомби: '+s.players.reduce((n,p)=>n+p.kills,0)+' · Предохранители: '+s.installed+'/3'
   }
   function readFrame(data){
     if(typeof data.packed!=='string'||data.packed.length>30000||!Number.isSafeInteger(data.round)||data.round<round) return
     let world
     try {world=JSON.parse(data.packed)} catch {return}
-    if(!world||!Array.isArray(world.players)||world.players.length!==2||!Array.isArray(data.votes)||data.votes.length!==2) return
+    if(world && world.mission===undefined) world.mission='station'
+    if(!world||!['station','stealth'].includes(world.mission)||!Array.isArray(world.players)||world.players.length!==2||!Array.isArray(data.votes)||data.votes.length!==2) return
     for(const k of ['foes','shots','events','drops','lights','boxes','fences']){
       if(!Array.isArray(world[k])||world[k].length>100) return
     }
@@ -115,8 +134,9 @@
     if(world.players.some(q=>!Rail.guns[q.gun]||!Number.isFinite(q.angle)) ||
       world.drops.some(d=>d.kind==='gun'&&!Rail.guns[d.gun])) return
     const changed=!ready||playing!==data.playing||peerPaused!==data.paused||round!==data.round||
-      votes.some((v,i)=>v!==data.votes[i])||s.phase!==world.phase
-    if(round!==data.round){round=data.round;reset()}
+      votes.some((v,i)=>v!==data.votes[i])||s.phase!==world.phase||s.mission!==world.mission
+    if(round!==data.round){round=data.round;mission=world.mission;reset()}
+    mission=world.mission
     ready=true
     playing=!!data.playing
     peerPaused=!!data.paused
@@ -195,19 +215,23 @@
     })
     session.connect(!!offer,offer)
   }
-  function input(){
+  function input(dt){
     const axis=(positive,negative)=>Number(keys.has(positive))-Number(keys.has(negative))
     const p=s.players[id]
     let x=axis('KeyD','KeyA'),y=axis('KeyS','KeyW')
     const dx=axis('ArrowRight','ArrowLeft'),dy=axis('ArrowDown','ArrowUp')
-    const fire=touchFire!==null||quickShot||!!mouse?.fire||!!(dx||dy)
+    const fire=s.mission!=='stealth'&&(touchFire!==null||quickShot||!!mouse?.fire||!!(dx||dy))
     if(mouse) local.a=view.aim(mouse.x,mouse.y,p)
     if(dx||dy) local.a=Math.atan2(dy,dx)
     if(stick){
-      x=stick.x
-      y=stick.y
-      if(Math.hypot(x,y)>.12) local.a=Math.atan2(y,x)
-      else x=y=0
+      const speed=1-Math.exp(-dt*17)
+      x=local.x+(stick.x-local.x)*speed
+      y=local.y+(stick.y-local.y)*speed
+      if(Math.hypot(stick.x,stick.y)>.055){
+        const angle=Math.atan2(stick.y,stick.x)
+        const delta=Math.atan2(Math.sin(angle-local.a),Math.cos(angle-local.a))
+        local.a+=delta*(1-Math.exp(-dt*13))
+      }
     }
     Object.assign(local,{x,y,fire,use:keys.has('KeyE')})
   }
@@ -231,7 +255,7 @@
     const dt=Rail.clamp((now-previous)/1000,0,.1)
     previous=now
     if(running()){
-      input()
+      input(dt)
       elapsed+=dt
       if(host){
         if(now-remoteAt>650) remote=idle()
@@ -256,12 +280,14 @@
           sendAt=now+32
         }
       }
-      view.draw(s,id,dt,touchFire!==null)
+      view.draw(s,id,dt)
+      sound.update(s,id)
       if(!host||solo||sent) s.events=[]
       sent=false
       hud()
       if(ended()) panel()
     } else {
+      sound.silence()
       elapsed=0
       if(playing&&!ended()&&!waiting()) view.draw(s,id,0)
     }
@@ -270,10 +296,32 @@
   function hud(){
     const p=s.players[id],mate=s.players[1-id],goal=Rail.goal(s,p),act=Rail.action(s,p)
     const text=(key,msg)=>{if(el(key).textContent!==msg) el(key).textContent=msg}
+    if(coarse.matches){
+      el('Ammo').dataset.mobile='↻'
+      el('Heal').dataset.mobile='✚ '+p.heal
+      el('Bomb').dataset.mobile='◉ '+p.bomb
+      el('Flare').dataset.mobile='✦ '+p.flare
+      el('Give').dataset.mobile='↓'
+    }
+    if(s.mission==='stealth'){
+      text('Task',goal.label)
+      text('Count','Стелс')
+      text('Tip',s.campaign && s.time<5?'Поезд остановился. Найдите выход через служебное крыло.':p.hidden>=0?'Вы в укрытии':act?.text==='Оглушить'?'Можно оглушить обычного часового':
+        s.foes.some(z=>z.alert>0)?'Вас ищут. Оборвите видимость.':'Следите за секторами обзора')
+      text('Time','Время · '+clock(s.time))
+      text('Hp','♥ '+p.hp+(mate?' · Напарник '+mate.hp:''))
+      el('Hp').style.color=p.hp<32?'#ff8088':'#78f6ca'
+      text('Use',act?.text||'Действие')
+      el('Use').disabled=!act
+      text('Heal','Лечить · '+p.heal)
+      el('Heal').disabled=!p.hp||p.hp>=100||!p.heal
+      el('Lesson').hidden=true
+      return
+    }
     const objective=!p.hp?'Ждите помощи напарника':mate?.carry&&!p.carry&&mate.hp?'Прикройте напарника':
       s.phase==='board'&&s.left>-4?'Поезд прибывает':goal.label
     const timer=s.phase==='charge'||s.phase==='hold'?' · '+clock(Math.max(0,Math.ceil(s.left))):''
-    const touch=matchMedia('(pointer:coarse)').matches
+    const touch=coarse.matches
     const here=Rail.dist(p,goal)<75
     const first=s.phase==='search'&&!s.installed&&!s.players.some(q=>q.carry)
     const cue=touch?'Нажмите «'+act?.text+'»':'Нажмите E'
@@ -338,30 +386,28 @@
       if(e.pointerType==='mouse'){mouse={x:e.clientX,y:e.clientY,fire:!!(e.buttons&1)};return}
       if(stick?.id!==e.pointerId) return
       const q=stick
-      const x=e.clientX-q.ox,y=e.clientY-q.oy,r=Math.max(42,Math.hypot(x,y))
-      q.x=x/r;q.y=y/r
-      q.node.style.transform='translate('+q.x*30+'px,'+q.y*30+'px)'
+      const x=e.clientX-q.ox,y=e.clientY-q.oy
+      const amplitude=Math.hypot(x,y)
+      ;({x:q.x,y:q.y}=Rail.stickVector(x,y))
+      const scale=27/Math.max(52,amplitude)
+      q.node.style.transform='translate('+x*scale+'px,'+y*scale+'px)'
     }
     canvas.onpointerdown=e=>{
       if(!running()) return
-      if(e.pointerType==='mouse'&&e.button===0) quickShot=true
-      canvas.setPointerCapture(e.pointerId)
-      if(e.pointerType!=='mouse'){
-        const b=canvas.getBoundingClientRect(),left=e.clientX-b.left<b.width/2
+      if(e.pointerType==='mouse'){
+        if(e.button!==0) return
+        quickShot=true
+      } else {
+        const b=canvas.getBoundingClientRect()
+        if(stick || e.clientX-b.left>b.width/2) return
         mouse=null
-        if(!left){
-          if(touchFire!==null) return
-          touchFire=e.pointerId
-          quickShot=true
-          return
-        }
-        if(stick) return
         const base=el('Move')
         base.style.left=e.clientX-b.left+'px'
         base.style.top=e.clientY-b.top+'px'
         base.hidden=false
-        stick={id:e.pointerId,ox:e.clientX,oy:e.clientY,node:base.firstChild}
+        stick={id:e.pointerId,ox:e.clientX,oy:e.clientY,node:base.firstChild,x:0,y:0}
       }
+      canvas.setPointerCapture(e.pointerId)
       follow(e)
     }
     canvas.onpointermove=follow
@@ -369,10 +415,26 @@
       if(stick?.id===e.pointerId){
         el('Move').hidden=true
         stick=null
+        local.x=local.y=0
       }
       else if(touchFire===e.pointerId) touchFire=null
       else if(e.pointerType==='mouse') mouse=null
     }
+    const fire=el('Fire')
+    fire.onpointerdown=e=>{
+      if(!running() || touchFire!==null || e.button!==0) return
+      touchFire=e.pointerId
+      quickShot=true
+      fire.setPointerCapture(e.pointerId)
+      fire.classList.add('firing')
+    }
+    const stopFire=e=>{
+      if(touchFire!==e.pointerId) return
+      touchFire=null
+      fire.classList.remove('firing')
+    }
+    fire.onpointerup=fire.onpointercancel=fire.onlostpointercapture=stopFire
+    fire.onclick=e=>{if(!e.detail && running()) quickShot=true}
     canvas.oncontextmenu=e=>e.preventDefault()
     for(const d of [$('modal'),$('roomChat')]) new MutationObserver(()=>{
       if(d.open&&running()) pause(true)
@@ -388,9 +450,11 @@
     <p>E — взять предмет или открыть ящик со знаком «+». R — перезарядить. После последнего патрона вы достанете запасной пистолет. Q — аптечка (+60 здоровья). Пробел — бросить гранату по прицелу. F — отвлечь орду огнём на 10 секунд. Esc — пауза.</p>
     <h3>Как выжить</h3><p>Ночью враги быстрее. Уклоняйтесь от зелёной кислоты плевальщиков. Громилы в красном ломают баррикады. Пули через стены и целые баррикады не проходят.</p>
     <p>Припасы подбираются на ходу. Меняйте пистолет на дробовик, автомат, карабин или пулемёт кнопкой E. Клавиша G оставляет оружие напарнику. Если друг упал, подойдите и удерживайте E или «Поднять» две секунды. Если все упали, вылазка окончена.</p>
+    <h3>Тихий маршрут</h3><p>Служебное крыло можно пройти без боя. Сектора на полу показывают направление взгляда. Подойдите к обычному часовому сзади и нажмите «Оглушить» или E. Громилу обходите. Рядом со шкафом используйте «Спрятаться», если вас не видят. Чтобы выйти из шкафа, нажмите E или «Выйти». Доберитесь до двери; вдвоём нужно дойти обоим.</p>
     <p>Чат и правила ставят игру на паузу для обоих. Ведущий должен держать вкладку открытой до конца рейса.</p>`)
   function start(code,owner,localMode,offer){
     solo=localMode
+    mission='station'
     host=owner
     id=host?0:1
     chat.reset(solo)
@@ -399,6 +463,7 @@
     controls()
     if(!solo) connect(code,offer)
     $('exit').onclick=()=>{
+      sound.silence()
       session?.leave()
       location.assign(gameUrl())
     }
@@ -410,6 +475,14 @@
   el('Full').onclick=async()=>{
     if(document.fullscreenElement) await document.exitFullscreen()
     else await el('Game').requestFullscreen().catch(()=>{})
+  }
+  el('Mission').onchange=e=>{
+    if(!host || playing && !ended() || votes.some(Boolean)) return
+    mission=e.target.value==='stealth'?'stealth':'station'
+    round++
+    reset()
+    if(!solo) sendFrame()
+    panel()
   }
   el('Start').onclick=play
   el('Pause').onclick=()=>pause(!paused)

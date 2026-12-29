@@ -12,6 +12,19 @@ const Rail = (() => {
   const fences=[[864,460,128,28],[1248,460,128,28],[960,832,320,28],[816,656,28,144],[1396,656,28,144]]
   const crates=[[416,400],[784,592],[1088,912],[1312,736],[1648,384],[2000,464],[1488,896],
     [1824,1024],[2112,1152],[1296,1200],[848,1328],[144,1248],[416,912],[112,480],[1168,304]]
+  const stealth={
+    exit:{x:1658,y:468},
+    walls:[[472,368,1296,28],[472,1120,1296,28],[472,368,28,780],[1740,368,28,780],
+      [710,400,32,260],[720,900,190,30],[910,540,32,290],[1010,570,260,32],
+      [1210,680,34,270],[1430,903,276,32],[1500,545,34,72]],
+    lockers:[[640,932],[885,760],[1160,658],[1465,520],[1560,855]],
+    routes:[
+      [[654,850],[654,700],[820,700],[820,850]],
+      [[995,1025],[995,740],[1144,740],[1144,1025]],
+      [[1370,810],[1580,810],[1580,650],[1370,650]],
+      [[1110,480],[1526,480],[1526,514],[1110,514]]
+    ]
+  }
   const guns=[
     {name:'Пистолет',mag:14,delay:.24,damage:34,spread:.035},
     {name:'Дробовик',mag:7,delay:.65,damage:27,spread:.39},
@@ -21,17 +34,51 @@ const Rail = (() => {
   ]
   const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
   const clamp=(n,min,max)=>Math.min(max,Math.max(min,n))
+  function stickVector(x,y){
+    const length=Math.hypot(x,y)
+    if(length<8) return {x:0,y:0}
+    const speed=Math.pow(clamp((length-8)/44,0,1),1.65)
+    return {x:x/length*speed,y:y/length*speed}
+  }
   const inside=(x,y,[l,t,w,h],pad=0)=>x>l-pad && x<l+w+pad && y>t-pad && y<t+h+pad
-  const night=s=>s.phase==='hold'||s.phase==='board'||s.time%150>=90
-  function newRun(count){
+  const night=s=>s.mission==='stealth'||s.phase==='hold'||s.phase==='board'||s.time%150>=90
+  function newRun(count,mission='station'){
     const players=Array.from({length:count},(_,i)=>({
       x:1070+i*74,y:740,angle:-1.57,hp:100,gun:0,rounds:14,ammo:70,heal:2,bomb:2,flare:2,
       kills:0,cool:0,reload:0,immune:0,revive:0,carry:false,walk:0,hit:0
     }))
-    return {players,phase:'search',time:0,left:0,installed:0,spawn:12,serial:0,
+    const state={players,mission,phase:'search',time:0,left:0,installed:0,spawn:12,serial:0,eventSerial:0,
       fences:fences.map(()=>180),boxes:crates.map(()=>true),foes:[],drops:[],shots:[],lights:[],events:[]}
+    if(mission==='stealth'){
+      players.forEach((p,i)=>Object.assign(p,{x:585+i*50,y:1050,angle:-Math.PI/2,stealth:true,hidden:-1}))
+      state.foes=stealth.routes.map((route,i)=>({
+        x:route[0][0],y:route[0][1],kind:i===2?2:0,hp:i===2?245:65,id:i+1,
+        a:Math.atan2(route[1][1]-route[0][1],route[1][0]-route[0][0]),walk:0,hit:0,cool:0,
+        route:i,waypoint:1,stun:0,alert:0
+      }))
+    }
+    return state
+  }
+  function nextRun(previous){
+    if(previous.mission==='station' && previous.phase==='won'){
+      const crew=previous.players.map(({hp,gun,rounds,ammo,heal,bomb,flare,kills})=>
+        ({hp,gun,rounds,ammo,heal,bomb,flare,kills}))
+      return continueRun({time:previous.time,crew})
+    }
+    if(previous.mission==='stealth' && previous.campaign){
+      if(previous.phase==='lost') return continueRun(previous.campaign)
+      return newRun(previous.players.length)
+    }
+    return newRun(previous.players.length,previous.mission)
+  }
+  function continueRun(campaign){
+    const state=newRun(campaign.crew.length,'stealth')
+    state.campaign=campaign
+    state.players.forEach((p,i)=>Object.assign(p,campaign.crew[i]))
+    return state
   }
   function blocked(s,x,y,pad=12){
+    if(s.mission==='stealth') return stealth.walls.some(b=>inside(x,y,b,pad))
     return x<pad||x>width-pad||y<pad||y>height-pad||
       buildings.some(b=>inside(x,y,b,pad))||fences.some((b,i)=>s.fences[i]>0&&inside(x,y,b,pad))
   }
@@ -40,6 +87,7 @@ const Rail = (() => {
     if(!blocked(s,p.x,p.y+dy)) p.y+=dy
   }
   function drive(s,p,input,dt){
+    if(p.hidden>=0) return
     const length=Math.max(1,Math.hypot(input.x,input.y))
     const speed=(p.hp?184:37)*dt/length
     move(s,p,input.x*speed,input.y*speed)
@@ -57,6 +105,7 @@ const Rail = (() => {
   function goal(s,p){
     const down=s.players.find(q=>!q.hp)
     if(down && p.hp) return {...down,label:'Поднять напарника'}
+    if(s.mission==='stealth') return {...stealth.exit,label:'Проберитесь к выходу'}
     if(s.phase==='board') return {...door,label:'К поезду'}
     if(s.phase==='hold') return {...generator,label:'Отбейте волну'}
     if(s.phase==='charge') return {...generator,label:'Защитите генератор'}
@@ -64,11 +113,26 @@ const Rail = (() => {
     if(s.installed===3) return {...generator,label:'Запустите генератор'}
     return {...depots[s.installed],label:'Найдите предохранитель'}
   }
+  function sees(s,z,p){
+    if(z.stun>0 || !p.hp || p.hidden>=0 || dist(z,p)>(z.kind===2?154:177)) return false
+    const direction=Math.atan2(p.y-z.y,p.x-z.x)
+    return Math.cos(direction-z.a)>.72 && clear(s,z,p)
+  }
+  function stealthAction(s,p,near){
+    if(p.hidden>=0) return {text:'Выйти',hide:p.hidden}
+    const target=s.foes.find(z=>z.kind!==2 && !(z.stun>0) && dist(p,z)<55 &&
+      Math.cos(Math.atan2(p.y-z.y,p.x-z.x)-z.a)<-.55 && clear(s,p,z))
+    if(target) return {text:'Оглушить',target}
+    const hide=stealth.lockers.findIndex((q,i)=>near(point(q)) && !s.players.some(friend=>friend.hidden===i))
+    if(hide>=0 && !s.foes.some(z=>sees(s,z,p))) return {text:'Спрятаться',hide}
+    return null
+  }
   function action(s,p){
     if(!p.hp) return null
     const near=q=>dist(p,q)<75 && clear(s,p,q)
     const buddy=s.players.find(q=>!q.hp && near(q))
     if(buddy) return {text:'Поднять',buddy}
+    if(s.mission==='stealth') return stealthAction(s,p,near)
     if(s.phase==='search'){
       if(near(generator) && (p.carry||s.installed===3)) return {text:p.carry?'Вставить':'Запустить',power:true}
       if(!s.players.some(q=>q.carry) && s.installed<3 && near(depots[s.installed])) return {text:'Взять',fuse:true}
@@ -79,8 +143,8 @@ const Rail = (() => {
     if(box>=0) return {text:'Открыть ящик',box}
     return null
   }
-  function fx(s,type,p,x=0,y=0){
-    if(s.events.length<40) s.events.push({type,x:p.x,y:p.y,tx:x,ty:y})
+  function fx(s,type,p,x=0,y=0,gun){
+    if(s.events.length<40) s.events.push({type,x:p.x,y:p.y,tx:x,ty:y,seq:++s.eventSerial,gun})
   }
   function drop(s,p,kind,gun,rounds){
     if(s.drops.length>=56) s.drops.shift()
@@ -104,6 +168,15 @@ const Rail = (() => {
         a.buddy.hp=50
         a.buddy.immune=3
         p.revive=0
+      }
+    } else if(a.target){
+      a.target.stun=12
+      a.target.alert=0
+    } else if(a.hide!==undefined){
+      if(p.hidden>=0) p.hidden=-1
+      else {
+        const [x,y]=stealth.lockers[a.hide]
+        Object.assign(p,{x,y,hidden:a.hide})
       }
     } else if(a.fuse) p.carry=true
     else if(a.power){
@@ -172,7 +245,7 @@ const Rail = (() => {
       }
       let t=0
       while(t<range&&!blocked(s,p.x+dx*t,p.y+dy*t,1)) t+=8
-      fx(s,'shot',p,p.x+t*dx,p.y+t*dy)
+      fx(s,'shot',p,p.x+t*dx,p.y+t*dy,i===0?p.gun:undefined)
     }
   }
   function survivor(s,p,input,dt){
@@ -184,12 +257,13 @@ const Rail = (() => {
     const a=action(s,p)
     if(!input.use||!a?.buddy) p.revive=0
     if(a && (input.tap||input.use&&a.buddy)) interact(s,p,a,dt)
-    if(input.give && p.gun) discard(s,p)
+    if(s.mission!=='stealth' && input.give && p.gun) discard(s,p)
     if(input.heal && p.heal && p.hp<100){
       p.heal--
       p.hp=Math.min(100,p.hp+60)
       fx(s,'take',p)
     }
+    if(s.mission==='stealth') return
     for(const kind of ['flare','bomb']){
       if(!input[kind]||!p[kind]) continue
       p[kind]--
@@ -200,6 +274,7 @@ const Rail = (() => {
         q.x=x;q.y=y
       }
       s.lights.push({...q,kind,life:kind==='bomb'?.85:10,by:s.players.indexOf(p)})
+      if(kind==='flare') fx(s,'flare',q)
     }
     s.drops=s.drops.filter(d=>{
       if(d.kind==='gun'||dist(p,d)>40 || p[d.kind]>=(d.kind==='ammo'?250:5)) return true
@@ -331,9 +406,37 @@ const Rail = (() => {
     if(!s.players.some(p=>p.hp)) s.phase='lost'
     s.foes=s.foes.filter(z=>z.hp>0)
   }
+  function patrol(s,dt){
+    for(const z of s.foes){
+      z.cool-=dt
+      z.hit-=dt
+      if(z.stun>0){z.stun-=dt;continue}
+      const visible=s.players.find(p=>sees(s,z,p))
+      if(visible){z.alert=3;z.search={x:visible.x,y:visible.y}}
+      else z.alert=Math.max(0,z.alert-dt)
+      const route=stealth.routes[z.route]
+      const target=z.alert>0?z.search:point(route[z.waypoint])
+      if(!target) continue
+      const gap=dist(z,target)
+      if(gap<12 && !z.alert){z.waypoint=(z.waypoint+1)%route.length;continue}
+      if(gap>3) z.a=Math.atan2(target.y-z.y,target.x-z.x)
+      if(visible && gap<34 && z.cool<=0){
+        wound(s,visible,z.kind===2?24:12)
+        z.cool=1
+      }
+      const speed=(z.alert>0?110:z.kind===2?54:62)*dt
+      if(gap>8){
+        move(s,z,Math.cos(z.a)*speed,Math.sin(z.a)*speed)
+        z.walk+=dt*9
+      }
+    }
+    if(!s.players.some(p=>p.hp)) s.phase='lost'
+    else if(s.players.every(p=>p.hp && p.hidden<0 && dist(p,stealth.exit)<67)) s.phase='won'
+  }
   function tick(s,inputs,dt,cache){
     s.time+=dt
     s.players.forEach((p,i)=>survivor(s,p,inputs[i],dt))
+    if(s.mission==='stealth'){patrol(s,dt);return}
     s.lights=s.lights.filter(q=>{
       q.life-=dt
       if(q.life>0) return true
@@ -354,5 +457,5 @@ const Rail = (() => {
       if(s.left<=-4 && s.players.every(p=>p.hp && dist(p,door)<98)) s.phase='won'
     }
   }
-  return {newRun,tick,path,goal,action,drive,night,width,height,buildings,crates,fences,depots,generator,door,guns,dist,clamp,clear}
+  return {newRun,nextRun,tick,path,goal,action,drive,stickVector,night,width,height,buildings,crates,fences,depots,generator,door,guns,dist,clamp,clear,stealth}
 })()

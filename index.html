@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="shared/room-chat.css?v=chat4">
 <link rel="stylesheet" href="games/safe/board.css?v=play3">
 <link rel="stylesheet" href="games/caravan/board.css?v=spacing4">
-<link rel="stylesheet" href="games/train/board.css?v=rail2">
+<link rel="stylesheet" href="games/train/board.css?v=night-watch">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
 <a class="brand" href="./" aria-label="DAKIR Play"><img id="logo" src="shared/assets/logos/logo-dark.svg" width="124" alt="DAKIR"><span>Play</span></a>
@@ -224,6 +224,7 @@
     <div class="gameActions">
       <button id="trainFull" type="button" aria-label="На весь экран" title="На весь экран" hidden>⛶</button><button id="trainQuit" type="button">Выйти</button>
       <button id="trainPause" type="button" hidden>Пауза</button>
+      <button id="trainSound" type="button" aria-label="Звук включён" aria-pressed="true" title="Звук">♫</button>
       <button id="trainRules" type="button" data-icon="question">Правила</button>
     </div>
   </div>
@@ -239,6 +240,9 @@
     <h2 id="trainIntroTitle"></h2>
     <p id="trainIntroText"></p>
     <p class="railKeys"><span>WASD — движение<br>Мышь — стрельба<br>E — взять предмет или включить генератор</span><span>Слева двигайтесь и поворачивайтесь. Удерживайте «Огонь» справа, чтобы стрелять перед собой. У цели появится кнопка действия.</span></p>
+    <label id="trainMissionPicker" hidden>Вылазка
+      <select id="trainMission"><option value="station">Станция «Северная»</option><option value="stealth">Тихий маршрут отдельно</option></select>
+    </label>
     <button id="trainStart" class="primary" type="button"></button>
   </div>
   <div class="trainHud">
@@ -251,11 +255,12 @@
     <div id="trainCurtain" hidden><strong id="trainReason"></strong><button type="button" class="primary" id="trainResume">Продолжить</button></div>
   </div>
   <div class="trainTools">
-    <button id="trainAmmo" data-key="R"></button>
-    <button id="trainHeal" data-key="Q"></button>
-    <button id="trainBomb" data-key="Пробел"></button>
-    <button id="trainFlare" data-key="F"></button>
-    <button id="trainGive" data-key="G" hidden>Отдать</button>
+    <button id="trainFire" type="button" aria-label="Огонь">Огонь</button>
+    <button id="trainAmmo" data-mobile="R" data-key="R"></button>
+    <button id="trainHeal" data-mobile="+" data-key="Q"></button>
+    <button id="trainBomb" data-mobile="Г" data-key="Пробел"></button>
+    <button id="trainFlare" data-mobile="F" data-key="F"></button>
+    <button id="trainGive" data-mobile="G" data-key="G" hidden>Отдать</button>
     <button id="trainUse" class="primary" data-key="E"></button>
   </div>
 </section>
@@ -401,7 +406,8 @@
 <script src="games/race/game.js?v=play3"></script>
 <script src="games/safe/game.js?v=play3"></script>
 <script src="games/caravan/game.js?v=play3"></script>
-<script src="games/train/simulation.js?v=rail1"></script>
-<script src="games/train/art.js?v=rail2"></script>
-<script src="games/train/game.js?v=rail3"></script>
+<script src="games/train/simulation.js?v=night-watch"></script>
+<script src="games/train/art.js?v=night-watch"></script>
+<script src="games/train/audio.js"></script>
+<script src="games/train/game.js?v=night-watch"></script>
 </html>
