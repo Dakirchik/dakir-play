@@ -1,7 +1,7 @@
 {
   const title='Последний рейс',storage='train-'
   const el=name=>$('train'+name)
-  const chat=createRoomChat('train','Напарник'),result=gameResult()
+  const chat=createRoomChat('train','Напарник'),result=gameResult({hasBoard:false})
   const canvas=el('Field')
   const idle=()=>({x:0,y:0,a:-Math.PI/2,fire:false,use:false})
   const keys=new Set()
