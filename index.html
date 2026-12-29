@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="shared/room-chat.css?v=chat4">
 <link rel="stylesheet" href="games/safe/board.css?v=play3">
 <link rel="stylesheet" href="games/caravan/board.css?v=spacing4">
-<link rel="stylesheet" href="games/train/board.css?v=mission-dock">
+<link rel="stylesheet" href="games/train/board.css?v=sound-state">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
 <a class="brand" href="./" aria-label="DAKIR Play"><img id="logo" src="shared/assets/logos/logo-dark.svg" width="124" alt="DAKIR"><span>Play</span></a>
@@ -227,7 +227,7 @@
     <div class="gameActions">
       <button id="trainFull" type="button" aria-label="На весь экран" title="На весь экран" hidden>⛶</button><button id="trainQuit" type="button">К меню</button>
       <button id="trainPause" type="button" hidden>Пауза</button>
-      <button id="trainSound" type="button" aria-label="Звук включён" aria-pressed="true" title="Звук">♫</button>
+      <button id="trainSound" type="button" data-icon="volume" aria-label="Звук игры" aria-pressed="true" aria-describedby="trainSoundState"><span id="trainSoundState" aria-live="polite">Звук</span></button>
       <button id="trainRules" type="button" data-icon="question">Правила</button>
     </div>
   </div>
@@ -418,6 +418,6 @@
 <script src="games/caravan/game.js?v=play3"></script>
 <script src="games/train/simulation.js?v=service-wing"></script>
 <script src="games/train/art.js?v=service-wing"></script>
-<script src="games/train/audio.js?v=loadout-mix"></script>
-<script src="games/train/game.js?v=game-menu"></script>
+<script src="games/train/audio.js?v=sound-state"></script>
+<script src="games/train/game.js?v=sound-state"></script>
 </html>

@@ -1,14 +1,32 @@
 function railAudio(toggle){
   const directory=new URL('games/train/audio/',document.baseURI)
-  let context,bus,enabled=true,started=false,theme='',last=0
+  const Audio=window.AudioContext||window.webkitAudioContext
+  const label=toggle.querySelector('#trainSoundState')
+  const glyph=toggle.querySelector('svg path')
+  let context,bus,enabled=true,unavailable=!Audio,theme='',last=0
+  const loading=new Set(),failed=new Set()
   const tracks={},clips={}
   const musicGain={day:2.35,night:1.75}
   const reports=['pistol','shotgun','rifle','carbine','machine-gun']
   try {enabled=localStorage.getItem('train-sound')!=='off'} catch {}
   function updateButton(){
+    const state=!enabled?'off':unavailable?'unavailable':!theme?'ready':
+      failed.has(theme)?'failed':!tracks[theme]?'loading':
+      context.state!=='running'?'paused':'playing'
+    const labels={
+      off:'Звук выкл.',unavailable:'Нет звука',ready:'Звук вкл.',
+      failed:'Нет музыки',loading:'Загрузка…',paused:'Пауза звука',playing:'Музыка играет'
+    }
+    const hints={
+      off:'Включить звук',ready:'Выключить звук. Музыка играет во время задания.',
+      unavailable:'Браузер не смог включить звук.',failed:'Музыка не загрузилась. Выключите и включите звук, чтобы повторить.',
+      loading:'Загружается музыка',paused:'Браузер приостановил звук.',playing:'Выключить звук'
+    }
+    if(label.textContent!==labels[state]) label.textContent=labels[state]
+    toggle.dataset.soundState=state
     toggle.setAttribute('aria-pressed',String(enabled))
-    toggle.setAttribute('aria-label',enabled?'Выключить звук':'Включить звук')
-    toggle.title=enabled?'Выключить звук':'Включить звук'
+    glyph?.setAttribute('d',enabled?icons.volume:icons.mute)
+    toggle.title=hints[state]
   }
   function ramp(gain,value,seconds){
     const t=context.currentTime
@@ -23,8 +41,12 @@ function railAudio(toggle){
     if(!response.ok) throw Error()
     return context.decodeAudioData(await response.arrayBuffer())
   }
-  function music(name){
-    load(name).then(buffer=>{
+  async function music(name){
+    if(tracks[name] || loading.has(name)) return
+    failed.delete(name)
+    loading.add(name)
+    try {
+      const buffer=await load(name)
       const loop=context.createBufferSource(),gain=context.createGain()
       loop.buffer=buffer
       loop.loop=true
@@ -33,16 +55,25 @@ function railAudio(toggle){
       loop.start()
       tracks[name]=gain
       mix()
-    }).catch(()=>{})
+    } catch {
+      failed.add(name)
+    } finally {
+      loading.delete(name)
+      updateButton()
+    }
   }
   function unlock(){
-    const Audio=window.AudioContext||window.webkitAudioContext
-    if(!Audio) return
-    if(!started){
-      try {context=new Audio()} catch {return}
-      started=true
+    if(!enabled || !Audio) return
+    if(!context){
+      try {context=new Audio()} catch {
+        unavailable=true
+        updateButton()
+        return
+      }
+      unavailable=false
+      context.addEventListener('statechange',updateButton)
       bus=context.createGain()
-      bus.gain.value=enabled?1:0
+      bus.gain.value=1
       const limiter=context.createDynamicsCompressor()
       limiter.threshold.value=-6
       limiter.knee.value=6
@@ -50,13 +81,14 @@ function railAudio(toggle){
       limiter.attack.value=.003
       limiter.release.value=.15
       bus.connect(limiter).connect(context.destination)
-      music('day')
-      music('night')
       for(const effect of [...reports,'flare','boom','take']){
         load(effect).then(buffer=>{clips[effect]=buffer}).catch(()=>{})
       }
     }
-    if(context.state==='suspended') context.resume().catch(()=>{})
+    if(context.state!=='running' && context.state!=='closed') context.resume().then(updateButton,updateButton)
+    music('day')
+    music('night')
+    updateButton()
   }
   function effect(name,event,p,gain){
     if(!clips[name]) return
@@ -73,6 +105,7 @@ function railAudio(toggle){
     if(!theme) return
     theme=''
     if(context) mix()
+    updateButton()
   }
   toggle.onclick=()=>{
     enabled=!enabled
@@ -86,9 +119,13 @@ function railAudio(toggle){
     unlock,silence,
     reset(){last=0;silence()},
     update(s,id){
-      if(!context) return
       const next=Rail.night(s)?'night':'day'
-      if(theme!==next){theme=next;mix()}
+      if(theme!==next){
+        theme=next
+        if(context) mix()
+        updateButton()
+      }
+      if(!context) return
       for(const event of s.events){
         if(!Number.isSafeInteger(event.seq)||event.seq<=last) continue
         last=event.seq

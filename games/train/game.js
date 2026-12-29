@@ -77,6 +77,7 @@
     if(!playing||ended()||waiting()) return
     release()
     paused=value
+    if(!paused) sound.unlock()
     if(host) sendFrame()
     else session.send({type:'train-pause',round,value})
     panel()
