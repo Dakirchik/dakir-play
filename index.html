@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="shared/room-chat.css?v=chat4">
 <link rel="stylesheet" href="games/safe/board.css?v=play3">
 <link rel="stylesheet" href="games/caravan/board.css?v=spacing4">
-<link rel="stylesheet" href="games/train/board.css?v=loadout-mix">
+<link rel="stylesheet" href="games/train/board.css?v=service-wing">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
 <a class="brand" href="./" aria-label="DAKIR Play"><img id="logo" src="shared/assets/logos/logo-dark.svg" width="124" alt="DAKIR"><span>Play</span></a>
@@ -246,7 +246,7 @@
     <button id="trainStart" class="primary" type="button"></button>
   </div>
   <div class="trainHud">
-    <div class="trainMission"><span id="trainCount"></span><div><strong id="trainTask"></strong><small id="trainTip"></small></div></div>
+    <div class="trainMission"><span id="trainCount"></span><div><strong id="trainTask"></strong><small id="trainTip"></small><small id="trainStealthStatus" hidden></small></div></div>
     <div class="trainStats"><small id="trainTime"></small><b id="trainHp"></b></div>
   </div>
   <div id="trainStage">
@@ -266,6 +266,8 @@
     <button id="trainBomb" class="trainTool" type="button" data-key="Пробел" aria-label="Граната"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M10 7V4h5m-2 0V2h4l2 3m-2 2c1 1 3 3 3 6a8 8 0 1 1-8-7c2 0 4 0 5 1Z"/></svg><span>Граната</span><b id="trainBombCount" class="trainToolCount"></b></button>
     <button id="trainFlare" class="trainTool" type="button" data-key="F" aria-label="Приманка"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2l2.4 6.6L21 11l-6.6 2.4L12 20l-2.4-6.6L3 11l6.6-2.4z"/></svg><span>Приманка</span><b id="trainFlareCount" class="trainToolCount"></b></button>
     <button id="trainGive" class="trainTool" type="button" data-key="G" aria-label="Отдать" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Отдать</span></button>
+    <button id="trainSneak" class="trainTool" type="button" data-key="C" aria-pressed="false" aria-label="Тихий шаг"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 16c3-1 5-4 6-7l4 2v3l7 2v4H3zm0 4h17"/></svg><span>Тихий шаг</span></button>
+    <button id="trainLure" class="trainTool" type="button" data-key="F" aria-label="Бросить болт"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 18 9-9m-1-3 4 4 3-3-4-4zm-9 9 4 4"/></svg><span>Болт</span><b id="trainLureCount" class="trainToolCount"></b></button>
     <button id="trainUse" class="primary" data-key="E"></button>
   </div>
 </section>
@@ -411,8 +413,8 @@
 <script src="games/race/game.js?v=play3"></script>
 <script src="games/safe/game.js?v=play3"></script>
 <script src="games/caravan/game.js?v=play3"></script>
-<script src="games/train/simulation.js?v=night-watch"></script>
-<script src="games/train/art.js?v=night-watch"></script>
+<script src="games/train/simulation.js?v=service-wing"></script>
+<script src="games/train/art.js?v=service-wing"></script>
 <script src="games/train/audio.js?v=loadout-mix"></script>
-<script src="games/train/game.js?v=loadout-mix"></script>
+<script src="games/train/game.js?v=service-wing"></script>
 </html>

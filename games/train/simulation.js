@@ -13,18 +13,50 @@ const Rail = (() => {
   const crates=[[416,400],[784,592],[1088,912],[1312,736],[1648,384],[2000,464],[1488,896],
     [1824,1024],[2112,1152],[1296,1200],[848,1328],[144,1248],[416,912],[112,480],[1168,304]]
   const stealth={
-    exit:{x:1658,y:468},
-    walls:[[472,368,1296,28],[472,1120,1296,28],[472,368,28,780],[1740,368,28,780],
-      [710,400,32,260],[720,900,190,30],[910,540,32,290],[1010,570,260,32],
-      [1210,680,34,270],[1430,903,276,32],[1500,545,34,72]],
-    lockers:[[640,932],[885,760],[1160,658],[1465,520],[1560,855]],
+    exit:{x:2020,y:474},
+    walls:[
+      [128,128,1984,32],[128,1312,1984,32],[128,128,32,1216],[2080,128,32,1216],
+      [640,160,32,180],[640,468,32,540],[640,1136,32,176],
+      [1264,160,32,360],[1264,648,32,340],[1264,1100,32,212],
+      [1728,160,32,514],[1728,806,32,506],
+      [280,425,180,28],[380,660,28,232],[178,950,132,28],
+      [780,340,270,28],[945,565,28,305],[754,886,145,30],[1045,1110,145,28],
+      [1380,430,208,28],[1485,698,28,210],[1580,1045,124,28],
+      [1760,590,154,32],[2022,590,58,32],[1850,823,28,212]
+    ],
+    doors:[
+      {flag:'north',rect:[640,340,32,128]},
+      {flag:'south',rect:[640,1008,32,128]},
+      {flag:'power',rect:[1264,520,32,128]},
+      {flag:'gate',rect:[1728,674,32,132]},
+      {flag:'signal',rect:[1914,590,108,32]}
+    ],
+    lockers:[[240,865],[486,360],[480,1180],[870,630],[1118,980],[1371,1105],[1614,475],[1926,830]],
+    lamps:[[483,540,132],[1120,630,166],[825,1055,125],[1580,565,157],[1430,250,140],[1940,500,165]],
+    stations:[
+      {key:'pass',x:345,y:292,title:'Пропуск',text:'Забрать пропуск'},
+      {key:'north',x:596,y:404,title:'Дверь по пропуску',text:'Открыть дверь'},
+      {key:'south',x:583,y:1073,title:'Ручной привод',text:'Поднять створку',hold:2.2},
+      {key:'relay',x:1110,y:420,title:'Реле',text:'Забрать реле'},
+      {key:'power',x:845,y:1072,title:'Щитовая',text:'Подать питание',hold:2.5},
+      {key:'log',x:1560,y:290,title:'Журнал диспетчера',text:'Забрать журнал'},
+      {key:'gate',x:1690,y:740,title:'Шлюз',text:'Открыть шлюз',hold:2.6},
+      {key:'signal',x:2018,y:1190,title:'Пульт платформы',text:'Разблокировать выход',hold:3.2}
+    ],
     routes:[
-      [[654,850],[654,700],[820,700],[820,850]],
-      [[995,1025],[995,740],[1144,740],[1144,1025]],
-      [[1370,810],[1580,810],[1580,650],[1370,650]],
-      [[1110,480],[1526,480],[1526,514],[1110,514]]
+      [[220,550],[330,550],[330,770],[220,770]],
+      [[547,875],[547,515],[559,250],[491,250],[491,875]],
+      [[730,490],[893,490],[893,785],[730,785]],
+      [[1092,855],[1092,620],[1188,620],[1188,855]],
+      [[1370,949],[1545,949],[1545,1138],[1370,1138]],
+      [[1620,390],[1620,234],[1375,234],[1375,390]],
+      [[1815,742],[2000,742],[2000,1095],[1815,1095]],
+      [[1818,520],[2024,520],[2024,350],[1818,350]]
     ]
   }
+  const stealthRange=z=>z.kind===2?170:220
+  const crouched=p=>p.quiet===true
+  const lit=(s,p)=>stealth.lamps.some(([x,y,r],i)=>(i===0||s.yard.power)&&Math.hypot(p.x-x,p.y-y)<r)
   const guns=[
     {name:'Пистолет',mag:14,delay:.24,damage:34,spread:.035},
     {name:'Дробовик',mag:7,delay:.65,damage:27,spread:.39},
@@ -50,11 +82,14 @@ const Rail = (() => {
     const state={players,mission,phase:'search',time:0,left:0,installed:0,spawn:12,serial:0,eventSerial:0,
       fences:fences.map(()=>180),boxes:crates.map(()=>true),foes:[],drops:[],shots:[],lights:[],events:[]}
     if(mission==='stealth'){
-      players.forEach((p,i)=>Object.assign(p,{x:585+i*50,y:1050,angle:-Math.PI/2,stealth:true,hidden:-1}))
+      state.yard={pass:false,north:false,south:false,relay:false,power:false,log:false,gate:false,signal:false,noises:[],alarms:0}
+      players.forEach((p,i)=>Object.assign(p,{x:230+i*54,y:1215,angle:-Math.PI/2,stealth:true,hidden:-1,
+        quiet:false,bolts:3,stepAt:0,workKey:null,work:0}))
+      const brutes=[3,4,7]
       state.foes=stealth.routes.map((route,i)=>({
-        x:route[0][0],y:route[0][1],kind:i===2?2:0,hp:i===2?245:65,id:i+1,
+        x:route[0][0],y:route[0][1],kind:brutes.includes(i)?2:0,hp:65,id:i+1,
         a:Math.atan2(route[1][1]-route[0][1],route[1][0]-route[0][0]),walk:0,hit:0,cool:0,
-        route:i,waypoint:1,stun:0,alert:0
+        route:i,waypoint:1,stun:0,alert:0,suspicion:0,investigate:0,linger:0
       }))
     }
     return state
@@ -78,7 +113,8 @@ const Rail = (() => {
     return state
   }
   function blocked(s,x,y,pad=12){
-    if(s.mission==='stealth') return stealth.walls.some(b=>inside(x,y,b,pad))
+    if(s.mission==='stealth') return stealth.walls.some(b=>inside(x,y,b,pad)) ||
+      stealth.doors.some(d=>!s.yard[d.flag] && inside(x,y,d.rect,pad))
     return x<pad||x>width-pad||y<pad||y>height-pad||
       buildings.some(b=>inside(x,y,b,pad))||fences.some((b,i)=>s.fences[i]>0&&inside(x,y,b,pad))
   }
@@ -89,23 +125,25 @@ const Rail = (() => {
   function drive(s,p,input,dt){
     if(p.hidden>=0) return
     const length=Math.max(1,Math.hypot(input.x,input.y))
-    const speed=(p.hp?184:37)*dt/length
+    if(p.stealth) p.quiet=!!input.sneak
+    const speed=(p.hp?crouched(p)?101:184:37)*dt/length
     move(s,p,input.x*speed,input.y*speed)
     p.angle=input.a
     if(input.x||input.y) p.walk+=dt*14
   }
-  function clear(s,a,b){
+  function clear(s,a,b,pad=1){
     const steps=Math.ceil(dist(a,b)/9)
     for(let i=1;i<steps;i++){
-      if(blocked(s,a.x+(b.x-a.x)*i/steps,a.y+(b.y-a.y)*i/steps,1)) return false
+      if(blocked(s,a.x+(b.x-a.x)*i/steps,a.y+(b.y-a.y)*i/steps,pad)) return false
     }
     return true
   }
+  const canWalk=(s,a,b)=>clear(s,a,b,12)
   const point=([x,y])=>({x,y})
   function goal(s,p){
     const down=s.players.find(q=>!q.hp)
     if(down && p.hp) return {...down,label:'Поднять напарника'}
-    if(s.mission==='stealth') return {...stealth.exit,label:'Проберитесь к выходу'}
+    if(s.mission==='stealth') return stealthGoal(s,p)
     if(s.phase==='board') return {...door,label:'К поезду'}
     if(s.phase==='hold') return {...generator,label:'Отбейте волну'}
     if(s.phase==='charge') return {...generator,label:'Защитите генератор'}
@@ -113,19 +151,67 @@ const Rail = (() => {
     if(s.installed===3) return {...generator,label:'Запустите генератор'}
     return {...depots[s.installed],label:'Найдите предохранитель'}
   }
+  function stealthGoal(s,p){
+    const y=s.yard
+    let station
+    if(!y.north && !y.south){
+      const north=stealth.stations.find(q=>q.key===(y.pass?'north':'pass'))
+      const south=stealth.stations.find(q=>q.key==='south')
+      station=dist(p,north)<dist(p,south)?north:south
+      return {...station,label:y.pass?'Откройте дверь или ручную створку':'Пропуск или ручной привод'}
+    }
+    const next=!y.relay?'relay':!y.power?'power':!y.log?'log':!y.gate?'gate':!y.signal?'signal':null
+    station=stealth.stations.find(q=>q.key===next)
+    if(station) return {...station,label:station.text}
+    return {...stealth.exit,label:'Доберитесь до выхода'}
+  }
   function sees(s,z,p){
-    if(z.stun>0 || !p.hp || p.hidden>=0 || dist(z,p)>(z.kind===2?154:177)) return false
+    if(z.stun>0 || !p.hp || p.hidden>=0) return false
+    const gap=dist(z,p)
+    const range=stealthRange(z)*(lit(s,p)?1:.67)*(crouched(p)?.7:1)
+    if(gap>range) return false
     const direction=Math.atan2(p.y-z.y,p.x-z.x)
-    return Math.cos(direction-z.a)>.72 && clear(s,z,p)
+    return (gap<36||Math.cos(direction-z.a)>.72) && clear(s,z,p)
   }
   function stealthAction(s,p,near){
     if(p.hidden>=0) return {text:'Выйти',hide:p.hidden}
-    const target=s.foes.find(z=>z.kind!==2 && !(z.stun>0) && dist(p,z)<55 &&
+    const target=s.foes.find(z=>z.kind!==2 && !(z.stun>0) && !z.alert && dist(p,z)<55 &&
       Math.cos(Math.atan2(p.y-z.y,p.x-z.x)-z.a)<-.55 && clear(s,p,z))
     if(target) return {text:'Оглушить',target}
+    const station=stealth.stations.find(q=>!s.yard[q.key]&&near(q))
+    if(station){
+      if(station.key==='north'&&!s.yard.pass) return {text:'Нужен пропуск',blocked:true}
+      if(station.key==='power'&&!s.yard.relay) return {text:'Нужно реле',blocked:true}
+      if(station.key==='gate'&&(!s.yard.power||!s.yard.log))
+        return {text:s.yard.log?'Нужно питание':'Нужен журнал',blocked:true}
+      return {text:station.text,station}
+    }
     const hide=stealth.lockers.findIndex((q,i)=>near(point(q)) && !s.players.some(friend=>friend.hidden===i))
-    if(hide>=0 && !s.foes.some(z=>sees(s,z,p))) return {text:'Спрятаться',hide}
+    if(hide>=0 && !s.foes.some(z=>z.alert>0&&sees(s,z,p))) return {text:'Спрятаться',hide}
     return null
+  }
+  function makeNoise(s,at,range,kind){
+    const list=s.yard.noises
+    list.push({x:at.x,y:at.y,range,kind,time:s.time})
+    if(list.length>16) list.shift()
+  }
+  function stealthMove(s,p,input){
+    if(p.hidden>=0) return
+    if(!crouched(p) && Math.hypot(input.x,input.y)>.48 && p.stepAt<=s.time){
+      p.stepAt=s.time+.46
+      makeNoise(s,p,102,'step')
+    }
+    if(input.flare && p.bolts){
+      p.bolts--
+      const at={x:p.x,y:p.y}
+      for(let i=0;i<30;i++){
+        const x=at.x+Math.cos(p.angle)*6,y=at.y+Math.sin(p.angle)*6
+        if(blocked(s,x,y,4)) break
+        Object.assign(at,{x,y})
+      }
+      makeNoise(s,at,252,'bolt')
+      fx(s,'take',at)
+    }
   }
   function action(s,p){
     if(!p.hp) return null
@@ -162,6 +248,7 @@ const Rail = (() => {
     p.reload=0
   }
   function interact(s,p,a,dt){
+    if(a.blocked) return
     if(a.buddy){
       p.revive+=dt
       if(p.revive>=2){
@@ -172,6 +259,19 @@ const Rail = (() => {
     } else if(a.target){
       a.target.stun=12
       a.target.alert=0
+      a.target.suspicion=0
+      a.target.investigate=0
+      a.target.linger=0
+    } else if(a.station){
+      const {key,hold}=a.station
+      if(hold){
+        p.work+=dt
+        if(p.work<hold) return
+        p.work=0
+        p.workKey=null
+      }
+      s.yard[key]=true
+      if(hold) makeNoise(s,a.station,key==='south'?312:205,'mechanism')
     } else if(a.hide!==undefined){
       if(p.hidden>=0) p.hidden=-1
       else {
@@ -253,17 +353,27 @@ const Rail = (() => {
     p.hit-=dt
     p.immune-=dt
     p.cool-=dt
-    if(!p.hp){p.revive=0;return}
+    if(!p.hp){
+      p.revive=0
+      if(p.stealth){p.work=0;p.workKey=null}
+      return
+    }
     const a=action(s,p)
     if(!input.use||!a?.buddy) p.revive=0
-    if(a && (input.tap||input.use&&a.buddy)) interact(s,p,a,dt)
+    const hold=a?.station?.hold
+    const workKey=input.use&&hold?a.station.key:null
+    if(p.stealth && p.workKey!==workKey){p.work=0;p.workKey=workKey}
+    if(a && (hold?input.use:input.tap||input.use&&a.buddy)) interact(s,p,a,dt)
     if(s.mission!=='stealth' && input.give && p.gun) discard(s,p)
     if(input.heal && p.heal && p.hp<100){
       p.heal--
       p.hp=Math.min(100,p.hp+60)
       fx(s,'take',p)
     }
-    if(s.mission==='stealth') return
+    if(s.mission==='stealth'){
+      stealthMove(s,p,input)
+      return
+    }
     for(const kind of ['flare','bomb']){
       if(!input[kind]||!p[kind]) continue
       p[kind]--
@@ -315,7 +425,7 @@ const Rail = (() => {
   const index=p=>Math.floor(p.x/cell)+Math.floor(p.y/cell)*cols
   // Guide the player around solid carriages instead of pointing through a wall.
   function path(s,player,target){
-    if(clear(s,player,target)) return [target]
+    if(clear(s,player,target,s.mission==='stealth'?12:1)) return [target]
     const field=flow(s,[target]),route=[]
     let k=index(player)
     for(let i=0;i<80;i++){
@@ -406,37 +516,72 @@ const Rail = (() => {
     if(!s.players.some(p=>p.hp)) s.phase='lost'
     s.foes=s.foes.filter(z=>z.hp>0)
   }
-  function patrol(s,dt){
+  function patrol(s,dt,cache){
+    const noises=s.yard.noises
     for(const z of s.foes){
       z.cool-=dt
       z.hit-=dt
       if(z.stun>0){z.stun-=dt;continue}
       const visible=s.players.find(p=>sees(s,z,p))
-      if(visible){z.alert=3;z.search={x:visible.x,y:visible.y}}
-      else z.alert=Math.max(0,z.alert-dt)
-      const route=stealth.routes[z.route]
-      const target=z.alert>0?z.search:point(route[z.waypoint])
+      if(visible){
+        z.suspicion=Math.min(1,z.suspicion+dt*(dist(z,visible)<65?2.8:1.55))
+        if(z.suspicion>=1||z.alert>0){
+          if(z.alert<=0) s.yard.alarms++
+          z.alert=4
+          z.search={x:visible.x,y:visible.y}
+        }
+      } else {
+        z.suspicion=Math.max(0,z.suspicion-dt*.72)
+        z.alert=Math.max(0,z.alert-dt)
+      }
+      z.investigate=Math.max(0,z.investigate-dt)
+      if(!visible && z.alert<=0){
+        const heard=noises.findLast(n=>s.time-n.time<=dt*1.01 && dist(n,z)<n.range*(clear(s,z,n)?1:.45))
+        if(heard){
+          z.investigate=heard.kind==='step'?1.5:4.2
+          z.search={x:heard.x,y:heard.y}
+          z.linger=0
+        }
+      }
+      const route=stealth.routes[z.route],onPatrol=z.alert<=0 && z.investigate<=0
+      if(visible && z.alert<=0){z.a=Math.atan2(visible.y-z.y,visible.x-z.x);continue}
+      const target=onPatrol?point(route[z.waypoint]):z.search
       if(!target) continue
       const gap=dist(z,target)
-      if(gap<12 && !z.alert){z.waypoint=(z.waypoint+1)%route.length;continue}
-      if(gap>3) z.a=Math.atan2(target.y-z.y,target.x-z.x)
-      if(visible && gap<34 && z.cool<=0){
+      if(visible && z.alert>0 && gap<34 && z.cool<=0){
         wound(s,visible,z.kind===2?24:12)
         z.cool=1
       }
-      const speed=(z.alert>0?110:z.kind===2?54:62)*dt
-      if(gap>8){
-        move(s,z,Math.cos(z.a)*speed,Math.sin(z.a)*speed)
-        z.walk+=dt*9
+      if(gap<14){
+        if(onPatrol){z.waypoint=(z.waypoint+1)%route.length;z.linger=.42}
+        else z.a+=dt*.95
+        continue
       }
+      if(onPatrol && z.linger>0){z.linger-=dt;continue}
+      const paths=cache.patrolPaths??=new Map()
+      if(!canWalk(s,z,target)){
+        let routeCache=paths.get(z.id)
+        const key=index(target)
+        if(!routeCache || routeCache.until<s.time||routeCache.key!==key){
+          routeCache={until:s.time+.45,key,waypoints:path(s,z,target)}
+          paths.set(z.id,routeCache)
+        }
+        const next=routeCache.waypoints.find(q=>dist(z,q)>13 && canWalk(s,z,q))
+        if(!next) continue
+        z.a=Math.atan2(next.y-z.y,next.x-z.x)
+      } else z.a=Math.atan2(target.y-z.y,target.x-z.x)
+      const speed=(z.alert>0?132:onPatrol?z.kind===2?54:62:94)*dt
+      move(s,z,Math.cos(z.a)*speed,Math.sin(z.a)*speed)
+      z.walk+=dt*9
     }
+    s.yard.noises=noises.filter(n=>s.time-n.time<.9)
     if(!s.players.some(p=>p.hp)) s.phase='lost'
-    else if(s.players.every(p=>p.hp && p.hidden<0 && dist(p,stealth.exit)<67)) s.phase='won'
+    else if(s.yard.signal && s.players.every(p=>p.hp && p.hidden<0 && dist(p,stealth.exit)<67)) s.phase='won'
   }
   function tick(s,inputs,dt,cache){
     s.time+=dt
     s.players.forEach((p,i)=>survivor(s,p,inputs[i],dt))
-    if(s.mission==='stealth'){patrol(s,dt);return}
+    if(s.mission==='stealth'){patrol(s,dt,cache);return}
     s.lights=s.lights.filter(q=>{
       q.life-=dt
       if(q.life>0) return true
@@ -457,5 +602,5 @@ const Rail = (() => {
       if(s.left<=-4 && s.players.every(p=>p.hp && dist(p,door)<98)) s.phase='won'
     }
   }
-  return {newRun,nextRun,tick,path,goal,action,drive,stickVector,night,width,height,buildings,crates,fences,depots,generator,door,guns,dist,clamp,clear,stealth}
+  return {newRun,nextRun,tick,path,goal,action,drive,stickVector,night,width,height,buildings,crates,fences,depots,generator,door,guns,dist,clamp,clear,blocked,stealthRange,lit,stealth}
 })()

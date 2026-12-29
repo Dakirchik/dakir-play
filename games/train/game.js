@@ -12,7 +12,7 @@
   const sound=railAudio(el('Sound'))
   let view,s,host,solo,id,session,online=false,ready=false,playing=false,paused=false,peerPaused=false
   let votes=[false,false],round=1,cache={},remote=idle(),local=idle(),mouse,sendAt=0
-  let stick=null,touchFire=null,quickShot=false
+  let stick=null,touchFire=null,quickShot=false,sneaking=false
   const coarse=matchMedia('(pointer:coarse)')
   let sent=false,previous=0,elapsed=0,serial=0,ack=0,pending=[],remoteAt=0,latest
   const ended=()=>s.phase==='won'||s.phase==='lost'
@@ -28,6 +28,7 @@
     latest=null
     remote=idle()
     ack=serial=0
+    sneaking=false
     pending=[]
     release()
     local.a=s.players[id].angle
@@ -107,14 +108,14 @@
     el('Resume').hidden=!paused
     el('Reason').textContent=paused?'Пауза':'Напарник взял паузу'
     el('IntroText').textContent=done?summary():blocked?'Когда оба игрока подключатся, подтвердите готовность.':
-      quiet?'Пройдите служебное крыло и доберитесь до выхода. Прячьтесь в шкафах и обходите громил.':
+      quiet?'В служебном крыле остался журнал диспетчера. Найдите вход, достаньте реле и восстановите питание, затем заберите журнал, чтобы пройти через шлюз.':
       'Зомби уже на станции. Чтобы вызвать поезд, восстановите питание. Сначала подберите светящийся предохранитель слева от вас.'
     const detail=!done?'':aboard?'Поезд увёз вас со станции, но остановился у ремонтного тоннеля. Теперь нужно тихо пройти служебное крыло. '+summary():summary()
     if(!running()) sound.silence()
     result(done,s.phase==='won'?(aboard?'Поезд отправился':'Вы спаслись!'):'Вылазка сорвалась',detail,play,blocked||asked,label,s.phase==='won')
   }
   function summary(){
-    if(s.mission==='stealth') return 'Тихий маршрут · '+(s.campaign?'Общее время '+clock(s.campaign.time+s.time):'Время '+clock(s.time))
+    if(s.mission==='stealth') return 'Тихий маршрут · '+(s.campaign?'Общее время '+clock(s.campaign.time+s.time):'Время '+clock(s.time))+' · Обнаружений: '+s.yard.alarms
     return 'Время '+clock(s.time)+' · Уничтожено зомби: '+s.players.reduce((n,p)=>n+p.kills,0)+' · Предохранители: '+s.installed+'/3'
   }
   function readFrame(data){
@@ -133,6 +134,8 @@
     }
     if(world.players.some(q=>!Rail.guns[q.gun]||!Number.isFinite(q.angle)) ||
       world.drops.some(d=>d.kind==='gun'&&!Rail.guns[d.gun])) return
+    if(world.mission==='stealth' && (!world.yard || !Array.isArray(world.yard.noises) ||
+      world.yard.noises.length>16 || !Number.isSafeInteger(world.yard.alarms))) return
     const changed=!ready||playing!==data.playing||peerPaused!==data.paused||round!==data.round||
       votes.some((v,i)=>v!==data.votes[i])||s.phase!==world.phase||s.mission!==world.mission
     if(round!==data.round){round=data.round;mission=world.mission;reset()}
@@ -181,7 +184,7 @@
       if(!v||![v.x,v.y,v.a].every(Number.isFinite)||Math.abs(v.x)>1||Math.abs(v.y)>1) return
       remoteAt=performance.now()
       remote.x=v.x;remote.y=v.y;remote.a=v.a
-      remote.use=!!v.use;remote.fire=!!v.fire
+      remote.use=!!v.use;remote.fire=!!v.fire;remote.sneak=!!v.sneak
       for(const k of Object.values(once)) if(v[k]) remote[k]=true
       ack=data.seq
     }
@@ -233,7 +236,7 @@
         local.a+=delta*(1-Math.exp(-dt*13))
       }
     }
-    Object.assign(local,{x,y,fire,use:keys.has('KeyE')})
+    Object.assign(local,{x,y,fire,sneak:sneaking,use:keys.has('KeyE')})
   }
   function consume(v){
     for(const k of Object.values(once)) v[k]=false
@@ -302,20 +305,44 @@
       const button=el(key)
       if(button.getAttribute('aria-label')!==name) button.setAttribute('aria-label',name)
     }
-    if(s.mission==='stealth'){
+    const stealth=s.mission==='stealth'
+    el('StealthStatus').hidden=!stealth
+    if(stealth){
+      const y=s.yard
+      const danger=s.foes.filter(z=>Rail.dist(z,p)<265)
+      const spotted=danger.some(z=>z.alert>0)
+      const suspicious=danger.some(z=>z.suspicion>.1)
+      const investigating=danger.some(z=>z.investigate>0)
       text('Task',goal.label)
       text('Count','Стелс')
-      text('Tip',s.campaign && s.time<5?'Поезд остановился. Найдите выход через служебное крыло.':p.hidden>=0?'Вы в укрытии':act?.text==='Оглушить'?'Можно оглушить обычного часового':
-        s.foes.some(z=>z.alert>0)?'Вас ищут. Оборвите видимость.':'Следите за секторами обзора')
+      const tip=act?.blocked?act.text:spotted?'За вами идут. Скройтесь за стеной или в шкафу.':
+        p.hidden>=0?'Вы в укрытии':suspicious?'Часовой насторожился. Уйдите из сектора.':
+        investigating?'Часовой проверяет шум':y.signal?(solo?'Выход открыт':'Подойдите к выходу вдвоём'):
+        act?.station?.hold?(coarse.matches?'Удерживайте кнопку действия':'Удерживайте E'):
+        p.quiet?'Тихий шаг · В тени заметность ниже':
+        coarse.matches?'На бегу слышны шаги · Используйте «Тихий шаг»':'На бегу слышны шаги · Тихий шаг: C'
+      text('Tip',tip)
+      text('StealthStatus',[
+        y.north||y.south?'Вход открыт':y.pass?'Пропуск есть':'Вход закрыт',
+        y.power?'Питание есть':y.relay?'Реле взято':'Без реле',
+        y.log?'Журнал взят':'Без журнала'
+      ].join(' · '))
+      el('Tip').classList.toggle('trainAlert',spotted||suspicious)
       text('Time','Время · '+clock(s.time))
       text('Hp','♥ '+p.hp+(mate?' · Напарник '+mate.hp:''))
       el('Hp').style.color=p.hp<32?'#ff8088':'#78f6ca'
-      text('Use',act?.text||'Действие')
-      el('Use').disabled=!act
+      text('Use',act?.station?.hold&&p.work>0?act.text+' · '+Math.floor(100*p.work/act.station.hold)+'%':act?.text||'Действие')
+      el('Use').disabled=!act||!!act.blocked
+      text('LureCount',String(p.bolts))
+      el('Lure').disabled=!p.hp||!p.bolts||p.hidden>=0
+      el('Sneak').disabled=!p.hp
+      const quietIcon=el('Sneak'),pressed=String(sneaking)
+      if(quietIcon.getAttribute('aria-pressed')!==pressed) quietIcon.setAttribute('aria-pressed',pressed)
       el('Heal').disabled=!p.hp||p.hp>=100||!p.heal
       el('Lesson').hidden=true
       return
     }
+    el('Tip').classList.remove('trainAlert')
     const objective=!p.hp?'Ждите помощи напарника':mate?.carry&&!p.carry&&mate.hp?'Прикройте напарника':
       s.phase==='board'&&s.left>-4?'Поезд прибывает':goal.label
     const timer=s.phase==='charge'||s.phase==='hold'?' · '+clock(Math.max(0,Math.ceil(s.left))):''
@@ -353,9 +380,10 @@
     el('Bomb').disabled=!p.hp||!p.bomb
     el('Flare').disabled=!p.hp||!p.flare
   }
-  const shortcuts={Heal:'KeyQ',Use:'KeyE',Give:'KeyG',Bomb:'Space',Flare:'KeyF',Ammo:'KeyR'}
+  const shortcuts={Heal:'KeyQ',Use:'KeyE',Give:'KeyG',Bomb:'Space',Flare:'KeyF',Ammo:'KeyR',Sneak:'KeyC',Lure:'KeyF'}
   function press(key){
     keys.add(key)
+    if(key==='KeyC' && s.mission==='stealth') sneaking=!sneaking
     if(once[key]) local[once[key]]=true
   }
   function controls(){
@@ -449,7 +477,9 @@
     <p>E — взять предмет или открыть ящик со знаком «+». R — перезарядить. После последнего патрона вы достанете запасной пистолет. Q — аптечка (+60 здоровья). Пробел — бросить гранату по прицелу. F — отвлечь орду огнём на 10 секунд. Esc — пауза.</p>
     <h3>Как выжить</h3><p>Ночью враги быстрее. Уклоняйтесь от зелёной кислоты плевальщиков. Громилы в красном ломают баррикады. Пули через стены и целые баррикады не проходят.</p>
     <p>Припасы подбираются на ходу. Меняйте пистолет на дробовик, автомат, карабин или пулемёт кнопкой E. Клавиша G оставляет оружие напарнику. Если друг упал, подойдите и удерживайте E или «Поднять» две секунды. Если все упали, вылазка окончена.</p>
-    <h3>Тихий маршрут</h3><p>Служебное крыло можно пройти без боя. Сектора на полу показывают направление взгляда. Подойдите к обычному часовому сзади и нажмите «Оглушить» или E. Громилу обходите. Рядом со шкафом используйте «Спрятаться», если вас не видят. Чтобы выйти из шкафа, нажмите E или «Выйти». Доберитесь до двери; вдвоём нужно дойти обоим.</p>
+    <h3>Тихий маршрут</h3>
+    <p>Возьмите пропуск и откройте северную дверь или поднимите южную створку ручным приводом. Найдите реле, подайте питание в щитовой и заберите журнал диспетчера. Для привода, щита, шлюза и пульта удерживайте кнопку действия. С журналом откройте шлюз. Пульт платформы разблокирует выход. Вдвоём можно разделить задачи, а выйти нужно вместе.</p>
+    <p>C или «Тихий шаг» убирает шум движения и уменьшает заметность. В освещённых местах вас видно дальше. F или «Болт» отвлекает часового звуком в направлении взгляда. Следите за шкалой обнаружения и прячьтесь в шкафах. Обычного часового можно оглушить со спины клавишей E. Громил обходите.</p>
     <p>Чат и правила ставят игру на паузу для обоих. Ведущий должен держать вкладку открытой до конца рейса.</p>`)
   function start(code,owner,localMode,offer){
     solo=localMode

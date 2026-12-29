@@ -129,10 +129,19 @@ function railView(canvas){
   station()
   g=service.getContext('2d')
   box(0,0,width,height,'#211b2e')
-  box(472,368,1296,780,'#42364d')
-  for(let y=400;y<1120;y+=44) for(let x=500;x<1740;x+=64){
-    box(x,y,62,42,(x+y)%3?'#3c344a':'#464056')
-    box(x,y+41,62,1,'#2b243b')
+  const districts=[
+    [160,480,'#343045','Приёмная'],
+    [672,592,'#333f46','Щитовая'],
+    [1296,432,'#413448','Архив'],
+    [1760,320,'#303a43','Шлюз']
+  ]
+  for(const [left,span,tint,name] of districts){
+    box(left,160,span,1152,tint)
+    for(let y=172;y<1300;y+=48) for(let x=left+8;x<left+span-24;x+=48){
+      box(x,y,43,43,'#c7c0e408')
+      box(x,y+43,43,2,'#17142355')
+    }
+    label(name,left+span/2,199,'#ad9cb6',19)
   }
   for(const [x,y,a,b] of Rail.stealth.walls){
     box(x,y,a,b,'#231d30')
@@ -140,10 +149,9 @@ function railView(canvas){
     box(x,y+b-6,a,6,'#392c46')
   }
   const exit=Rail.stealth.exit
-  halo(exit.x,exit.y,86,'#75edc8aa')
   box(exit.x-29,exit.y-25,58,50,'#282535')
-  box(exit.x-23,exit.y-18,46,6,mint)
-  label('ВЫХОД',exit.x,exit.y+10,mint,12)
+  label('ВЫХОД',exit.x,exit.y+10,white,12)
+  label('Обход',1280,1048,'#94bcbf',12)
   g=c
   function weapon(type,x,y,scale=1){
     const palettes=['#b7b1bc','#e4bb77','#78dbbd','#a9b5fa','#ee987f']
@@ -239,6 +247,12 @@ function railView(canvas){
     const quiet=s.mission==='stealth'
     g.drawImage(quiet?service:ground,0,0)
     if(Rail.night(s)) box(cx,cy,w,h,'#09094465')
+    if(quiet) Rail.stealth.lamps.forEach(([x,y,r],i)=>{
+      if(i===0||s.yard.power){
+        halo(x,y,r,'#ffd6784d')
+        dot(x,y,5,'#ffecb6')
+      }
+    })
     const guide=s.phase==='search'||s.phase==='board'||mate&&!mate.hp
     if(guide && p.hp && dist(p,goal)>75){
       if(s.time>=pathAt||last>s.time||path.at(-1)?.x!==goal.x||path.at(-1)?.y!==goal.y){
@@ -290,6 +304,42 @@ function railView(canvas){
       box(offset+1094,96,52,36,gold)
     }
     } else {
+      for(const d of Rail.stealth.doors){
+        const [x,y,w,h]=d.rect
+        const open=s.yard[d.flag]
+        box(x,y,w,h,open?'#3e5b55':'#5b465d')
+        const vertical=h>w
+        if(!open){
+          for(let offset=6;offset<(vertical?h:w)-3;offset+=13){
+            if(vertical) box(x+4,y+offset,w-8,3,'#211831')
+            else box(x+offset,y+4,3,h-8,'#211831')
+          }
+          box(x+w/2-5,y+h/2-8,10,16,red)
+        } else if(vertical){
+          box(x,y,w,8,mint);box(x,y+h-8,w,8,mint)
+        } else {
+          box(x,y,8,h,mint);box(x+w-8,y,8,h,mint)
+        }
+      }
+      for(const q of Rail.stealth.stations){
+        const done=s.yard[q.key]
+        const color=done?mint:gold
+        const sign={pass:'▱',north:'▥',south:'↥',relay:'◇',power:'ϟ',log:'≡',gate:'▥',signal:'↗'}[q.key]
+        box(q.x-14,q.y-14,28,28,dark)
+        box(q.x-12,q.y-12,24,24,done?'#3e5b55':'#65516a')
+        label(done?'✓':sign,q.x,q.y+6,color,15)
+        label(q.title,q.x,q.y+31,color,13)
+      }
+      const {x,y}=Rail.stealth.exit
+      if(s.yard.signal) halo(x,y,86,'#75edc8aa')
+      box(x-23,y-18,46,6,s.yard.signal?mint:red)
+      for(const n of s.yard.noises){
+        const t=clamp((s.time-n.time)/.9,0,1)
+        g.beginPath();g.arc(n.x,n.y,Math.max(2,n.range*t),0,Math.PI*2)
+        g.lineWidth=n.kind==='step'?1.5:3
+        g.strokeStyle=n.kind==='step'?'#d5bbec62':'#ffd070a0'
+        if(t<.85) g.stroke()
+      }
       Rail.stealth.lockers.forEach(([x,y],i)=>{
         const occupied=s.players.some(q=>q.hidden===i)
         box(x-17,y-15,34,32,dark)
@@ -314,24 +364,34 @@ function railView(canvas){
       box(q.x-9,q.y-18,18,36,white);box(q.x-6,q.y-12,12,24,'#ea8943')
     }
     if(quiet) for(const z of s.foes){
-      if(z.stun>0) continue
+      if(z.stun>0 || z.x<cx-220 || z.x>cx+w+220 || z.y<cy-220 || z.y>cy+h+220) continue
       g.beginPath()
       g.moveTo(z.x,z.y)
-      g.arc(z.x,z.y,z.kind===2?154:177,z.a-.76,z.a+.76)
+      const range=Rail.stealthRange(z),halfAngle=Math.acos(.72)
+      for(let i=0;i<=20;i++){
+        const a=z.a+halfAngle*(i/10-1),dx=Math.cos(a),dy=Math.sin(a)
+        let r=0
+        while(r<range && !Rail.blocked(s,z.x+dx*r,z.y+dy*r,1)) r+=8
+        g.lineTo(z.x+dx*Math.min(r,range),z.y+dy*Math.min(r,range))
+      }
       g.closePath()
-      g.fillStyle=z.alert>0?'#ff656f52':'#f1bc5621'
+      g.fillStyle=z.alert>0?'#ff656f52':z.suspicion>.1?'#ffc26841':'#f1bc5621'
       g.fill()
     }
     for(const z of s.foes){
       person(z,['#789356','#a4de42','#de5748'][z.kind],true)
       if(z.stun>0) marker(z,'Z',mint)
       else if(z.alert>0) marker(z,'!',red)
+      else if(z.suspicion>.1){
+        box(z.x-17,z.y-36,34,5,dark)
+        box(z.x-16,z.y-35,32*z.suspicion,3,gold)
+      } else if(z.investigate>0) marker(z,'?',gold)
     }
     for(const q of s.shots){halo(q.x,q.y,26,'#caff41cc');dot(q.x,q.y,6,'#d5ff63')}
     s.players.forEach((q,i)=>{
       const tint=i?gold:mint
       if(q.hidden>=0){marker(q,i===id?'Вы':'Напарник',tint,-4);return}
-      halo(q.x,q.y,112,tint+'24')
+      halo(q.x,q.y,q.quiet?65:112,tint+'24')
       person(q,tint)
       if(!q.hp) marker(q,'+',red)
       else if(i!==id){
@@ -346,7 +406,7 @@ function railView(canvas){
       const offset=Math.sin(s.time*4)*4
       g.strokeStyle=gold;g.lineWidth=2
       g.beginPath();g.arc(goal.x,goal.y,32+offset,0,7);g.stroke()
-      const name=!mate?.hp&&mate?'Помощь':quiet?'Выход':s.phase==='board'?'Выход':s.players.some(q=>q.carry)||s.installed===3?'Генератор':'Предохранитель'
+      const name=!mate?.hp&&mate?'Помощь':quiet?(goal.title||'Выход'):s.phase==='board'?'Выход':s.players.some(q=>q.carry)||s.installed===3?'Генератор':'Предохранитель'
       const len=name.length*4+10
       const tagY=goal.y+(goal.y>p.y+8?56:-48)+offset
       box(goal.x-len,tagY-15,len*2,22,dark)
@@ -397,6 +457,7 @@ function railView(canvas){
       box(-36,-36,width+72,height+72,'#100d21d9')
       for(const b of quiet?Rail.stealth.walls:Rail.buildings) box(...b,'#605972')
       for(const z of s.foes) dot(z.x,z.y,27,red)
+      if(quiet) for(const d of Rail.stealth.doors) if(!s.yard[d.flag]) box(...d.rect,'#c9837d')
       dot(goal.x,goal.y,65,gold)
       s.players.forEach((q,i)=>dot(q.x,q.y,48,i?gold:mint))
       g.restore()
