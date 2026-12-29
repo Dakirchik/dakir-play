@@ -82,11 +82,11 @@
   }
   function panel(){
     const done=ended(),blocked=waiting(),active=playing&&!done&&!blocked
+    const quiet=s.mission==='stealth'
     const aboard=done && !quiet && s.phase==='won'
     const nextLabel=aboard?'Дальше: тихий маршрут':quiet && s.campaign && s.phase==='lost'?'Повторить тихий маршрут':
       quiet && s.campaign?'Начать новый рейс':'Сыграть ещё'
     const asked=votes[id],label=asked?'Ждём напарника':done?nextLabel:solo?'Начать вылазку':'Я готов'
-    const quiet=s.mission==='stealth'
     el('Game').classList.toggle('onRails',active)
     el('Game').classList.toggle('stealthRun',quiet)
     el('MissionPicker').hidden=!host || active
