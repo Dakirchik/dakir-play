@@ -1,0 +1,184 @@
+.cover.illustrated.railCover{
+  background-image:linear-gradient(90deg,#120b1f 20%,#120b1fe6 40%,transparent 77%),url(cover.webp);
+  background-size:cover,80% auto;
+  background-position:center,right 54%;
+}
+#trainIntro{
+  background:linear-gradient(90deg,#110d21 9%,#110d21df 36%,transparent 83%),url(cover.webp) right 54% / 84% auto no-repeat,#110d21;
+  color:#fff6eb;
+  padding:clamp(24px,5vw,68px);
+  border-radius:var(--radius-4);
+  margin:12px auto;
+  min-height:min(56vh,530px);
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+}
+#trainIntro h2{font-size:clamp(1.7rem,3vw,2.7rem);max-width:23ch;line-height:1.1;margin:0 0 16px}
+#trainIntro p{max-width:min(48%,45ch);margin:0 0 22px;line-height:1.55}
+#trainIntro .railKeys{color:#f7d8af;font-size:.94rem}
+#trainQuit,#trainGame:not(.onRails) :is(.trainHud,.trainTools,#trainStage){display:none}
+#trainGame.onRails{
+  position:fixed;
+  inset:0;
+  z-index:12;
+  display:grid;
+  grid-template-rows:auto minmax(0,1fr);
+  background:#161426;box-sizing:border-box;
+  color:#fff;
+  height:100dvh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  touch-action:none;
+  user-select:none;
+  -webkit-user-select:none;
+  color-scheme:dark;
+}
+body:has(.onRails){overflow:hidden}
+#trainGame.onRails .gameTitle{position:absolute;bottom:12px;right:12px;z-index:2;margin:0}
+#trainGame.onRails .gameActions{margin:0;gap:4px}
+#trainGame.onRails h1{display:none}
+#trainGame.onRails button:not(.primary){background:#29243c;border:1px solid #524862;color:#fff}
+#trainGame.onRails button{min-height:40px;height:auto;touch-action:none;padding:6px 12px}
+#trainGame.onRails button:hover{border-color:#ffce85}
+#trainGame.onRails button:disabled{opacity:.6}
+#trainGame.onRails #trainQuit{display:flex}
+.trainHud,.trainTools{display:flex;align-items:center;gap:12px;justify-content:space-between;padding:8px 16px}
+.trainHud{background:#211c34;font-size:1rem;line-height:1.28}
+.trainHud{padding:10px 18px;border-bottom:1px solid #554563}
+.trainMission,.trainStats{display:flex;align-items:center;gap:16px}
+.trainMission div{display:grid;gap:3px}
+#trainTask{font-size:18px}
+#trainCount{font:bold 17px/1.3 monospace;background:#45304a;color:#ffdd91;border:1px solid #80634f;border-radius:8px;padding:8px}
+#trainTime{padding-right:18px;border-right:1px solid #60506f;font-size:14px}
+#trainTip{font-size:14px;color:#e3ddf2;font-weight:400}
+#trainStage{grid-row:2;grid-column:1}
+#trainLesson{
+  position:absolute;bottom:18px;left:50%;transform:translateX(-50%);
+  color:#fff;background:#131023ed;border:1px solid #776782;
+  border-radius:12px;padding:10px 16px;text-align:center;pointer-events:none;
+  max-width:90%;width:max-content;font-size:15px;font-weight:600;
+}
+.trainHud small{color:#cfbedf;font-weight:600}
+#trainTask{color:#ffda8a}
+#trainHp{white-space:pre}
+#trainStage{position:relative;min-height:0;overflow:hidden}
+#trainField{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
+#trainStage i{
+  position:absolute;
+  pointer-events:none;
+  width:90px;
+  height:90px;
+  margin:-45px;
+  background:#18152969;
+  border:2px solid #ffffff99;
+  display:grid;
+  place-items:center;
+  border-radius:50%;
+}
+#trainStage i span{width:36px;height:36px;border-radius:50%;background:#fffa}
+#trainStage #trainAim span{background:#ffbf78ce}
+#trainCurtain{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:14px;background:#100b21ba;font-size:1.6rem}
+.trainTools{position:absolute;top:76px;left:14px;gap:6px;justify-content:start;padding:0;flex-wrap:wrap;max-width:calc(100% - 180px)}
+#trainGame.onRails .trainTools button{box-shadow:0 2px 6px #100a2555}
+#trainGame.onRails .trainTools button:disabled{opacity:1;color:#c3b9d1}
+#trainGame.onRails .trainTools #trainUse:disabled{visibility:hidden}
+#trainGame.onRails:has(#trainCurtain:not([hidden])) .trainTools{visibility:hidden}
+.trainTools button:before{content:attr(data-key);font-size:.8rem;color:#fcc878;background:#171325;border:1px solid #665671;border-radius:4px;padding:2px 5px}
+.trainTools #trainUse:before{color:#21132a;background:#ffe5a7;border-color:#985e28}
+#trainUse{min-width:145px}
+#trainAmmo{min-width:190px}
+@media(min-width:640px) and (max-width:960px){
+  .cover.illustrated.railCover{background-size:cover,auto 100%}
+}
+@media(max-width:639px){
+  .cover.illustrated.railCover{
+    background-image:linear-gradient(0deg,#100922 calc(100% - 160px),transparent calc(100% - 225px)),url(cover.webp);
+    background-size:cover,max(100%,330px) auto;
+    background-position:center,right -5vw;
+  }
+  #trainIntro{
+    padding:200px 18px 22px;
+    background:linear-gradient(0deg,#110d21 calc(100% - 160px),transparent calc(100% - 230px)),url(cover.webp) right -4vw / 100% auto no-repeat,#110d21;
+  }
+  #trainIntro p{max-width:none}
+  #trainIntro button{width:100%}
+}
+@media(min-width:931px){
+#trainGame.onRails .trainTools button{padding:6px 10px;font-size:14px}
+}
+@media(min-width:931px) and (max-width:1190px){
+  .trainTools button:before{display:none}
+#trainGame.onRails .trainTools button{min-width:0;padding:5px 8px}
+}
+@media(max-width:930px),(pointer:coarse){
+#trainGame.onRails{grid-template-rows:auto minmax(0,1fr) auto}
+  .trainHud{padding:7px 10px;gap:6px}
+  .trainMission{gap:8px}
+  .trainStats{display:grid;text-align:right;gap:3px;white-space:nowrap}
+  #trainTime{border:0;padding:0;font-size:12px}
+  #trainHp{font-size:13px;white-space:normal}
+  #trainCount{padding:5px;font-size:13px}
+  #trainTask{font-size:15px}
+  #trainTip{font-size:12px}
+#trainGame.onRails .gameTitle{bottom:auto;top:64px;right:6px}
+#trainGame.onRails .gameActions button{font-size:13px;padding:4px 8px;gap:3px}
+  #trainUse{grid-column:3}
+  .trainTools{position:static;display:grid;max-width:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px}
+  .trainTools button:before,#trainRules svg{display:none}
+#trainGame.onRails .trainTools button{font-size:clamp(11px,3vw,14px);padding:3px;line-height:1.2;min-width:0}
+  #trainLesson{bottom:22%;font-size:13px;padding:6px 10px}
+  @media(orientation:landscape){
+    #trainUse{grid-column:auto}
+    .trainTools{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}
+#trainGame.onRails .gameTitle{top:4px}
+#trainGame.onRails .gameActions button{min-height:36px;font-size:12px;padding:4px 6px}
+    .trainHud{padding-right:260px;min-height:50px}
+    #trainTime{font-size:11px}
+    #trainCount{display:none}
+    #trainLesson{bottom:6px;max-width:55%}
+  }
+}
+@media(max-width:639px) and (orientation:portrait){
+  #trainCount{display:none}
+#trainGame.onRails .gameTitle{position:static;grid-row:1;justify-content:center;padding:3px}
+#trainGame.onRails{grid-template-rows:auto auto minmax(0,1fr) auto}
+  #trainStage{grid-row:3}
+  .trainHud{min-height:65px}
+  .trainHud .trainStats{max-width:110px;white-space:normal}
+}
+@media(max-width:540px) and (orientation:landscape){
+  .trainHud{padding-right:170px}
+#trainGame.onRails .gameActions button{font-size:11px;padding-inline:4px}
+#trainGame.onRails #trainRules,#trainGame.onRails #trainFull{display:none}
+  #trainTask{font-size:13px}
+  #trainTip{font-size:11px}
+  .trainTools{grid-template-columns:repeat(auto-fit,minmax(65px,1fr))}
+}
+#trainGame.onRails .trainTools #trainUse:enabled{
+  background:#ffcb68;color:#231628;border:2px solid #fff0bc
+}
+#trainGame.onRails #trainFull{font-size:22px;min-width:40px}
+
+@media(max-width:350px){
+#trainGame.onRails .gameActions button{padding-inline:5px}
+  .trainHud{padding-inline:6px}
+  #trainTask{font-size:14px}
+}
+
+@media(min-width:931px) and (pointer:fine){
+  .trainTools{pointer-events:none}
+  .trainTools button{pointer-events:auto}
+  #trainGame.onRails .trainTools #trainUse:disabled{display:none}
+  #trainLesson{bottom:18px;left:16px;transform:none;max-width:calc(100% - 465px)}
+}
+.railKeys span+span{display:none}
+@media(pointer:coarse){
+  .railKeys span:first-child{display:none}
+  .railKeys span+span{display:block}
+}
+@media(max-height:500px){
+  #trainIntro{min-height:0;padding:16px}
+  #trainIntro p{max-width:60%;font-size:14px;margin-bottom:12px}
+  #trainIntro h2{font-size:1.55rem}
+}

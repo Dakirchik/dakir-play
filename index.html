@@ -18,6 +18,7 @@
 <link rel="stylesheet" href="shared/room-chat.css?v=chat4">
 <link rel="stylesheet" href="games/safe/board.css?v=play3">
 <link rel="stylesheet" href="games/caravan/board.css?v=spacing4">
+<link rel="stylesheet" href="games/train/board.css?v=rail1">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
 <a class="brand" href="./" aria-label="DAKIR Play"><img id="logo" src="shared/assets/logos/logo-dark.svg" width="124" alt="DAKIR"><span>Play</span></a>
@@ -75,6 +76,15 @@
       <div class="actions">
         <button id="raceCreate" aria-haspopup="dialog" type="button" class="primary" data-icon="add">Создать комнату</button>
         <button id="raceLocal" type="button">На одном устройстве</button>
+      </div>
+    </article>
+    <article class="cover illustrated railCover">
+      <div class="details"><span data-icon="aim">Зомби-шутер</span><span data-icon="clock">8–12 мин</span></div>
+      <h3>Последний рейс</h3>
+      <p class="coverSummary">Один или вдвоём пробейтесь через орду зомби, запустите генератор и успейте на последний поезд. Ищите оружие и аптечки в ящиках по всей станции.</p>
+      <div class="actions">
+        <button id="trainCreate" aria-haspopup="dialog" type="button" class="primary" data-icon="add">Создать комнату</button>
+        <button id="trainSolo" type="button">Играть одному</button>
       </div>
     </article>
     <article class="cover illustrated" style="--art:url(games/safe/cover.webp)">
@@ -209,6 +219,47 @@
   </div>
   <p id="solitaireStatus" role="status"></p>
 </section>
+<section id="trainGame" hidden aria-labelledby="trainTitle">
+  <div class="gameTitle"><h1 id="trainTitle">Последний рейс</h1>
+    <div class="gameActions">
+      <button id="trainFull" type="button" aria-label="На весь экран" title="На весь экран" hidden>⛶</button><button id="trainQuit" type="button">Выйти</button>
+      <button id="trainPause" type="button" hidden>Пауза</button>
+      <button id="trainRules" type="button" data-icon="question">Правила</button>
+    </div>
+  </div>
+  <div id="trainRoom" class="squaresRoom" hidden>
+    <p id="trainConnection" role="status"></p>
+    <div class="squaresButtons">
+      <button id="trainInvite" type="button" class="primary" hidden>Пригласить друга</button>
+      <button id="trainRetry" type="button" hidden>Переподключиться</button>
+      <button id="trainDirect" type="button" hidden>Связь вручную</button>
+    </div>
+  </div>
+  <div id="trainIntro">
+    <h2 id="trainIntroTitle"></h2>
+    <p id="trainIntroText"></p>
+    <p class="railKeys"><span>WASD — движение<br>Мышь — стрельба<br>E — взять предмет или включить генератор</span><span>Ведите пальцем слева, чтобы идти. Удерживайте палец справа, чтобы стрелять. У цели появится кнопка действия.</span></p>
+    <button id="trainStart" class="primary" type="button"></button>
+  </div>
+  <div class="trainHud">
+    <div class="trainMission"><span id="trainCount"></span><div><strong id="trainTask"></strong><small id="trainTip"></small></div></div>
+    <div class="trainStats"><small id="trainTime"></small><b id="trainHp"></b></div>
+  </div>
+  <div id="trainStage">
+    <canvas id="trainField" aria-label="Станция. Движение WASD, стрельба мышью или стрелками."></canvas>
+    <div id="trainLesson" aria-live="polite" hidden></div><i id="trainMove" hidden><span></span></i><i id="trainAim" hidden><span></span></i>
+    <div id="trainCurtain" hidden><strong id="trainReason"></strong><button type="button" class="primary" id="trainResume">Продолжить</button></div>
+  </div>
+  <div class="trainTools">
+    <button id="trainAmmo" data-key="R"></button>
+    <button id="trainHeal" data-key="Q"></button>
+    <button id="trainBomb" data-key="Пробел"></button>
+    <button id="trainFlare" data-key="F"></button>
+    <button id="trainGive" data-key="G" hidden>Отдать</button>
+    <button id="trainUse" class="primary" data-key="E"></button>
+  </div>
+</section>
+
 <section id="squaresGame" hidden aria-labelledby="squaresTitle">
   <div class="gameTitle"><h1 id="squaresTitle">Квадраты</h1><div class="gameActions"><button id="squaresAgain" type="button" class="primary" hidden>Сыграть ещё</button><button id="squaresRestart" type="button" hidden>Новая игра</button><button id="squaresRules" type="button" data-icon="question">Правила</button></div></div>
   <div id="squaresRoom" class="squaresRoom">
@@ -350,4 +401,7 @@
 <script src="games/race/game.js?v=play3"></script>
 <script src="games/safe/game.js?v=play3"></script>
 <script src="games/caravan/game.js?v=play3"></script>
+<script src="games/train/simulation.js?v=rail1"></script>
+<script src="games/train/art.js?v=rail1"></script>
+<script src="games/train/game.js?v=rail1"></script>
 </html>
