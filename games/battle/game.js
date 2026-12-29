@@ -352,6 +352,7 @@ function start(room,creator,computer=false,offer=null){
   $('lobby').hidden=true
   $('game').hidden=false
   $('exit').hidden=false
+  $('exit').onclick=leaveBattle
   $('notice').textContent=''
   $('battleNew').hidden=!bot
   const stored=bot?soloSave.read():roomSave().read()
@@ -534,18 +535,18 @@ $('battleNew').onclick=()=>{
   }
 }
 $('retry').onclick=()=>session.connect()
-$('exit').onclick=()=>{
+function leaveBattle(){
   if(bot){
     save()
     clearTimeout(botTimer)
-    location.assign(gameUrl())
+    returnToGameMenu()
     return
   }
-  dialog('<h2>Вернуться к играм?</h2><p>Текущая партия завершится.</p><button class="primary" id="leave">К списку игр</button>')
+  dialog('<h2>Вернуться в меню игры?</h2><p>Текущая партия завершится.</p><button class="primary" id="leave">К меню игры</button>')
   $('leave').onclick=()=>{
     session.leave()
     if(code) roomSave().clear()
-    location.assign(gameUrl())
+    returnToGameMenu()
   }
 }
 
@@ -632,7 +633,6 @@ function renderMode(fight){
 }
 function connectionLabel(rival,fight){
   if(problem) return problem
-  if(bot) return 'Игра с компьютером'
   if(online){
     if(fight) return rival+' · в игре'
     return rival+(remote.ready?' · флот готов':' в комнате')
@@ -679,6 +679,7 @@ function render(){
   $('myName').textContent=fight && $('nickname').value?$('nickname').value:'Мой флот'
   $('opponentName').textContent=opponent || 'Поле противника'
   $('status').textContent=ended?(won?'Победа!':'Поражение'):fight?(!online?'Пауза':pending!=null?'Выстрел…':mineTurn()?'Ваш ход':'Ходит '+rival):ready?'Ждём соперника':'Расстановка кораблей'
+  $('connection').hidden=bot && !problem
   $('connection').textContent=connectionLabel(rival,fight)
   $('connection').classList.toggle('on',online)
   $('invite').hidden=!host || online || !registered || !!problem || !!guest
@@ -739,6 +740,6 @@ function render(){
   $('tip').innerHTML=icon('info')+'<span>'+(locked?'Флоты готовы. Занимаем позиции.':ready?'Ваш флот готов. '+(online?'Соперник расставляет корабли.':'Отправьте другу ссылку на комнату.'):(size?'Выберите клетку для размещения.':'Нажмите на корабль, чтобы переместить его. Нажмите ещё раз, чтобы повернуть.'))+'</span>'
 
 }
-registerGame('B',{title:'Морской бой',route:'battle',panel:'game',rooms:true,sound:true,start})
+registerGame('B',{title:'Морской бой',route:'battle',panel:'game',rooms:true,localLabel:'С компьютером',sound:true,start})
 
 }

@@ -142,7 +142,7 @@ function start(code,creator,sharedDevice,offer){
   }
   $('exit').onclick=()=>{
     if(!local) session.leave()
-    location.assign(gameUrl())
+    returnToGameMenu()
   }
   render()
 }

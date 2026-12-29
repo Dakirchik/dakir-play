@@ -287,7 +287,7 @@ function requestKey(code,check,offer=null){
     openGame(code,false,false,offer)
   }
 }
-function showRooms(){
+function showRooms(selectedGame=''){
   dialog(`<h2>Комнаты</h2>
     <p class="roomNote">В списке видны ники игроков. При прямом соединении участники каталога могут видеть ваш IP-адрес.</p>
     <div class="roomTools">
@@ -300,6 +300,7 @@ function showRooms(){
   const filter=$('roomFilter'),list=$('roomList'),status=$('catalogStatus')
   $('modal').scrollTop=0
   for(const [prefix,game] of games) if(game.rooms) filter.add(new Option(game.title,prefix))
+  filter.value=selectedGame
   const entries=new Map()
   let searching=true
   function display(rows,connected){
@@ -376,7 +377,7 @@ function showRooms(){
   },{once:true})
   scan()
 }
-$('browseRooms').onclick=showRooms
+$('browseRooms').onclick=()=>showRooms()
 
 function showFullRoom(){
   dialog(`<h2>Комната занята</h2>

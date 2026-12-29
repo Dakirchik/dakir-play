@@ -494,7 +494,7 @@
     $('exit').onclick=()=>{
       sound.silence()
       session?.leave()
-      location.assign(gameUrl())
+      returnToGameMenu()
     }
     panel()
     requestAnimationFrame(frame)
@@ -520,5 +520,5 @@
   el('Retry').onclick=()=>session.connect()
   el('Direct').onclick=()=>session.openDirect()
   el('Quit').onclick=()=>$('exit').click()
-  registerGame('T',{title,route:'train',rooms:true,panel:'trainGame',roomStorage:storage,start})
+  registerGame('T',{title,route:'train',rooms:true,localLabel:'Одиночный режим',panel:'trainGame',roomStorage:storage,start})
 }

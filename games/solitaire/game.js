@@ -563,7 +563,7 @@ function start(){
   modePicker.value=mode
   if(['night','sea','ruby'].includes(prefs?.back)) backPicker.value=prefs.back
   storeChoices()
-  $('exit').onclick=()=>{save();location.assign(gameUrl())}
+  $('exit').onclick=()=>{save();returnToGameMenu()}
   if(restore()) render()
   else restart()
   clearInterval(timer)

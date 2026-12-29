@@ -166,7 +166,7 @@ function restart(){
 function start(){
   record=0
   try {record=Math.max(0,Number(localStorage.getItem('play-merge-best'))||0)} catch {}
-  $('exit').onclick=()=>location.assign(gameUrl())
+  $('exit').onclick=()=>returnToGameMenu()
   if(restore()) render()
   else restart()
   board.focus({preventScroll:true})

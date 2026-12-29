@@ -8,7 +8,7 @@
 <link rel="icon" href="shared/assets/icons/icon-32.png">
 <link rel="stylesheet" href="shared/tokens/nova.css">
 <link rel="stylesheet" href="shared/design-system/ui.css">
-<link rel="stylesheet" href="style.css?v=rooms2">
+<link rel="stylesheet" href="style.css?v=game-menu">
 <link rel="stylesheet" href="shared/rooms.css?v=rooms2">
 <link rel="stylesheet" href="games/battle/board.css?v=play3">
 <link rel="stylesheet" href="games/merge/board.css?v=spacing4">
@@ -29,6 +29,9 @@
 </nav></header>
 <main id="main">
 <section id="lobby">
+  <section id="gameMenu" aria-labelledby="gameMenuTitle" hidden>
+    <div id="gameMenuAccess" hidden></div>
+  </section>
   <h1>Игры</h1>
   <nav class="gameCategories" aria-label="Разделы каталога">
     <button id="browseRooms" type="button" class="primary" aria-haspopup="dialog">Комнаты</button>
@@ -51,51 +54,51 @@
       </div>
     </div>
     <div id="notice" role="alert"></div>
-    <article class="cover" data-game="B">
+    <article class="cover" data-game="B" data-game-menu="battle">
       <div class="details"><span data-icon="aim">Стратегия</span><span data-icon="clock">10–20 мин</span></div>
-      <h3>Морской бой</h3>
+      <h3><a href="?game=battle&amp;mode=menu">Морской бой</a></h3>
       <p class="coverSummary">Расставьте корабли, затем стреляйте по полю соперника. Кто первым потопит весь чужой флот, тот и победил.</p>
       <div class="actions">
         <button id="create" aria-haspopup="dialog" class="primary" data-icon="add">Создать комнату</button>
         <button id="bot" type="button" data-icon="bot">С компьютером</button>
       </div>
     </article>
-    <article class="cover illustrated" style="--art:url(games/squares/cover.webp)">
+    <article class="cover illustrated" style="--art:url(games/squares/cover.webp)" data-game-menu="squares">
       <div class="details"><span data-icon="aim">Стратегия</span><span data-icon="clock">5–10 мин</span></div>
-      <h3>Квадраты</h3>
+      <h3><a href="?game=squares&amp;mode=menu">Квадраты</a></h3>
       <p class="coverSummary">Соединяйте соседние точки. Замкните квадрат, чтобы получить очко и сделать ещё один ход.</p>
       <div class="actions">
         <button id="squaresCreate" aria-haspopup="dialog" type="button" class="primary" data-icon="add">Создать комнату</button>
         <button id="squaresLocal" type="button">На одном устройстве</button>
       </div>
     </article>
-    <article class="cover illustrated" style="--art:url(games/race/cover.webp)">
+    <article class="cover illustrated" style="--art:url(games/race/cover.webp)" data-game-menu="race">
       <div class="details"><span data-icon="aim">Стратегия</span><span data-icon="clock">5–10 мин</span></div>
-      <h3>Гонка с преградами</h3>
+      <h3><a href="?game=race&amp;mode=menu">Гонка с преградами</a></h3>
       <p class="coverSummary">Посетите одну из трёх контрольных точек и первым дойдите до другого края поля. Преграды замедлят соперника.</p>
       <div class="actions">
         <button id="raceCreate" aria-haspopup="dialog" type="button" class="primary" data-icon="add">Создать комнату</button>
         <button id="raceLocal" type="button">На одном устройстве</button>
       </div>
     </article>
-    <article class="cover illustrated railCover">
+    <article class="cover illustrated railCover" data-game-menu="train">
       <div class="details"><span data-icon="aim">Зомби-шутер</span><span data-icon="clock">8–12 мин</span></div>
-      <h3>Последний рейс</h3>
+      <h3><a href="?game=train&amp;mode=menu">Последний рейс</a></h3>
       <p class="coverSummary">Один или вдвоём пробейтесь через орду зомби, запустите генератор и успейте на последний поезд. Ищите оружие и аптечки в ящиках по всей станции.</p>
       <div class="actions">
         <button id="trainCreate" aria-haspopup="dialog" type="button" class="primary" data-icon="add">Создать комнату</button>
         <button id="trainSolo" type="button">Играть одному</button>
       </div>
     </article>
-    <article class="cover illustrated" style="--art:url(games/safe/cover.webp)">
+    <article class="cover illustrated" style="--art:url(games/safe/cover.webp)" data-game-menu="safe">
       <div class="details"><span data-icon="aim">Кооперативная головоломка</span><span data-icon="clock">5–10 мин</span></div>
-      <h3>Общий сейф</h3>
+      <h3><a href="?game=safe&amp;mode=menu">Общий сейф</a></h3>
       <p class="coverSummary">Один игрок видит четыре символа со стрелками, второй — таблицу с цифрами. Обменяйтесь подсказками в чате и вместе подберите код за пять попыток.</p>
       <div class="actions"><button id="safeCreate" aria-haspopup="dialog" type="button" class="primary" data-icon="add">Создать комнату</button></div>
     </article>
-    <article class="cover illustrated" style="--art:url(games/caravan/cover.webp)">
+    <article class="cover illustrated" style="--art:url(games/caravan/cover.webp)" data-game-menu="caravan">
       <div class="details"><span data-icon="aim">Торговая стратегия</span><span data-icon="clock">20–35 мин</span></div>
-      <h3>Караваны</h3>
+      <h3><a href="?game=caravan&amp;mode=menu">Караваны</a></h3>
       <p class="coverSummary">Загрузите товар на складе и продайте его на рынке. Выполняйте заказы, чтобы за 24 раунда заработать больше монет, чем соперник.</p>
       <div class="actions">
         <button id="caravanCreate" aria-haspopup="dialog" type="button" class="primary" data-icon="add">Создать комнату</button>
@@ -105,15 +108,15 @@
   </section>
   <section class="gameCategory" id="games-for-one" aria-labelledby="gamesForOne">
     <h2 id="gamesForOne">Игры для одного</h2>
-    <article class="cover illustrated" style="--art:url(games/merge/cover.webp?v=illustrated)">
+    <article class="cover illustrated" style="--art:url(games/merge/cover.webp?v=illustrated)" data-game-menu="merge">
       <div class="details"><span data-icon="aim">Головоломка</span><span data-icon="clock">5–15 мин</span></div>
-      <h3>Слияние</h3>
+      <h3><a href="?game=merge&amp;mode=menu">Слияние</a></h3>
       <p class="coverSummary">Сдвигайте плитки стрелками или свайпом. Две двойки дадут четвёрку, две четвёрки — восьмёрку. За каждое слияние вы получаете очки.</p>
       <div class="actions"><a class="btn primary" href="?game=merge">Играть</a></div>
     </article>
-    <article class="cover illustrated" style="--art:url(games/solitaire/cover.webp?v=illustrated)">
+    <article class="cover illustrated" style="--art:url(games/solitaire/cover.webp?v=illustrated)" data-game-menu="solitaire">
       <div class="details"><span data-icon="aim">Пасьянс</span><span data-icon="clock">10–20 мин</span></div>
-      <h3>Косынка и Паук</h3>
+      <h3><a href="?game=solitaire&amp;mode=menu">Косынка и Паук</a></h3>
       <p class="coverSummary">В «Косынке» разложите карты по мастям от туза до короля. В «Пауке» соберите восемь рядов от короля до туза.</p>
       <div class="actions"><a class="btn primary" href="?game=solitaire">Играть</a></div>
     </article>
@@ -222,7 +225,7 @@
 <section id="trainGame" hidden aria-labelledby="trainTitle">
   <div class="gameTitle"><h1 id="trainTitle">Последний рейс</h1>
     <div class="gameActions">
-      <button id="trainFull" type="button" aria-label="На весь экран" title="На весь экран" hidden>⛶</button><button id="trainQuit" type="button">Выйти</button>
+      <button id="trainFull" type="button" aria-label="На весь экран" title="На весь экран" hidden>⛶</button><button id="trainQuit" type="button">К меню</button>
       <button id="trainPause" type="button" hidden>Пауза</button>
       <button id="trainSound" type="button" aria-label="Звук включён" aria-pressed="true" title="Звук">♫</button>
       <button id="trainRules" type="button" data-icon="question">Правила</button>
@@ -406,9 +409,9 @@
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js?v=chat4"></script><script src="shared/network.js?v=chat4"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=chat4"></script><script src="shared/rooms.js?v=mobile1"></script><script src="shared/room-session.js?v=chat4"></script><script src="shared/restart.js?v=outcome2"></script><script src="shared/room-chat.js?v=chat4"></script><script src="games/battle/game.js?v=chat4"></script><script src="games/merge/game.js?v=play3"></script>
-<script src="games/solitaire/game.js?v=rules4"></script>
-<script src="shared/turn-room.js?v=chat4"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js?v=chat4"></script><script src="shared/network.js?v=chat4"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=game-menu"></script><script src="shared/rooms.js?v=game-menu"></script><script src="shared/room-session.js?v=chat4"></script><script src="shared/restart.js?v=outcome2"></script><script src="shared/room-chat.js?v=chat4"></script><script src="games/battle/game.js?v=game-menu"></script><script src="games/merge/game.js?v=game-menu"></script>
+<script src="games/solitaire/game.js?v=game-menu"></script>
+<script src="shared/turn-room.js?v=game-menu"></script>
 <script src="games/squares/game.js?v=play3"></script>
 <script src="games/race/game.js?v=play3"></script>
 <script src="games/safe/game.js?v=play3"></script>
@@ -416,5 +419,5 @@
 <script src="games/train/simulation.js?v=service-wing"></script>
 <script src="games/train/art.js?v=service-wing"></script>
 <script src="games/train/audio.js?v=loadout-mix"></script>
-<script src="games/train/game.js?v=mission-dock"></script>
+<script src="games/train/game.js?v=game-menu"></script>
 </html>

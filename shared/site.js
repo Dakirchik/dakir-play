@@ -48,6 +48,7 @@ $('nickname').addEventListener('change',()=>{
 })
 
 const games=new Map()
+let activeGame
 function registerGame(prefix,game){games.set(prefix,game)}
 function roomCode(value){
   return value.split('#').at(-1).trim().toUpperCase().replace(/[- ]/g,'')
@@ -61,30 +62,67 @@ function gameUrl(route='',hash='',mode=''){
   if(mode) url.searchParams.set('mode',mode)
   return url
 }
-function launchGame(game,...args){
+function returnToGameMenu(){
+  location.replace(gameUrl(activeGame.route,'','menu'))
+}
+function showGameMenu(game,prefix){
+  const cover=document.querySelector('[data-game-menu="'+game.route+'"]')
+  const coverTitle=cover.querySelector('h3')
+  const title=document.createElement('h1')
+  title.id='gameMenuTitle'
+  title.textContent=coverTitle.textContent
+  coverTitle.replaceWith(title)
+
+  const menu=$('gameMenu')
+  menu.prepend(cover)
+  menu.hidden=false
+  $('lobby').classList.add('showGameMenu')
+  if(game.rooms){
+    const access=$('gameMenuAccess')
+    access.append(document.querySelector('.lobbyAccess'),$('browseRooms'),$('notice'))
+    access.hidden=false
+    $('browseRooms').onclick=()=>showRooms(prefix)
+  }
+  $('exit').hidden=false
+  $('exit').textContent='К играм'
+  $('exit').onclick=()=>location.assign(gameUrl())
+  document.title=game.title+' · DAKIR Play'
+}
+function launchGame(game,code,host,local,offer){
+  activeGame=game
   $('modal').close()
   $('lobby').hidden=true
-  $(game.panel).hidden=false
+  const panel=$(game.panel)
+  panel.hidden=false
   $('exit').hidden=false
+  $('exit').textContent='К меню'
+  $('exit').onclick=returnToGameMenu
   $('how').hidden=true
   $('sound').hidden=!game.sound
   document.title=game.title+' · DAKIR Play'
-  game.start(...args)
+  if(game.rooms){
+    const badge=document.createElement('span')
+    badge.className='gameModeLabel'
+    badge.textContent=local?(game.localLabel || 'Вдвоём на одном устройстве'):'Вдвоём по сети'
+    badge.setAttribute('aria-label','Режим: '+badge.textContent)
+    panel.querySelector('.gameTitle h1').after(badge)
+  }
+  game.start(code,host,local,offer)
 }
-function openGame(room,host,computer=false,offer=null){
+function openGame(room,host,local=false,offer=null){
   const game=games.get(room[0])
   if(!game?.rooms){
     $('notice').textContent='Такой игры пока нет. Проверьте код приглашения.'
     return
   }
-  if(!computer){
+  if(!local){
     const settings=roomOptions(room)
     if(keyRequired(room) && (!settings?.address || (!host && settings.owner))) return requestKey(room,null,offer)
     roomDirectory.stopWatching()
   }
-  const hash=computer?'':host?'host='+room:room
-  history.replaceState(null,'',gameUrl(game.route,hash,computer?(game.localMode || 'solo'):''))
-  launchGame(game,computer?'':room,host,computer,offer)
+  const hash=local?'':host?'host='+room:room
+  history.replaceState(null,'',gameUrl(game.route,hash,local?(game.localMode || 'solo'):''))
+  launchGame(game,local?'':room,host,local,offer)
 }
 $('create').onclick=()=>configureRoom('B')
 $('bot').onclick=()=>openGame('B',true,true)
@@ -247,8 +285,10 @@ window.addEventListener('DOMContentLoaded',()=>{
   const entry=[...games.entries()].find(([,game])=>game.route===params.get('game'))
   const [prefix,game]=entry || []
   if(!game) return
+  const mode=params.get('mode')
+  if(mode==='menu') return showGameMenu(game,prefix)
   if(!game.rooms) return launchGame(game)
-  if(params.get('mode')===(game.localMode || 'solo')) return openGame(prefix,true,true)
-  document.title=game.title+' · DAKIR Play'
+  if(mode===(game.localMode || 'solo')) return openGame(prefix,true,true)
+  showGameMenu(game,prefix)
 })
 

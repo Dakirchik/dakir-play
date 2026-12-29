@@ -257,3 +257,37 @@ h2{gap:10px;margin:0}
   .cover .actions{width:100%}
   .cover .actions button,.cover .actions a{width:100%}
 }
+
+#lobby.showGameMenu > :not(#gameMenu){display:none}
+#gameMenu{margin-block:var(--space-5)}
+#gameMenuTitle{
+  margin:12px 0 var(--space-3);
+  font-size:clamp(2rem,4.7vw,4rem);
+  line-height:1.1;
+  text-wrap:balance;
+}
+.cover h3 a{color:inherit;text-decoration:none}
+.cover h3 a:hover{text-decoration:underline}
+#gameMenuAccess{
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:var(--space-3);
+  margin-top:var(--space-4);
+}
+#gameMenuAccess #notice{flex-basis:100%}
+#gameMenuAccess #notice:empty{display:none}
+.gameModeLabel{
+  width:fit-content;
+  padding:4px 8px;
+  color:var(--muted);
+  border:1px solid var(--edge);
+  border-radius:var(--radius-1,6px);
+  font-size:.8125rem;
+  font-weight:600;
+  line-height:1.25;
+}
+#trainGame.onRails .gameModeLabel{border-color:#766184;color:#eee0f6}
+@media(pointer:coarse){
+  #trainGame.onRails .gameModeLabel{font-size:.6875rem;padding:3px 4px}
+}
