@@ -296,12 +296,11 @@
   function hud(){
     const p=s.players[id],mate=s.players[1-id],goal=Rail.goal(s,p),act=Rail.action(s,p)
     const text=(key,msg)=>{if(el(key).textContent!==msg) el(key).textContent=msg}
-    if(coarse.matches){
-      el('Ammo').dataset.mobile='↻'
-      el('Heal').dataset.mobile='✚ '+p.heal
-      el('Bomb').dataset.mobile='◉ '+p.bomb
-      el('Flare').dataset.mobile='✦ '+p.flare
-      el('Give').dataset.mobile='↓'
+    for(const [key,count,label] of [['Heal',p.heal,'Аптечка'],['Bomb',p.bomb,'Граната'],['Flare',p.flare,'Приманка']]){
+      text(key+'Count',String(count))
+      const name=label+' · '+count
+      const button=el(key)
+      if(button.getAttribute('aria-label')!==name) button.setAttribute('aria-label',name)
     }
     if(s.mission==='stealth'){
       text('Task',goal.label)
@@ -313,7 +312,6 @@
       el('Hp').style.color=p.hp<32?'#ff8088':'#78f6ca'
       text('Use',act?.text||'Действие')
       el('Use').disabled=!act
-      text('Heal','Лечить · '+p.heal)
       el('Heal').disabled=!p.hp||p.hp>=100||!p.heal
       el('Lesson').hidden=true
       return
@@ -343,12 +341,13 @@
     text('Lesson',lesson)
     text('Hp','♥ '+p.hp+(mate?'  ·  Напарник '+mate.hp:''))
     el('Hp').style.color=p.hp<32?'#ff8088':'#78f6ca'
-    text('Ammo',Rail.guns[p.gun].name+'  '+(p.reload>0?'Перезарядка':p.rounds+' / '+p.ammo))
+    text('Weapon',Rail.guns[p.gun].name)
+    text('Rounds',String(p.rounds))
+    text('Reserve',String(p.ammo))
+    el('Reload').hidden=!(p.reload>0)
+    el('Loadout').classList.toggle('emptyMagazine',!p.rounds)
     text('Use',p.revive?'Помощь '+Math.floor(50*p.revive)+'%':act?act.text:'Действие')
     el('Use').disabled=!act
-    text('Heal','Лечить · '+p.heal)
-    text('Bomb','Граната · '+p.bomb)
-    text('Flare','Приманка · '+p.flare)
     el('Give').hidden=solo||!p.gun
     el('Heal').disabled=!p.hp||p.hp>=100||!p.heal
     el('Bomb').disabled=!p.hp||!p.bomb

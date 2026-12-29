@@ -2,6 +2,8 @@ function railAudio(toggle){
   const directory=new URL('games/train/audio/',document.baseURI)
   let context,bus,enabled=true,started=false,theme='',last=0
   const tracks={},clips={}
+  const musicGain={day:2.35,night:1.75}
+  const reports=['pistol','shotgun','rifle','carbine','machine-gun']
   try {enabled=localStorage.getItem('train-sound')!=='off'} catch {}
   function updateButton(){
     toggle.setAttribute('aria-pressed',String(enabled))
@@ -14,7 +16,7 @@ function railAudio(toggle){
     gain.setTargetAtTime(value,t,seconds)
   }
   function mix(){
-    for(const [name,node] of Object.entries(tracks)) ramp(node.gain,theme===name?.34:0,.3)
+    for(const [name,node] of Object.entries(tracks)) ramp(node.gain,theme===name?musicGain[name]:0,.3)
   }
   async function load(name){
     const response=await fetch(new URL(name+'.mp3',directory))
@@ -41,10 +43,16 @@ function railAudio(toggle){
       started=true
       bus=context.createGain()
       bus.gain.value=enabled?1:0
-      bus.connect(context.destination)
+      const limiter=context.createDynamicsCompressor()
+      limiter.threshold.value=-6
+      limiter.knee.value=6
+      limiter.ratio.value=12
+      limiter.attack.value=.003
+      limiter.release.value=.15
+      bus.connect(limiter).connect(context.destination)
       music('day')
       music('night')
-      for(const effect of ['shot','heavy','flare','boom','take']){
+      for(const effect of [...reports,'flare','boom','take']){
         load(effect).then(buffer=>{clips[effect]=buffer}).catch(()=>{})
       }
     }
@@ -56,7 +64,7 @@ function railAudio(toggle){
     if(radius>800) return
     const source=context.createBufferSource(),volume=context.createGain()
     source.buffer=clips[name]
-    if(event.type==='shot') source.playbackRate.value=[1,.94,1.12,.84,.91][event.gun]||1
+    if(event.type==='shot') source.playbackRate.value=.98+Math.random()*.04
     volume.gain.value=gain*(1-radius/950)
     source.connect(volume).connect(bus)
     source.start()
@@ -86,7 +94,7 @@ function railAudio(toggle){
         last=event.seq
         if(!enabled) continue
         const p=s.players[id]
-        if(event.type==='shot' && event.gun!==undefined) effect(event.gun===1||event.gun===3?'heavy':'shot',event,p,.28)
+        if(event.type==='shot' && event.gun!==undefined) effect(reports[event.gun],event,p,event.gun===2||event.gun===4?.44:.62)
         else if(event.type==='flare') effect('flare',event,p,.42)
         else if(event.type==='boom') effect('boom',event,p,.55)
         else if(event.type==='take') effect('take',event,p,.18)
