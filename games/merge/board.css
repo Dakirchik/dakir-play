@@ -11,31 +11,6 @@
 .gameCategory:target > h2,.gameCategory:target .lobbyHeading h2{color:var(--accent)}
 .gameCategory .lobbyHeading{margin-block:0 var(--space-3)}
 .gameCategory > h2{margin-block:0 var(--space-3)}
-.mergeCard{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  overflow:hidden;
-  border:1px solid var(--line);
-  background:var(--surface);
-}
-.mergeCard{border-radius:var(--radius-4)}
-.mergeCardCopy{padding:var(--space-5)}
-.mergeCard h3{
-  margin:0;
-  font:700 var(--type-4)/1.22 var(--font-display);
-}
-.mergeCard p,#mergeHelp{color:var(--muted)}
-.mergeCard p{margin:var(--space-2) 0 var(--space-4)}
-.mergeCard img{
-  display:block;
-  width:46%;
-  max-height:320px;
-  height:auto;
-  object-fit:cover;
-  align-self:stretch;
-  background:var(--brand-void);
-}
 #mergeGame{max-width:520px;margin:auto}
 #mergeGame .gameTitle{margin-block:var(--space-5) var(--space-3)}
 #mergeGame h1{margin:0;font:700 clamp(1.5rem,5vw,2rem)/1.22 var(--font-display)}
@@ -53,7 +28,6 @@
   font:700 var(--type-4)/1.22 var(--font-display);
   font-variant-numeric:tabular-nums;
 }
-#mergeHelp{font-size:var(--type-1)}
 #mergeBoard{
   position:relative;
   display:grid;
@@ -87,7 +61,3 @@
 .mergeControls{justify-content:center;margin-top:var(--space-3)}
 .mergeControls button{width:44px;padding-inline:0;font-size:var(--type-3)}
 #mergeStatus{min-height:1.5em}
-@media(max-width:639px){
-  .mergeCard{flex-direction:column;align-items:stretch}
-  .mergeCard img{order:-1;width:100%;max-height:210px}
-}

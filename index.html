@@ -1,21 +1,22 @@
 <!doctype html>
 <html lang="ru" data-theme="dark">
 <meta charset="UTF-8">
+<meta name="description" content="Игры в браузере для одного и двоих. Играйте на одном устройстве, с компьютером или с другом по ссылке. В сетевых партиях есть чат.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#100E18">
 <title>DAKIR Play · Игры в браузере</title>
 <link rel="icon" href="shared/assets/icons/icon-32.png">
 <link rel="stylesheet" href="shared/tokens/nova.css">
 <link rel="stylesheet" href="shared/design-system/ui.css">
-<link rel="stylesheet" href="style.css?v=room-prompt">
-<link rel="stylesheet" href="games/battle/board.css?v=autosave">
-<link rel="stylesheet" href="games/merge/board.css?v=solitaire">
-<link rel="stylesheet" href="games/solitaire/board.css?v=table">
-<link rel="stylesheet" href="games/squares/board.css">
-<link rel="stylesheet" href="games/race/board.css">
-<link rel="stylesheet" href="shared/room-chat.css">
-<link rel="stylesheet" href="games/safe/board.css?v=utils">
-<link rel="stylesheet" href="games/caravan/board.css">
+<link rel="stylesheet" href="style.css?v=play3">
+<link rel="stylesheet" href="games/battle/board.css?v=play3">
+<link rel="stylesheet" href="games/merge/board.css?v=play3">
+<link rel="stylesheet" href="games/solitaire/board.css?v=play3">
+<link rel="stylesheet" href="games/squares/board.css?v=play3">
+<link rel="stylesheet" href="games/race/board.css?v=play3">
+<link rel="stylesheet" href="shared/room-chat.css?v=play3">
+<link rel="stylesheet" href="games/safe/board.css?v=play3">
+<link rel="stylesheet" href="games/caravan/board.css?v=play3">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
 <a class="brand" href="./" aria-label="DAKIR Play"><img id="logo" src="shared/assets/logos/logo-dark.svg" width="124" alt="DAKIR"><span>Play</span></a>
@@ -55,76 +56,52 @@
         <button id="bot" type="button" data-icon="bot">С компьютером</button>
       </div>
     </article>
-    <article class="squaresCover">
-      <div>
-        <div class="details soloDetails"><span data-icon="aim">Стратегия</span><span data-icon="clock">5–10 мин</span></div>
-        <h3>Квадраты</h3>
-        <p>Замыкайте квадраты и забирайте их себе.</p>
-        <div class="actions">
-          <button id="squaresCreate" type="button" class="primary" data-icon="add">Создать комнату</button>
-          <button id="squaresLocal" type="button">На одном устройстве</button>
-        </div>
+    <article class="cover illustrated" style="--art:url(games/squares/cover.webp)">
+      <div class="details"><span data-icon="aim">Стратегия</span><span data-icon="clock">5–10 мин</span></div>
+      <h3>Квадраты</h3>
+      <div class="actions">
+        <button id="squaresCreate" type="button" class="primary" data-icon="add">Создать комнату</button>
+        <button id="squaresLocal" type="button">На одном устройстве</button>
       </div>
-      <img src="games/squares/cover.webp" width="900" height="720" alt="">
     </article>
-    <article class="squaresCover">
-      <div>
-        <div class="details soloDetails"><span data-icon="aim">Стратегия</span><span data-icon="clock">5–10 мин</span></div>
-        <h3>Гонка с преградами</h3>
-        <p>Посетите контрольную точку и доберитесь до противоположного края.</p>
-        <div class="actions">
-          <button id="raceCreate" type="button" class="primary" data-icon="add">Создать комнату</button>
-          <button id="raceLocal" type="button">На одном устройстве</button>
-        </div>
+    <article class="cover illustrated" style="--art:url(games/race/cover.webp)">
+      <div class="details"><span data-icon="aim">Стратегия</span><span data-icon="clock">5–10 мин</span></div>
+      <h3>Гонка с преградами</h3>
+      <div class="actions">
+        <button id="raceCreate" type="button" class="primary" data-icon="add">Создать комнату</button>
+        <button id="raceLocal" type="button">На одном устройстве</button>
       </div>
-      <img src="games/race/cover.webp" width="900" height="720" alt="">
     </article>
-    <article class="squaresCover">
-      <div>
-        <div class="details soloDetails"><span data-icon="aim">Кооперативная головоломка</span><span data-icon="clock">5–10 мин</span></div>
-        <h3>Общий сейф</h3>
-        <p>Один читает инструкцию, другой вводит код. Откройте сейф вместе.</p>
-        <div class="actions"><button id="safeCreate" type="button" class="primary" data-icon="add">Создать комнату</button></div>
-      </div>
-      <img src="games/safe/cover.webp" width="900" height="720" alt="">
+    <article class="cover illustrated" style="--art:url(games/safe/cover.webp)">
+      <div class="details"><span data-icon="aim">Кооперативная головоломка</span><span data-icon="clock">5–10 мин</span></div>
+      <h3>Общий сейф</h3>
+      <div class="actions"><button id="safeCreate" type="button" class="primary" data-icon="add">Создать комнату</button></div>
     </article>
-    <article class="squaresCover">
-      <div>
-        <div class="details soloDetails"><span data-icon="aim">Торговая стратегия</span><span data-icon="clock">15–25 мин</span></div>
-        <h3>Караваны</h3>
-        <p>Планируйте маршруты и доставляйте товары раньше соперника.</p>
-        <div class="actions">
-          <button id="caravanCreate" type="button" class="primary" data-icon="add">Создать комнату</button>
-          <button id="caravanLocal" type="button">На одном устройстве</button>
-        </div>
+    <article class="cover illustrated" style="--art:url(games/caravan/cover.webp)">
+      <div class="details"><span data-icon="aim">Торговая стратегия</span><span data-icon="clock">20–35 мин</span></div>
+      <h3>Караваны</h3>
+      <div class="actions">
+        <button id="caravanCreate" type="button" class="primary" data-icon="add">Создать комнату</button>
+        <button id="caravanLocal" type="button">На одном устройстве</button>
       </div>
-      <img src="games/caravan/cover.webp" width="900" height="720" alt="">
     </article>
   </section>
   <section class="gameCategory" id="games-for-one" aria-labelledby="gamesForOne">
     <h2 id="gamesForOne">Игры для одного</h2>
-    <article class="mergeCard">
-      <div class="mergeCardCopy">
-        <div class="details soloDetails"><span data-icon="aim">Головоломка</span><span data-icon="clock">5–15 мин</span></div>
-        <h3>Слияние</h3>
-        <p>Объединяйте плитки и набирайте очки.</p>
-        <a class="btn primary" href="?game=merge">Играть</a>
-      </div>
-      <img src="games/merge/cover.webp?v=illustrated" alt="" width="600" height="480">
+    <article class="cover illustrated" style="--art:url(games/merge/cover.webp?v=illustrated)">
+      <div class="details"><span data-icon="aim">Головоломка</span><span data-icon="clock">5–15 мин</span></div>
+      <h3>Слияние</h3>
+      <div class="actions"><a class="btn primary" href="?game=merge">Играть</a></div>
     </article>
-    <article class="solitaireCover">
-      <div>
-        <div class="details soloDetails"><span data-icon="aim">Пасьянс</span><span data-icon="clock">10–20 мин</span></div>
-        <h3>Косынка</h3>
-        <p>Разложите колоду по мастям от туза до короля.</p>
-        <a class="btn primary" href="?game=solitaire">Играть</a>
-      </div>
-      <img src="games/solitaire/cover.webp?v=illustrated" width="600" height="480" alt="">
+    <article class="cover illustrated" style="--art:url(games/solitaire/cover.webp?v=illustrated)">
+      <div class="details"><span data-icon="aim">Пасьянс</span><span data-icon="clock">10–20 мин</span></div>
+      <h3>Косынка и Паук</h3>
+      <div class="actions"><a class="btn primary" href="?game=solitaire">Играть</a></div>
     </article>
   </section>
 </section>
 <div id="game" hidden>
-<div class="gameTitle"><h1>Морской бой</h1><div class="battleTitleActions"><button id="battleNew" type="button" hidden>Новая партия</button><button id="battleRestart" type="button" hidden>Новая игра</button><button id="rules" data-icon="question">Правила</button></div></div><div id="status" role="status"></div>
+<div class="gameTitle"><h1>Морской бой</h1><div class="gameActions"><button id="battleNew" type="button" hidden>Новая игра</button><button id="battleRestart" type="button" hidden>Новая игра</button><button id="again" class="primary" hidden>Сыграть ещё</button><button id="rules" data-icon="question">Правила</button></div></div><div id="status" role="status"></div>
 <div class="room"><div class="roomInfo"><span id="connection"></span><span id="modeName" hidden></span></div><button class="primary" id="invite" data-icon="add">Пригласить друга</button><button id="direct" hidden>Связь вручную</button><button id="retry" hidden>Переподключиться</button></div>
 <div class="layout">
 <section class="card" id="home">
@@ -176,12 +153,12 @@
 </div>
 </div>
 <section id="mergeGame" hidden aria-labelledby="mergeTitle">
-  <div class="gameTitle"><h1 id="mergeTitle">Слияние</h1><button id="mergeRestart" type="button">Новая игра</button></div>
+  <div class="gameTitle"><h1 id="mergeTitle">Слияние</h1><div class="gameActions"><button id="mergeRestart" type="button">Новая игра</button><button id="mergeRules" type="button" data-icon="question">Правила</button></div></div>
   <dl class="mergeScores">
     <div><dt>Очки</dt><dd id="mergeScore">0</dd></div>
     <div><dt>Рекорд</dt><dd id="mergeBest">0</dd></div>
   </dl>
-  <p id="mergeHelp">Сдвигайте плитки стрелками или свайпом. Одинаковые плитки сливаются и дают очки.</p>
+  <p id="mergeHelp" hidden>Сдвигайте плитки стрелками или свайпом. Одинаковые плитки сливаются и дают очки.</p>
   <div id="mergeBoard" tabindex="0" role="group" aria-label="Игровое поле 5 на 5" aria-describedby="mergeHelp"></div>
   <div class="mergeControls" role="group" aria-label="Сдвинуть плитки">
     <button type="button" data-move="left" aria-label="Влево">←</button>
@@ -192,32 +169,39 @@
   <p id="mergeStatus" role="status"></p>
 </section>
 <section id="solitaireGame" hidden aria-labelledby="solitaireTitle">
-  <div class="gameTitle"><h1 id="solitaireTitle">Косынка</h1></div>
+  <div class="gameTitle"><h1 id="solitaireTitle">Косынка</h1><div class="gameActions"><button id="solitaireNew" type="button">Новая игра</button><button id="solitaireRules" type="button" data-icon="question">Правила</button></div></div>
+  <div class="solitaireOptions">
+    <label>Режим <select id="solitaireMode">
+      <option value="one">Косынка · по одной</option>
+      <option value="three">Косынка · по три</option>
+      <option value="spider">Паук · одна масть</option>
+    </select></label>
+    <label>Рубашка <select id="solitaireBack">
+      <option value="night">Звёзды</option>
+      <option value="sea">Волны</option>
+      <option value="ruby">Ромбы</option>
+    </select></label>
+  </div>
   <div class="solitaireToolbar">
     <dl class="solitaireStats">
       <div><dt>Время</dt><dd id="solitaireTime">00:00</dd></div>
       <div><dt>Ходы</dt><dd id="solitaireMoves">0</dd></div>
-      <div><dt>В домах</dt><dd id="solitaireProgress">0 / 52</dd></div>
+      <div><dt id="solitaireGoal">В домах</dt><dd id="solitaireProgress">0 / 52</dd></div>
     </dl>
     <div class="solitaireActions">
       <button id="solitaireHint" type="button">Подсказка</button>
       <button id="solitaireUndo" type="button" disabled>Отменить ход</button>
-      <button id="solitaireNew" type="button">Новая раздача</button>
       <button id="solitaireFinish" class="primary" type="button" hidden>Собрать остаток</button>
     </div>
   </div>
-  <details class="solitaireRules">
-    <summary>Правила игры</summary>
-    <p id="solitaireHelp">Перетащите карту или выберите её, затем нажмите на место назначения. В столбцах чередуйте цвета по убыванию. В пустой столбец кладите короля. Соберите четыре масти от туза до короля.</p>
-  </details>
-  <div id="solitaireBoard" aria-describedby="solitaireHelp">
+  <div id="solitaireBoard">
     <div id="solitaireTop" class="solitaireRow"></div>
     <div id="solitaireColumns" class="solitaireRow"></div>
   </div>
   <p id="solitaireStatus" role="status"></p>
 </section>
 <section id="squaresGame" hidden aria-labelledby="squaresTitle">
-  <div class="gameTitle"><h1 id="squaresTitle">Квадраты</h1><div class="battleTitleActions"><button id="squaresRestart" type="button" hidden>Новая игра</button><button id="squaresRules" type="button" data-icon="question">Правила</button></div></div>
+  <div class="gameTitle"><h1 id="squaresTitle">Квадраты</h1><div class="gameActions"><button id="squaresAgain" type="button" class="primary" hidden>Сыграть ещё</button><button id="squaresRestart" type="button" hidden>Новая игра</button><button id="squaresRules" type="button" data-icon="question">Правила</button></div></div>
   <div id="squaresRoom" class="squaresRoom">
     <p id="squaresConnection"></p>
     <div class="squaresButtons">
@@ -232,10 +216,9 @@
   </dl>
   <p id="squaresStatus" role="status"></p>
   <div id="squaresBoard" role="group" aria-label="Поле из четырёх на четыре квадрата"></div>
-  <button id="squaresAgain" type="button" class="primary" hidden>Сыграть ещё</button>
 </section>
 <section id="raceGame" hidden aria-labelledby="raceTitle">
-  <div class="gameTitle"><h1 id="raceTitle">Гонка с преградами</h1><div class="battleTitleActions"><button id="raceRestart" type="button" hidden>Новая игра</button><button id="raceRules" type="button" data-icon="question">Правила</button></div></div>
+  <div class="gameTitle"><h1 id="raceTitle">Гонка с преградами</h1><div class="gameActions"><button id="raceAgain" type="button" class="primary" hidden>Сыграть ещё</button><button id="raceRestart" type="button" hidden>Новая игра</button><button id="raceRules" type="button" data-icon="question">Правила</button></div></div>
   <div id="raceRoom" class="squaresRoom">
     <p id="raceConnection"></p>
     <div class="squaresButtons">
@@ -255,11 +238,10 @@
   </div>
   <div id="raceBoard" role="group" aria-label="Поле семь на семь"></div>
   <p id="raceFeedback" role="status"></p>
-  <button id="raceAgain" type="button" class="primary" hidden>Сыграть ещё</button>
 </section>
 <section id="safeGame" hidden aria-labelledby="safeTitle">
-  <div class="gameTitle"><h1 id="safeTitle">Общий сейф</h1><div class="battleTitleActions">
-    <button id="safeRestart" type="button" hidden>Новая игра</button><button id="safeRules" type="button" data-icon="question">Правила</button>
+  <div class="gameTitle"><h1 id="safeTitle">Общий сейф</h1><div class="gameActions">
+    <button id="safeAgain" type="button" class="primary" hidden>Сыграть ещё</button><button id="safeRestart" type="button" hidden>Новая игра</button><button id="safeRules" type="button" data-icon="question">Правила</button>
   </div></div>
   <div id="safeRoom" class="squaresRoom">
     <p id="safeConnection"></p>
@@ -287,21 +269,12 @@
         <p>Стрелка ↑ увеличивает цифру на один, ↓ уменьшает на один. После 9 идёт 0. Перед 0 — 9.</p>
       </div>
       <p id="safeAttempts" role="status"></p>
-      <button id="safeAgain" type="button" class="primary" hidden>Сыграть ещё</button>
-    </section>
-    <section class="safePanel roomChat" aria-labelledby="safeChatTitle">
-      <h2 id="safeChatTitle">Чат комнаты</h2>
-      <ol class="roomChatMessages" id="safeMessages" role="log" aria-label="Сообщения в комнате"></ol>
-      <form class="roomChatForm" id="safeChatForm">
-        <input class="roomChatInput" id="safeMessage" aria-label="Сообщение напарнику" placeholder="Написать напарнику" maxlength="280" autocomplete="off" required>
-        <button id="safeSend" type="submit">Отправить</button>
-      </form>
     </section>
   </div>
 </section>
 <section id="caravanGame" hidden aria-labelledby="caravanTitle">
-  <div class="gameTitle"><h1 id="caravanTitle">Караваны</h1><div class="battleTitleActions">
-    <button id="caravanRestart" type="button" hidden>Новая игра</button><button id="caravanRules" type="button" data-icon="question">Правила</button>
+  <div class="gameTitle"><h1 id="caravanTitle">Караваны</h1><div class="gameActions">
+    <button id="caravanAgain" type="button" class="primary" hidden>Сыграть ещё</button><button id="caravanRestart" type="button" hidden>Новая игра</button><button id="caravanRules" type="button" data-icon="question">Правила</button>
   </div></div>
   <div id="caravanRoom" class="squaresRoom">
     <p id="caravanConnection"></p>
@@ -332,18 +305,26 @@
         <h2 id="caravanOrdersTitle">Общие заказы</h2>
         <ul id="caravanOrders"></ul>
       </section>
-      <section class="caravanPanel roomChat" id="caravanChat" aria-labelledby="caravanChatTitle">
-        <h2 id="caravanChatTitle">Чат комнаты</h2>
-        <ol class="roomChatMessages" id="caravanMessages" role="log" aria-label="Сообщения в комнате"></ol>
-        <form class="roomChatForm" id="caravanChatForm">
-          <input class="roomChatInput" id="caravanMessage" aria-label="Сообщение сопернику" placeholder="Написать сопернику" maxlength="280" autocomplete="off" required>
-          <button type="submit" id="caravanSend">Отправить</button>
-        </form>
-      </section>
     </div>
   </div>
-  <button id="caravanAgain" type="button" class="primary" hidden>Сыграть ещё</button>
 </section>
+<dialog id="gameResult" aria-labelledby="resultTitle" aria-describedby="resultDetail">
+  <div class="resultCard">
+    <p>Партия окончена</p>
+    <h2 id="resultTitle"></h2>
+    <p id="resultDetail"></p>
+    <button id="resultAction" type="button" class="primary">Сыграть ещё</button>
+    <button id="resultClose" type="button">Посмотреть поле</button>
+  </div>
+</dialog>
+<dialog id="roomChat" aria-labelledby="roomChatTitle">
+  <div class="chatHeading"><h2 id="roomChatTitle">Чат комнаты</h2><button id="chatClose" type="button" aria-label="Закрыть чат">×</button></div>
+  <ol class="roomChatMessages" id="chatMessages" role="log" aria-label="Сообщения в комнате"></ol>
+  <form class="roomChatForm" id="chatForm">
+    <input class="roomChatInput" id="chatInput" aria-label="Сообщение" placeholder="Написать сообщение" maxlength="280" autocomplete="off" required>
+    <button type="submit" id="chatSend">Отправить</button>
+  </form>
+</dialog>
 <aside id="restartPrompt" aria-label="Приглашение соперника" hidden>
   <div id="restartPromptText" role="status"></div>
   <button id="restartPromptAccept" class="primary" type="button">Да, сыграть ещё</button>
@@ -351,11 +332,11 @@
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=caravans"></script><script src="shared/room-session.js"></script><script src="shared/restart.js"></script><script src="shared/room-chat.js"></script><script src="games/battle/game.js?v=utils"></script><script src="games/merge/game.js?v=utils"></script>
-<script src="games/solitaire/game.js?v=utils"></script>
-<script src="shared/turn-room.js?v=utils"></script>
-<script src="games/squares/game.js?v=turn-room"></script>
-<script src="games/race/game.js"></script>
-<script src="games/safe/game.js?v=utils"></script>
-<script src="games/caravan/game.js"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=play3"></script><script src="shared/room-session.js"></script><script src="shared/restart.js?v=play3"></script><script src="shared/room-chat.js?v=play3"></script><script src="games/battle/game.js?v=play3"></script><script src="games/merge/game.js?v=play3"></script>
+<script src="games/solitaire/game.js?v=play3"></script>
+<script src="shared/turn-room.js?v=play3"></script>
+<script src="games/squares/game.js?v=play3"></script>
+<script src="games/race/game.js?v=play3"></script>
+<script src="games/safe/game.js?v=play3"></script>
+<script src="games/caravan/game.js?v=play3"></script>
 </html>

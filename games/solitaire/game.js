@@ -5,11 +5,18 @@ const ranks=['','Т','2','3','4','5','6','7','8','9','10','В','Д','К']
 const rankNames={1:'Туз',11:'Валет',12:'Дама',13:'Король'}
 const board=$('solitaireBoard')
 const rank=card=>card%13+1
-const suit=card=>Math.floor(card/13)
+const suit=card=>mode==='spider'?0:Math.floor(card/13)
 const red=card=>suit(card)%2===1
 let state,history,selected,drag
 let suppressClick=false
-const savedGame=gameSave('dakir-solitaire-v1')
+const modePicker=$('solitaireMode'),backPicker=$('solitaireBack')
+const preferences=gameSave('dakir-solitaire-options')
+let mode='one'
+const saves={
+  three:gameSave('dakir-solitaire-three'),
+  spider:gameSave('dakir-solitaire-spider'),
+  one:gameSave('dakir-solitaire-v1')
+}
 let moves=0,elapsed=0,clockStart=null,timer
 let finishPlan=null
 const pipLayout={
@@ -19,10 +26,18 @@ const pipLayout={
 }
 
 function deal(){
-  const stock=Array.from({length:52},(_,i)=>i)
+  const spider=mode==='spider'
+  const stock=Array.from({length:spider?104:52},(_,i)=>i)
   for(let i=stock.length-1;i>0;i--){
     const j=Math.floor(Math.random()*(i+1))
     ;[stock[i],stock[j]]=[stock[j],stock[i]]
+  }
+  if(spider){
+    const columns=Array.from({length:10},(_,i)=>{
+      const count=i<4?6:5
+      return stock.splice(-count).map((card,j)=>({card,up:j===count-1}))
+    })
+    return {stock,waste:[],homes:[],columns}
   }
   const columns=Array.from({length:7},(_,i)=>stock.splice(-i-1).map((card,j)=>({card,up:j===i})))
   return {stock,waste:[],homes:suits.map(()=>[]),columns}
@@ -30,8 +45,11 @@ function deal(){
 function cardsAt(game,source){
   if(source.pile==='columns'){
     const cards=game.columns[source.index].slice(source.offset)
-    return cards.length && cards.every(entry=>entry.up)?cards.map(entry=>entry.card):[]
+    if(!cards.length || cards.some(entry=>!entry.up)) return []
+    if(mode==='spider' && cards.some((entry,i)=>i>0 && rank(cards[i-1].card)!==rank(entry.card)+1)) return []
+    return cards.map(entry=>entry.card)
   }
+  if(source.pile!=='waste' && source.pile!=='homes') return []
   const last=(source.pile==='waste'?game.waste:game.homes[source.index]).at(-1)
   return last===undefined?[]:[last]
 }
@@ -40,6 +58,11 @@ function legal(game,source,target){
   const cards=cardsAt(game,source)
   if(!cards.length) return false
   const card=cards[0]
+  if(mode==='spider'){
+    if(target.pile!=='columns') return false
+    const top=game.columns[target.index].at(-1)
+    return !top || rank(top.card)===rank(card)+1
+  }
   if(target.pile==='homes'){
     return cards.length===1 && suit(card)===target.index && rank(card)===game.homes[target.index].length+1
   }
@@ -58,11 +81,27 @@ function transfer(game,source,target){
   if(target.pile==='homes') game.homes[target.index].push(cards[0])
   else game.columns[target.index].push(...cards.map(card=>({card,up:true})))
 }
-function draw(game){
-  if(game.stock.length) game.waste.push(game.stock.pop())
-  else game.stock=game.waste.splice(0).reverse()
+function collectRuns(game){
+  for(const column of game.columns){
+    const run=column.slice(-13)
+    if(run.length!==13 || !run.every((entry,i)=>entry.up && rank(entry.card)===13-i)) continue
+    game.homes.push(column.splice(-13).map(entry=>entry.card))
+    if(column.length) column.at(-1).up=true
+  }
 }
-function won(){return state.homes.every(pile=>pile.length===13)}
+function draw(game){
+  if(mode==='spider'){
+    for(const column of game.columns) column.push({card:game.stock.pop(),up:true})
+    collectRuns(game)
+  } else if(game.stock.length){
+    const count=mode==='three'?3:1
+    game.waste.push(...game.stock.splice(-count).reverse())
+  } else game.stock=game.waste.splice(0).reverse()
+}
+function won(){
+  if(mode==='spider') return state.homes.length===8
+  return state.homes.every(pile=>pile.length===13)
+}
 function runningTime(){return elapsed+(clockStart===null?0:Date.now()-clockStart)}
 function updateTime(){
   const seconds=Math.floor(runningTime()/1000)
@@ -79,15 +118,21 @@ function syncClock(){
 }
 function save(){
   if(!state) return
-  savedGame.write({state,history,moves,elapsed:runningTime()})
+  const snapshot={state,history,moves,elapsed:runningTime()}
+  if(!saves[mode].write(snapshot) && history.length) saves[mode].write({...snapshot,history:[]})
 }
 function restore(){
   try {
-    const saved=savedGame.read()
+    const saved=saves[mode].read()
     const {state:game}=saved
-    if(game.columns.length!==7 || game.homes.length!==4 || !Array.isArray(saved.history)) return false
+    const spider=mode==='spider',size=spider?104:52
+    if(game.columns.length!==(spider?10:7) || !Array.isArray(saved.history)) return false
+    if(!Array.isArray(game.stock) || !Array.isArray(game.homes) || !Array.isArray(game.waste)) return false
+    if(spider){
+      if(game.waste.length || game.stock.length>50 || game.stock.length%10 || game.homes.some(home=>home.length!==13)) return false
+    } else if(game.homes.length!==4) return false
     const cards=[...game.stock,...game.waste,...game.homes.flat(),...game.columns.flat().map(entry=>entry.card)]
-    if(cards.length!==52 || new Set(cards).size!==52 || cards.some(card=>!Number.isInteger(card) || card<0 || card>51)) return false
+    if(cards.length!==size || new Set(cards).size!==size || cards.some(card=>!Number.isInteger(card) || card<0 || card>=size)) return false
     state=game
     history=saved.history
     moves=Number.isSafeInteger(saved.moves)?Math.max(0,saved.moves):history.length
@@ -101,6 +146,7 @@ function remember(){
   moves++
 }
 function completion(game){
+  if(mode==='spider') return null
   if(game.stock.length || game.waste.length || game.columns.some(column=>column.some(entry=>!entry.up))) return null
   const draft=structuredClone(game)
   const plan=[]
@@ -125,9 +171,10 @@ function hint(game){
   const options=[]
   for(const source of sources){
     const card=cardsAt(game,source)[0]
+    if(card===undefined) continue
     const home={pile:'homes',index:suit(card)}
     if(legal(game,source,home)) options.push({source,target:home,priority:2})
-    for(let index=0;index<7;index++){
+    for(let index=0;index<game.columns.length;index++){
       const target={pile:'columns',index}
       if(!legal(game,source,target)) continue
       if(!game.columns[index].length && source.pile==='columns' && !source.offset) continue
@@ -146,6 +193,7 @@ function move(source,target){
   if(!legal(state,source,target)) return false
   remember()
   transfer(state,source,target)
+  if(mode==='spider') collectRuns(state)
   selected=null
   render()
   focusPile(target)
@@ -195,25 +243,52 @@ function slot(container,label,symbol){
   container.append(el)
   return el
 }
+const result=gameResult()
 function render(){
   const top=$('solitaireTop'), columns=$('solitaireColumns')
   top.replaceChildren()
   columns.replaceChildren()
+  const spider=mode==='spider'
+  board.classList.toggle('spider',spider)
+  $('solitaireTitle').textContent=spider?'Паук':'Косынка'
+  document.title=$('solitaireTitle').textContent+' · DAKIR Play'
+  $('solitaireGoal').textContent=spider?'Серии':'В домах'
   const stock=pile(top,'stock',0)
   const drawButton=slot(stock,state.stock.length?'Взять карту. Осталось '+state.stock.length:'Перевернуть сброс',state.stock.length?state.stock.length:'↻')
   drawButton.classList.toggle('solitaireBack',!!state.stock.length)
   drawButton.disabled=!state.stock.length && !state.waste.length
-  const waste=pile(top,'waste',0)
-  if(state.waste.length) waste.append(sourceCard(face(state.waste.at(-1)),{pile:'waste',index:0}))
-  else slot(waste,'Сброс пуст','—').disabled=true
-  for(const [index,home] of state.homes.entries()){
-    const target=pile(top,'homes',index)
-    if(home.length) target.append(sourceCard(face(home.at(-1)),{pile:'homes',index}))
-    else slot(target,'Дом · '+suitNames[index],suits[index])
+  if(spider){
+    drawButton.textContent=state.stock.length/10
+    for(let i=0;i<8;i++){
+      const home=pile(top,'runs',i)
+      const marker=slot(home,'Серия '+(i+1)+(state.homes[i]?' собрана':' не собрана'),state.homes[i]?'✓':'♠')
+      marker.disabled=true
+      marker.classList.toggle('collected',!!state.homes[i])
+    }
+    drawButton.setAttribute('aria-label','Раздать ряд. Осталось рядов: '+state.stock.length/10)
+  } else {
+    if(mode==='three') drawButton.setAttribute('aria-label',state.stock.length?'Взять до трёх карт. Осталось '+state.stock.length:'Перевернуть сброс')
+    const waste=pile(top,'waste',0)
+    if(state.waste.length){
+      if(mode==='three'){
+        for(const card of state.waste.slice(-3,-1)){
+          const preview=face(card)
+          preview.disabled=true
+          waste.append(preview)
+        }
+      }
+      waste.append(sourceCard(face(state.waste.at(-1)),{pile:'waste',index:0}))
+    }
+    else slot(waste,'Сброс пуст','—').disabled=true
+    for(const [index,home] of state.homes.entries()){
+      const target=pile(top,'homes',index)
+      if(home.length) target.append(sourceCard(face(home.at(-1)),{pile:'homes',index}))
+      else slot(target,'Дом · '+suitNames[index],suits[index])
+    }
   }
   for(const [index,column] of state.columns.entries()){
     const target=pile(columns,'columns',index)
-    if(!column.length) slot(target,'Пустой столбец '+(index+1),'К')
+    if(!column.length) slot(target,'Пустой столбец '+(index+1),spider?'·':'К')
     for(const [offset,entry] of column.entries()){
       if(entry.up) target.append(sourceCard(face(entry.card),{pile:'columns',index,offset}))
       else {
@@ -229,10 +304,11 @@ function render(){
   $('solitaireFinish').hidden=!finishPlan
   $('solitaireHint').disabled=won()
   $('solitaireMoves').textContent=moves
-  $('solitaireProgress').textContent=state.homes.flat().length+' / 52'
+  $('solitaireProgress').textContent=spider?state.homes.length+' / 8':state.homes.flat().length+' / 52'
   $('solitaireStatus').textContent=won()?'Пасьянс собран!':''
   syncClock()
   save()
+  result(won(),'Пасьянс собран!',"Ходы: "+moves+" · Время: "+$('solitaireTime').textContent,restart,false,'Сыграть ещё',true)
 }
 function targetAt(element){
   const target=element.closest('[data-pile]')
@@ -255,9 +331,13 @@ board.onclick=e=>{
   clearHint()
   const el=e.target.closest('button')
   const target=targetAt(e.target)
-  if(!target) return
+  if(!target || target.pile==='runs') return
   if(target.pile==='stock'){
     if(!state.stock.length && !state.waste.length) return
+    if(mode==='spider' && state.columns.some(column=>!column.length)){
+      $('solitaireStatus').textContent='Перед раздачей заполните все пустые столбцы.'
+      return
+    }
     remember()
     draw(state)
     selected=null
@@ -266,11 +346,16 @@ board.onclick=e=>{
     return
   }
   if(move(selected,target)) return
+  if(mode==='spider' && el?.source && !cardsAt(state,el.source).length){
+    select(null)
+    $('solitaireStatus').textContent='Вместе можно перенести только карты, идущие подряд по убыванию.'
+    return
+  }
   select(selected===el?.source?null:el)
 }
 board.ondblclick=e=>{
   const source=e.target.closest('button')?.source
-  if(!source || source.pile==='homes') return
+  if(mode==='spider' || !source || source.pile==='homes') return
   const card=cardsAt(state,source)[0]
   if(card!==undefined) move(source,{pile:'homes',index:suit(card)})
 }
@@ -287,6 +372,7 @@ board.onpointerdown=e=>{
   suppressClick=false
   const card=e.target.closest('.solitaireFace')
   if(!card?.source) return
+  if(mode==='spider' && !cardsAt(state,card.source).length) return
   const rect=card.getBoundingClientRect()
   drag={id:e.pointerId,card,source:card.source,x:e.clientX,y:e.clientY,
     offsetX:e.clientX-rect.left,offsetY:e.clientY-rect.top,width:rect.width}
@@ -330,7 +416,9 @@ board.onpointerup=e=>{
   const target=hit && targetAt(hit)
   if(move(current.source,target)) return
   const card=cardsAt(state,current.source)[0]
-  if(target?.pile==='homes'){
+  if(mode==='spider'){
+    $('solitaireStatus').textContent='Перенесите карту на следующую по старшинству или в пустой столбец.'
+  } else if(target?.pile==='homes'){
     $('solitaireStatus').textContent='В дом кладите одну карту нужной масти, по порядку от туза.'
   } else if(target?.pile==='columns' && !state.columns[target.index].length && rank(card)!==13){
     $('solitaireStatus').textContent='В пустой столбец можно положить только короля или стопку с королём.'
@@ -385,9 +473,11 @@ $('solitaireHint').onclick=()=>{
     outline(suggestion.source,true)
     outline(suggestion.target)
     $('solitaireStatus').textContent='Перенесите выделенную карту или стопку на подсвеченное место.'
+  } else if(mode==='spider' && state.stock.length && state.columns.some(column=>!column.length)){
+    $('solitaireStatus').textContent='Перенесите карту в пустой столбец, чтобы открыть следующий ряд.'
   } else if(state.stock.length || state.waste.length){
     outline({pile:'stock',index:0})
-    $('solitaireStatus').textContent=state.stock.length?'Возьмите карту из колоды.':'Переверните сброс, чтобы снова пройти колоду.'
+    $('solitaireStatus').textContent=mode==='spider'?'Раздайте новый ряд карт.':state.stock.length?'Возьмите карту из колоды.':'Переверните сброс, чтобы снова пройти колоду.'
   } else $('solitaireStatus').textContent='Среди открытых карт очевидного хода нет. Попробуйте отменить ход.'
 }
 $('solitaireFinish').onclick=()=>{
@@ -398,7 +488,33 @@ $('solitaireFinish').onclick=()=>{
   render()
   $('solitaireNew').focus()
 }
+function storeChoices(){
+  board.dataset.back=backPicker.value
+  preferences.write({mode,back:backPicker.value})
+}
+backPicker.onchange=storeChoices
+modePicker.onchange=()=>{
+  save()
+  endDrag()
+  selected=null
+  clockStart=null
+  mode=modePicker.value
+  storeChoices()
+  if(restore()) render()
+  else restart()
+}
+$('solitaireRules').onclick=()=>{
+  const rules=mode==='spider'?
+    '<p>Соберите восемь серий от короля до туза. Все 104 карты одной масти. Готовая серия уходит с поля автоматически.</p><p>На девятку кладите восьмёрку. Можно переносить целую последовательность по убыванию. В пустой столбец можно положить любую карту или последовательность. Чтобы раздать ещё по карте в каждый столбец, заполните пустые места и нажмите на колоду.</p>':
+    '<p>Соберите каждую масть в своём доме от туза до короля. В столбцах чередуйте цвета по убыванию, например положите красную семёрку на чёрную восьмёрку. В пустом столбце начните с короля.</p><p>Открывайте '+(mode==='three'?'по три карты':'по одной карте')+'. Доступна верхняя карта сброса. Когда колода закончится, нажмите на неё ещё раз, чтобы перевернуть сброс.</p>'
+  dialog('<h2>Правила игры</h2>'+rules+'<p>Перетащите карту или стопку на место назначения либо выберите их двумя нажатиями.</p>')
+}
 function start(){
+  const prefs=preferences.read()
+  if(Object.hasOwn(saves,prefs?.mode)) mode=prefs.mode
+  modePicker.value=mode
+  if(['night','sea','ruby'].includes(prefs?.back)) backPicker.value=prefs.back
+  storeChoices()
   $('exit').onclick=()=>{save();location.assign(gameUrl())}
   if(restore()) render()
   else restart()

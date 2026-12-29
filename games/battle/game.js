@@ -337,11 +337,22 @@ function fresh(number){
 }
 function invite(){session.invite()}
 $('invite').onclick=invite
+const result=gameResult()
+const chat=createRoomChat('battle')
+chat.bind(value=>{
+  const text=roomChatMessage(value)
+  if(bot || !online || !text) return false
+  session.send({type:'battle-chat',text})
+  chat.receive(text,true)
+  return true
+})
 function start(room,creator,computer=false,offer=null){
   $('setup').insertBefore($('profile'),$('modes'))
   code=room
   host=creator
   bot=computer
+  chat.reset(bot)
+  chat.setConnected(false)
   opponent=bot?'Компьютер':''
   online=registered=bot
   problem=''
@@ -372,6 +383,7 @@ function start(room,creator,computer=false,offer=null){
       code,title:'Морской бой',host,seat,guest,onMessage:receive,onOpen:sync,
       onState(next){
         ;({guest,online,registered,error:problem,manual:showDirect}=next)
+        chat.setConnected(online)
         render()
       }
     })
@@ -412,6 +424,11 @@ function validReveal(ships,board){
   return board.shots.every(n=>occupied.has(n)===board.hits.includes(n))
 }
 function receive(data){
+  if(data?.type==='battle-chat'){
+    const text=roomChatMessage(data.text)
+    if(!bot && online && text) chat.receive(text,false)
+    return
+  }
   if(data?.type!=='state' || !Number.isInteger(data.round)) return
   if(data.round===round+1 && local.again) fresh(data.round)
   if(data.round!==round) return
@@ -662,6 +679,12 @@ function render(){
   restart.disabled=local.again
   restart.textContent=local.again?'Ждём подтверждения':remote.again?'Принять перезапуск':'Новая игра'
   const won=remote.hits.length===20
+  $('battleNew').hidden=!bot || ended
+  $('again').hidden=!ended
+  $('again').textContent=local.again?'Ждём ответа':incoming?'Принять реванш':'Сыграть ещё'
+  $('again').disabled=local.again || !online
+  $('again').onclick=again
+  result(ended,won?'Победа!':'Поражение','Морской бой · Потоплено кораблей: '+remote.sunk.length+' из 10',again,$('again').disabled,$('again').textContent,won)
   const rival=opponent || 'Соперник'
   $('profile').hidden=ready
   $('myName').textContent=fight && $('nickname').value?$('nickname').value:'Мой флот'
@@ -704,13 +727,6 @@ function render(){
       const position=showPosition?' · '+letters[last.n%10]+(row(last.n)+1):''
       $('report').textContent=(last.mine?'Вы':rival)+position+' — '+last.result
     } else $('report').textContent=mineTurn()?'Выберите цель':rival+' выбирает цель'
-    if(ended){
-      $('report').insertAdjacentHTML('beforeend','<button class="primary" id="again"></button>')
-      $('again').textContent=local.again?'Ждём ответа':bot?'Сыграть ещё':remote.again?'Принять реванш':'Реванш'
-      $('again').disabled=local.again || !online
-      $('again').hidden=incoming
-      $('again').onclick=again
-    }
     return
   }
   updateCountdown()

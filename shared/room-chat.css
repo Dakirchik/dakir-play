@@ -1,7 +1,24 @@
-.roomChat{display:flex;flex-direction:column}
+#roomChat{max-height:90dvh}
+#roomChat[open]{display:flex;flex-direction:column}
+.chatHeading{display:flex;align-items:center;justify-content:space-between}
+.chatHeading h2{margin:0}
+.chatToggle span{
+  min-width:1.5rem;
+  padding:0 6px;
+  border-radius:99px;
+  background:var(--action);
+  color:var(--onAction);
+  font-size:.8rem;
+}
+@media(max-width:480px){
+  #roomChat{padding:14px}
+  .roomChatForm{flex-wrap:wrap}
+  .roomChatForm input{flex-basis:100%}
+  .roomChatForm button{width:100%}
+}
 .roomChatMessages{
   flex:1;
-  min-height:9rem;
+  min-height:0;height:40dvh;
   max-height:18rem;
   overflow:auto;
   display:flex;

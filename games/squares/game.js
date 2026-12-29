@@ -66,6 +66,7 @@ const room=createTurnRoom({
     if(game.score[0]===game.score[1]) return null
     return game.score[0]>game.score[1]?0:1
   },
+  scoreLine:game=>game.score.join(' : '),
   renderBoard(game,enabled){
     const done=game.moves.length===maxEdges
   for(const [id,node] of edges){

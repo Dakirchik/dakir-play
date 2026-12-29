@@ -13,3 +13,42 @@ function confirmGameRestart({local,accepting=false,confirm}){
     confirm()
   }
 }
+
+// Show the outcome once per round, but keep the rematch controls in sync.
+function gameResult(){
+  const screen=$('gameResult'),action=$('resultAction')
+  let shown=false
+  return function update(done,title,detail,playAgain,disabled=false,label='Сыграть ещё',victory=false){
+    if(!done){
+      if(shown) screen.close()
+      shown=false
+      return
+    }
+    $('resultTitle').textContent=title
+    $('resultDetail').textContent=detail
+    action.textContent=label
+    action.disabled=disabled
+    action.onclick=()=>{
+      if(!screen.open || disabled) return
+      screen.close()
+      playAgain()
+    }
+    if(shown) return
+    shown=true
+    for(const other of document.querySelectorAll('dialog[open]')) other.close()
+    screen.showModal()
+    action.focus()
+    if(!victory || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    for(let i=0;i<5;i++){
+      const burst=document.createElement('span')
+      burst.className='firework'
+      burst.setAttribute('aria-hidden','true')
+      burst.style.left=[17,74,40,86,24][i]+'%'
+      burst.style.top=[26,72,16,24,80][i]+'%'
+      screen.append(burst)
+      burst.animate([{transform:'scale(.05)',opacity:0},{opacity:1,offset:.24},{transform:'scale(1.35) translateY(20px)',opacity:0}],
+        {duration:1150,delay:i*230,easing:'ease-out'}).finished.then(()=>burst.remove())
+    }
+  }
+}
+$('resultClose').onclick=()=>$('gameResult').close()

@@ -1,23 +1,7 @@
-.solitaireCover{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  overflow:hidden;
-  margin-top:var(--space-3);
-  border:1px solid var(--line);
-  border-radius:var(--radius-4);
-  background:var(--surface);
-}
-.solitaireCover > div{padding:var(--space-5)}
-.solitaireCover h3{margin:0;font:700 var(--type-4)/1.22 var(--font-display)}
-.solitaireCover p,#solitaireHelp{color:var(--muted)}
-.solitaireCover p{margin:var(--space-2) 0 var(--space-4)}
-.solitaireCover img{display:block;width:46%;height:auto;max-height:300px;object-fit:cover}
 #solitaireGame{max-width:920px;margin:auto}
 #solitaireGame h1{margin:0;font:700 clamp(var(--type-4),5vw,var(--type-5))/1.22 var(--font-display)}
 .solitaireActions{display:flex;flex-wrap:wrap;gap:var(--space-2)}
 #solitaireGame .gameTitle{flex-wrap:wrap}
-#solitaireHelp,#solitaireStatus,.solitaireRules{font-size:var(--type-1)}
 .solitaireToolbar{
   display:flex;
   align-items:center;
@@ -36,8 +20,6 @@
   font:700 var(--type-3)/1.15 var(--font-display);
   font-variant-numeric:tabular-nums;
 }
-.solitaireRules{margin-block:var(--space-3);color:var(--muted)}
-.solitaireRules summary{cursor:pointer;width:fit-content;padding-block:var(--space-1)}
 #solitaireStatus:not(:empty){
   padding:var(--space-3) var(--space-4);
   border:1px solid var(--line);
@@ -130,18 +112,56 @@
   font-size:clamp(1rem,4vw,2.4rem);
 }
 .solitaireMobilePip{display:none}
+#solitaireBoard{
+  --back-base:#271557;
+  --back-pattern:radial-gradient(circle,#ffdb88 1px,transparent 1.5px) 0 0/14px 14px,
+    radial-gradient(circle,#ad8aff 1px,transparent 1.5px) 7px 7px/14px 14px;
+}
+#solitaireBoard[data-back="sea"]{
+  --back-base:#064058;
+  --back-pattern:repeating-radial-gradient(ellipse at 50% 0,transparent 0 4px,#50d4cb88 5px 6px,transparent 7px 9px) center top/24px 12px;
+}
+#solitaireBoard[data-back="ruby"]{
+  --back-base:#70153a;
+  --back-pattern:repeating-linear-gradient(55deg,transparent 0 10px,#ffca8577 10px 11px),
+    repeating-linear-gradient(-55deg,transparent 0 10px,#ffca8577 10px 11px);
+}
 .solitaireBack,.solitaireBack:hover{
-  color:var(--brand-snow);
-  background:repeating-linear-gradient(135deg,var(--brand-amethyst) 0 5px,var(--brand-void) 5px 10px);
-  border:1px solid var(--edge);
+  color:#fff;
+  background:var(--back-pattern),var(--back-base);
+  border:1px solid #ffe3a2;
+  box-shadow:inset 0 0 0 3px var(--back-base),inset 0 0 0 4px #ffe3a2aa;
+  text-shadow:0 1px 3px #000;
 }
-#solitaireColumns .solitaireBack{
-  background-image:url(../../shared/assets/logos/symbol-dark.svg),
-    repeating-linear-gradient(135deg,var(--brand-amethyst) 0 5px,var(--brand-void) 5px 10px);
-  background-repeat:no-repeat;
-  background-position:center;
-  background-size:45% auto,cover;
+#solitaireColumns .solitaireBack::before{
+  content:'✦';
+  margin:0 auto;
+  font-size:clamp(.75rem,2.4vw,2rem);
+  color:#ffe3a2;
+  line-height:.7;
 }
+.solitaireOptions{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+.solitaireOptions label{display:flex;align-items:center;gap:8px;flex-wrap:wrap;max-width:100%}
+.solitaireOptions select{max-width:100%;min-height:44px;background:var(--surface);color:var(--ink);border:1px solid var(--edge);border-radius:var(--radius-2);font:inherit;padding:6px}
+#solitaireBoard.spider .solitaireRow{grid-template-columns:repeat(10,minmax(0,1fr));gap:clamp(2px,.55vw,8px)}
+#solitaireBoard.spider .solitaireIndexBottom{display:none}
+#solitaireBoard.spider .solitaireIndex{font-size:clamp(.7rem,2.4vw,1.25rem);left:5%;top:4%}
+#solitaireBoard.spider .solitaireIndex span{display:none}
+#solitaireBoard.spider .solitaireArt{inset:23% 10% 6%}
+#solitaireBoard.spider .solitairePips,#solitaireBoard.spider .solitaireMedallion{display:none}
+#solitaireBoard.spider .solitaireMobilePip{display:block;font-size:clamp(.85rem,3vw,2rem)}
+#solitaireBoard.spider [data-pile="runs"] button{opacity:.42}
+#solitaireBoard.spider [data-pile="runs"] .collected{opacity:1;color:#ffca66;border-color:currentColor}
+#solitaireBoard.spider .solitaireCard{padding:1px}
+#solitaireBoard.spider .solitaireSlot{justify-content:center}
+#solitaireBoard.spider #solitaireTop .solitairePile:nth-child(3){grid-column:auto}
+#solitaireBoard.spider #solitaireTop .solitairePile:nth-child(2){grid-column:3}
+#solitaireBoard.spider{--stack-step:clamp(17px,3vw,30px)}
+#solitaireTop [data-pile="waste"]{display:grid;grid-template-columns:100%;width:100%}
+#solitaireTop [data-pile="waste"] .solitaireFace{grid-area:1/1}
+#solitaireTop [data-pile="waste"] .solitaireFace:disabled{opacity:1;pointer-events:none}
+#solitaireTop [data-pile="waste"] .solitaireFace:nth-last-child(2){left:30%}
+#solitaireTop [data-pile="waste"] .solitaireFace:nth-child(3){left:60%}
 .solitaireDrop{outline:2px solid var(--accent);outline-offset:2px}
 .solitairePicked{opacity:.26}
 .solitaireDragPreview{
@@ -153,11 +173,21 @@
 }
 .solitaireDragPreview .solitaireCard + .solitaireCard{margin-top:calc(var(--stack-step) - 140%)}
 @media(max-width:639px){
-  .solitaireCover{flex-direction:column;align-items:stretch}
-  .solitaireCover img{order:-1;width:100%;max-height:210px}
   .solitaireCard{gap:0}
   .solitaireIndexBottom,.solitairePips,.solitaireMedallion{display:none}
   .solitaireMobilePip{display:block;font-size:clamp(.95rem,4vw,1.4rem)}
   .solitaireActions{gap:var(--space-1)}
   .solitaireActions button{padding-inline:var(--space-2)}
+}
+
+#solitaireTop [data-pile="waste"] .solitaireFace:disabled .solitaireIndex{left:3%;font-size:clamp(.6rem,1.55vw,1.1rem)}
+#solitaireTop [data-pile="waste"] .solitaireFace:disabled .solitaireIndex span{display:block}
+#solitaireTop [data-pile="waste"] .solitaireFace:disabled .solitaireIndexBottom{display:none}
+#solitaireBoard{margin-top:12px}
+@media(max-width:639px){
+  #solitaireGame .solitaireOptions label{width:100%;justify-content:space-between}
+  #solitaireBoard.spider{padding:4px}
+  #solitaireBoard.spider .solitaireIndex{font-size:clamp(.65rem,3vw,.95rem)}
+  #solitaireTop [data-pile="waste"] .solitaireFace:disabled .solitaireIndex{font-size:.55rem}
+  #solitaireBoard.spider .solitaireBack{box-shadow:inset 0 0 0 1px var(--back-base),inset 0 0 0 2px #ffe3a2aa}
 }

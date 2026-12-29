@@ -90,13 +90,10 @@ function renderBoard(game,enabled,local,player,{pending}){
     renderPuzzle(game,operator)
   }
 }
-const chat=createRoomChat({
-  form:$('safeChatForm'),input:$('safeMessage'),button:$('safeSend'),messages:$('safeMessages'),peerLabel:'Напарник'
-})
 const room=createTurnRoom({
-  prefix:'safe',title,storage,empty,play,canPlay,replay,winner,renderBoard,chat,peerName:'Напарник',
+  prefix:'safe',cooperative:true,title,storage,empty,play,canPlay,replay,winner,renderBoard,peerName:'Напарник',
   turnText:(game,player)=>game.turn===player?'Введите код сейфа':'Передайте оператору подсказку',
-  resultText:game=>game.won?'Сейф открыт!':'Попытки закончились'
+  resultText:game=>game.won?'Вы открыли сейф!':'Сейф остался закрыт'
 })
 $('safeUnlock').onsubmit=e=>{
   e.preventDefault()

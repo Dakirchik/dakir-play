@@ -1,5 +1,5 @@
 {
-const title='Караваны',storage='caravan-',rounds=12,basePrice=2
+const title='Караваны',storage='caravan-',rounds=24,basePrice=2
 const goods=['Соль','Ткань','Пряности']
 const cities=[
   {name:'Лазурь',x:17,y:16,stock:0},
@@ -156,17 +156,14 @@ function paint(){
     return item
   }))
 }
-const chat=createRoomChat({
-  form:$('caravanChatForm'),input:$('caravanMessage'),button:$('caravanSend'),messages:$('caravanMessages')
-})
 const room=createTurnRoom({
-  prefix:'caravan',title,storage,empty,play,canPlay,replay,winner,chat,
+  prefix:'caravan',title,storage,empty,play,canPlay,replay,winner,
+  scoreLine:game=>game.coins.join(' : '),
   renderBoard(game,active,local){
     if(game.moves.length!==lastMoves) selected=0
     lastMoves=game.moves.length
     current=game
     enabled=active
-    $('caravanChat').hidden=local
     const activity=$('caravanActivity')
     if(activity.textContent!==(game.last||'')) activity.textContent=game.last||''
     $('caravanRound').textContent='Раунд '+Math.min(rounds,Math.floor(game.moves.length/2)+1)+' / '+rounds
@@ -178,6 +175,6 @@ const room=createTurnRoom({
     paint()
   }
 })
-$('caravanRules').onclick=()=>dialog('<h2>Правила игры</h2><p>Выберите один из своих двух караванов. За ход можно проехать по одной дороге, загрузить товар на складе или продать груз на рынке. В караван помещается один товар.</p><p>Обычная продажа приносит 2 монеты. Доставьте товар на рынок, указанный в общем заказе, чтобы получить больше. Выполненный заказ заменяется новым.</p><p>После 12 раундов побеждает тот, кто заработал больше монет.</p>')
+$('caravanRules').onclick=()=>dialog('<h2>Правила игры</h2><p>Выберите один из своих двух караванов. За ход можно проехать по одной дороге, загрузить товар на складе или продать груз на рынке. В караван помещается один товар.</p><p>Обычная продажа приносит 2 монеты. Доставьте товар на рынок, указанный в общем заказе, чтобы получить больше. Выполненный заказ заменяется новым.</p><p>После '+rounds+' раундов побеждает тот, кто заработал больше монет.</p>')
 registerGame('C',{title,route:'caravan',rooms:true,panel:'caravanGame',localMode:'local',roomStorage:storage,start:room.start})
 }

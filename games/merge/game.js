@@ -67,7 +67,9 @@ function restore(){
     return true
   } catch {return false}
 }
+const result=gameResult()
 function render(){
+  result(finished,'Ходов больше нет','Счёт: '+score+' · Рекорд: '+record,restart)
   $('mergeScore').textContent=format.format(score)
   $('mergeBest').textContent=format.format(record)
   $('mergeStatus').textContent=finished?'Ходов больше нет. Начните новую игру.':''
@@ -178,12 +180,13 @@ for(let i=0;i<width*width;i++){
 for(const button of $('mergeGame').querySelectorAll('[data-move]')){
   button.onclick=()=>move(button.dataset.move)
 }
+$('mergeRules').onclick=()=>dialog('<h2>Правила игры</h2><p>Сдвигайте все плитки в одну сторону стрелками, свайпом или кнопками под полем. Две одинаковые плитки объединяются в одну с удвоенным значением. Оно прибавляется к счёту.</p><p>После каждого успешного хода появляется новая плитка. Наберите как можно больше очков, пока есть свободные клетки или возможные слияния.</p>')
 $('mergeRestart').onclick=()=>{
   restart()
   board.focus({preventScroll:true})
 }
 document.addEventListener('keydown',e=>{
-  if($('mergeGame').hidden || $('modal').open || e.ctrlKey || e.altKey || e.metaKey || !e.key.startsWith('Arrow')) return
+  if($('mergeGame').hidden || document.querySelector('dialog[open]') || e.ctrlKey || e.altKey || e.metaKey || !e.key.startsWith('Arrow')) return
   const direction=e.key.slice(5).toLowerCase()
   if(!directions.includes(direction)) return
   e.preventDefault()

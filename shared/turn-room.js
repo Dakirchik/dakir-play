@@ -1,5 +1,7 @@
 // Shared room transport for deterministic, turn-based games.
-function createTurnRoom({prefix,title,storage,empty,play,canPlay,replay,winner,renderBoard,resultText,chat,peerName="Соперник",turnText}){
+function createTurnRoom({prefix,title,storage,empty,play,canPlay,replay,winner,renderBoard,resultText,scoreLine,cooperative=false,peerName="Соперник",turnText}){
+const result=gameResult()
+const chat=createRoomChat(prefix,peerName)
 const element=suffix=>$(prefix+suffix)
 let game=empty(),room,host,local,seat,guest,session,savedRoom,error,ready,online,pending,registered
 let round=1,rematch=[false,false],manualInvite
@@ -16,7 +18,7 @@ function render(){
   const done=finished()
   const enabled=(local || online && ready && game.turn===player()) && !pending && !done
   renderBoard(game,enabled,local,player(),{connected:online && ready,pending})
-  chat?.setConnected(online && ready)
+  chat.setConnected(online && ready)
   element('Room').hidden=local
   element('Connection').textContent=error || (online && ready?peerName+' подключён':online || !registered?'Подключение…':guest?peerName+' вне сети':host?'Комната '+room:'Подключение к комнате '+room+'…')
   element('Invite').hidden=local || !host || online || !registered || !!error || !!guest
@@ -29,12 +31,18 @@ function render(){
   restart.disabled=!local && (!online || !ready || rematch[player()])
   restart.textContent=!local && rematch[player()]?'Ждём подтверждения':
     !local && rematch[1-player()]?'Принять перезапуск':'Новая игра'
-  element('Again').hidden=!done || incoming
-  element('Again').disabled=!local && (!online || rematch[player()])
-  element('Again').textContent=!local && rematch[player()]?'Ждём ответ':'Сыграть ещё'
+  element('Again').hidden=!done
+  element('Again').disabled=!local && (!online || !ready || rematch[player()])
+  element('Again').textContent=incoming?'Принять реванш':!local && rematch[player()]?'Ждём ответ':'Сыграть ещё'
   const victor=winner(game)
   element('Status').textContent=done?(resultText?resultText(game):victor===null?'Ничья':local?'Победил игрок '+(victor+1):victor===player()?'Победа':'Поражение'):
     local?'Ходит игрок '+(game.turn+1):!online || !ready?'Ждём соединения':pending?'Передаём ход…':turnText?turnText(game,player()):game.turn===player()?'Ваш ход':'Ход соперника'
+  if(done){
+    const victory=victor!==null && (local || victor===player() || cooperative)
+    const detail=scoreLine?title+' · '+scoreLine(game):title
+    const again=element('Again')
+    result(true,element('Status').textContent,detail,confirmRematch,again.disabled,again.textContent,victory)
+  } else result(false)
   save()
 }
 function choose(id){
@@ -64,7 +72,7 @@ function requestRematch(who){
 }
 function receive(data){
   if(!online || !data) return
-  if(chat && data.type===prefix+'-chat'){
+  if(data.type===prefix+'-chat'){
     const text=roomChatMessage(data.text)
     if(text) chat.receive(text,false)
     return
@@ -108,7 +116,7 @@ function start(code,creator,sharedDevice,offer){
   ready=online=pending=false
   error=''
   savedRoom=local?null:gameSave(storage+room,'session')
-  chat?.reset()
+  chat.reset(local)
   if(!local){
     const saved=savedRoom.read()
     const previous=saved?.host===host && replay(saved.first,saved.moves,saved.round)
@@ -131,8 +139,11 @@ function start(code,creator,sharedDevice,offer){
     })
     session.connect(!!offer,offer)
   }
-  element('First').textContent=local?'Игрок 1':host?'Вы':peerName
-  element('Second').textContent=local?'Игрок 2':host?peerName:'Вы'
+  const firstLabel=element('First'),secondLabel=element('Second')
+  if(firstLabel && secondLabel){
+    firstLabel.textContent=local?'Игрок 1':host?'Вы':peerName
+    secondLabel.textContent=local?'Игрок 2':host?peerName:'Вы'
+  }
   $('exit').onclick=()=>{
     if(!local) session.leave()
     location.assign(gameUrl())
@@ -143,7 +154,7 @@ element('Invite').onclick=()=>session.invite()
 element('Retry').onclick=()=>session.connect()
 element('Direct').onclick=()=>session.openDirect()
 function confirmRematch(){
-  if(!local && (!online || rematch[player()])) return
+  if(!local && (!online || !ready || rematch[player()])) return
   if(local){nextRound();render()}
   else if(host) requestRematch(0)
   else {
@@ -162,7 +173,7 @@ element('Restart').onclick=()=>{
     if(round===requestedRound && !finished()) confirmRematch()
   }})
 }
-chat?.bind(value=>{
+chat.bind(value=>{
   const text=roomChatMessage(value)
   if(!online || !ready || !text) return false
   session.send({type:prefix+'-chat',text})

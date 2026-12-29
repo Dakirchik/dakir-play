@@ -2,7 +2,7 @@
 #safeGame .gameTitle{margin-block:var(--space-5) var(--space-3)}
 #safeGame h1{margin:0;font:700 clamp(var(--type-4),5vw,var(--type-5))/1.22 var(--font-display)}
 #safeStatus{font-weight:600}
-.safeLayout{display:grid;grid-template-columns:1.45fr 1fr;gap:var(--space-5)}
+.safeLayout{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-5)}
 .safePanel{
   min-width:0;
   padding:clamp(var(--space-3),3vw,var(--space-5));
