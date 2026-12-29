@@ -4,13 +4,14 @@
   const chat=createRoomChat('train','Напарник'),result=gameResult()
   const canvas=el('Field')
   const idle=()=>({x:0,y:0,a:-Math.PI/2,fire:false,use:false})
-  const keys=new Set(),sticks=new Map()
+  const keys=new Set()
   const once={KeyQ:'heal',KeyR:'reload',KeyG:'give',KeyF:'flare',Space:'bomb',KeyE:'tap'}
   const clock=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
   const step=1/60
   let view,s,host,solo,id,session,online=false,ready=false,playing=false,paused=false,peerPaused=false
   let votes=[false,false],round=1,cache={},remote=idle(),local=idle(),mouse,sendAt=0
-  let quickShot=false,sent=false,previous=0,elapsed=0,serial=0,ack=0,pending=[],remoteAt=0,latest
+  let stick=null,touchFire=null,quickShot=false
+  let sent=false,previous=0,elapsed=0,serial=0,ack=0,pending=[],remoteAt=0,latest
   const ended=()=>s.phase==='won'||s.phase==='lost'
   const waiting=()=>!solo&&(!online||!ready)
   const running=()=>playing&&!ended()&&!paused&&!peerPaused&&!waiting()
@@ -24,14 +25,16 @@
     ack=serial=0
     pending=[]
     release()
+    local.a=s.players[id].angle
   }
   function release(){
     keys.clear()
-    sticks.clear()
-    local=idle()
+    stick=null
+    local={...idle(),a:local.a}
+    touchFire=null
     mouse=null
     quickShot=false
-    for(const node of el('Stage').querySelectorAll('i')) node.hidden=true
+    el('Move').hidden=true
   }
   function sendFrame(){
     if(!host||solo||!ready||!online) return
@@ -197,19 +200,14 @@
     const p=s.players[id]
     let x=axis('KeyD','KeyA'),y=axis('KeyS','KeyW')
     const dx=axis('ArrowRight','ArrowLeft'),dy=axis('ArrowDown','ArrowUp')
-    let fire=quickShot||!!mouse?.fire||!!(dx||dy)
+    const fire=touchFire!==null||quickShot||!!mouse?.fire||!!(dx||dy)
     if(mouse) local.a=view.aim(mouse.x,mouse.y,p)
     if(dx||dy) local.a=Math.atan2(dy,dx)
-    for(const stick of sticks.values()){
-      if(stick.left){x=stick.x;y=stick.y}
-      else {
-        fire=true
-        if(Math.hypot(stick.x,stick.y)<.22){
-          const q=s.foes.filter(q=>Rail.dist(p,q)<550&&Rail.clear(s,p,q)).sort((a,b)=>Rail.dist(p,a)-Rail.dist(p,b))[0]
-          if(q) local.a=Math.atan2(q.y-p.y,q.x-p.x)
-          else fire=false
-        } else local.a=Math.atan2(stick.y,stick.x)
-      }
+    if(stick){
+      x=stick.x
+      y=stick.y
+      if(Math.hypot(x,y)>.12) local.a=Math.atan2(y,x)
+      else x=y=0
     }
     Object.assign(local,{x,y,fire,use:keys.has('KeyE')})
   }
@@ -258,7 +256,7 @@
           sendAt=now+32
         }
       }
-      view.draw(s,id,dt)
+      view.draw(s,id,dt,touchFire!==null)
       if(!host||solo||sent) s.events=[]
       sent=false
       hud()
@@ -291,8 +289,8 @@
     text('Time',(Rail.night(s)?'Ночь':'День')+'  '+clock(s.time))
     const lesson=act&&(act.fuse||act.power||act.buddy||act.item)?
       (touch?'':act.buddy?'Удерживайте E':'E  ·  '+act.text):
-      first&&s.time<10&&Rail.dist(p,Rail.depots[0])>90?(touch?'Ведите пальцем слева, чтобы идти':'Двигайтесь клавишами W A S D'):
-      s.foes.length&&!p.kills&&s.time<45?(touch?'Удерживайте палец справа для стрельбы':'Наведите мышь на зомби и зажмите левую кнопку'):''
+      first&&s.time<10&&Rail.dist(p,Rail.depots[0])>90?(touch?'Слева двигайтесь и поворачивайтесь':'Двигайтесь клавишами W A S D'):
+      s.foes.length&&!p.kills&&s.time<45?(touch?'Повернитесь к зомби и удерживайте «Огонь» справа':'Наведите мышь на зомби и зажмите левую кнопку'):''
     el('Lesson').hidden=!lesson
     text('Lesson',lesson)
     text('Hp','♥ '+p.hp+(mate?'  ·  Напарник '+mate.hp:''))
@@ -338,8 +336,8 @@
     })
     const follow=e=>{
       if(e.pointerType==='mouse'){mouse={x:e.clientX,y:e.clientY,fire:!!(e.buttons&1)};return}
-      const q=sticks.get(e.pointerId)
-      if(!q) return
+      if(stick?.id!==e.pointerId) return
+      const q=stick
       const x=e.clientX-q.ox,y=e.clientY-q.oy,r=Math.max(42,Math.hypot(x,y))
       q.x=x/r;q.y=y/r
       q.node.style.transform='translate('+q.x*30+'px,'+q.y*30+'px)'
@@ -350,17 +348,30 @@
       canvas.setPointerCapture(e.pointerId)
       if(e.pointerType!=='mouse'){
         const b=canvas.getBoundingClientRect(),left=e.clientX-b.left<b.width/2
-        const base=el(left?'Move':'Aim')
-        base.style.left=e.clientX-b.left+'px';base.style.top=e.clientY-b.top+'px';base.hidden=false
-        sticks.set(e.pointerId,{left,ox:e.clientX,oy:e.clientY,node:base.firstChild})
+        mouse=null
+        if(!left){
+          if(touchFire!==null) return
+          touchFire=e.pointerId
+          quickShot=true
+          return
+        }
+        if(stick) return
+        const base=el('Move')
+        base.style.left=e.clientX-b.left+'px'
+        base.style.top=e.clientY-b.top+'px'
+        base.hidden=false
+        stick={id:e.pointerId,ox:e.clientX,oy:e.clientY,node:base.firstChild}
       }
       follow(e)
     }
     canvas.onpointermove=follow
     canvas.onlostpointercapture=e=>{
-      const q=sticks.get(e.pointerId)
-      if(q){q.node.parentElement.hidden=true;sticks.delete(e.pointerId)}
-      else mouse=null
+      if(stick?.id===e.pointerId){
+        el('Move').hidden=true
+        stick=null
+      }
+      else if(touchFire===e.pointerId) touchFire=null
+      else if(e.pointerType==='mouse') mouse=null
     }
     canvas.oncontextmenu=e=>e.preventDefault()
     for(const d of [$('modal'),$('roomChat')]) new MutationObserver(()=>{
@@ -373,7 +384,7 @@
     <ol><li>Идите к золотому кругу. Рядом с предохранителем нажмите E или «Взять». Вернитесь к генератору в центре, нажмите E и переживите зарядку. Каждый убитый зомби ускоряет её. Повторите это на двух других складах.</li>
     <li>Запустите генератор ещё одним нажатием E. Продержитесь три минуты. Можно бегать по всей станции. Путь к платформе ведёт на север.</li>
     <li>Когда поезд остановится, подойдите к светящейся двери. Вдвоём нужно стоять у двери одновременно.</li></ol>
-    <h3>Управление</h3><p>Ходите на WASD. Цельтесь мышью и удерживайте левую кнопку для стрельбы. Стрелки тоже стреляют. На телефоне ведите пальцем по левой половине поля для движения, по правой для стрельбы. Прижмите палец справа без движения для автоматического прицела.</p>
+    <h3>Управление</h3><p>Ходите на WASD. Цельтесь мышью и удерживайте левую кнопку для стрельбы. Стрелки тоже стреляют. На телефоне ведите пальцем слева, чтобы идти и поворачиваться. Отпустите палец, чтобы остановиться и сохранить направление. Удерживайте справа «Огонь», чтобы стрелять прямо перед собой.</p>
     <p>E — взять предмет или открыть ящик со знаком «+». R — перезарядить. После последнего патрона вы достанете запасной пистолет. Q — аптечка (+60 здоровья). Пробел — бросить гранату по прицелу. F — отвлечь орду огнём на 10 секунд. Esc — пауза.</p>
     <h3>Как выжить</h3><p>Ночью враги быстрее. Уклоняйтесь от зелёной кислоты плевальщиков. Громилы в красном ломают баррикады. Пули через стены и целые баррикады не проходят.</p>
     <p>Припасы подбираются на ходу. Меняйте пистолет на дробовик, автомат, карабин или пулемёт кнопкой E. Клавиша G оставляет оружие напарнику. Если друг упал, подойдите и удерживайте E или «Поднять» две секунды. Если все упали, вылазка окончена.</p>

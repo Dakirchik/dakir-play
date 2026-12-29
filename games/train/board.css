@@ -77,7 +77,6 @@ body:has(.onRails){overflow:hidden}
   border-radius:50%;
 }
 #trainStage i span{width:36px;height:36px;border-radius:50%;background:#fffa}
-#trainStage #trainAim span{background:#ffbf78ce}
 #trainCurtain{position:absolute;inset:0;display:grid;place-content:center;text-align:center;gap:14px;background:#100b21ba;font-size:1.6rem}
 .trainTools{position:absolute;top:76px;left:14px;gap:6px;justify-content:start;padding:0;flex-wrap:wrap;max-width:calc(100% - 180px)}
 #trainGame.onRails .trainTools button{box-shadow:0 2px 6px #100a2555}

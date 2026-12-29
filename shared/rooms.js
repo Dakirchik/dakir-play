@@ -1,7 +1,8 @@
 // The directory has a separate peer group. Only the host advertises a room.
 const roomDirectory=(()=>{
-  let group,feed,heartbeat,listing,viewer,hasPeers=false
-  const rows=new Map()
+  let group,feed,heartbeat,listing,viewer
+  let openedAt=0,lastReply=0,hiddenAt=0,resumeTimer,retryAfter=8000
+  const rows=new Map(),peers=new Set()
   const send=(data,target)=>{
     if(!feed) return
     feed.send(data,target?{target}:{}).catch(()=>{})
@@ -10,42 +11,89 @@ const roomDirectory=(()=>{
     if(listing) send(listing,target)
     else if(viewer) send({type:'browse'},target)
   }
-  function shutdown(){
+  function disconnect(){
+    clearTimeout(resumeTimer)
     clearInterval(heartbeat)
-    group?.leave().catch(()=>{})
+    const previous=group
     group=feed=null
+    peers.clear()
+    previous?.leave().catch(()=>{})
+  }
+  function shutdown(){
+    disconnect()
     rows.clear()
-    hasPeers=false
+    retryAfter=8000
   }
   function refresh(){
     const now=Date.now()
     for(const [id,row] of rows){
       if(now-row.seen>45000) rows.delete(id)
     }
-    viewer?.([...rows.values()],hasPeers)
+    viewer?.([...rows.values()],peers.size>0)
   }
+  function reconnect(){
+    disconnect()
+    if(!join()) return false
+    announce()
+    refresh()
+    return true
+  }
+  // Mobile browsers suspend timers and sockets independently while the page is hidden.
+  // Request fresh listings first. Rebuild stale discovery without touching the game.
+  function resume(){
+    if(!group || document.hidden) return
+    const now=Date.now()
+    if(hiddenAt && now-hiddenAt>15000 && !peers.size){
+      hiddenAt=0
+      reconnect()
+      return
+    }
+    hiddenAt=0
+    announce()
+    refresh()
+    clearTimeout(resumeTimer)
+    resumeTimer=setTimeout(()=>{
+      if(!group || document.hidden || lastReply>=now) return
+      if(viewer||peers.size) reconnect()
+    },4500)
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden) hiddenAt=Date.now()
+    else resume()
+  })
+  window.addEventListener('pageshow',resume)
+  window.addEventListener('online',()=>{
+    if(group) reconnect()
+  })
   function join(){
     if(group) return true
     if(!window.PlayDiscovery || !window.crypto?.subtle) return false
     try {
       const current=PlayDiscovery.joinRoom({
         appId:'dakir-play-catalog-v1',identity:'none',maxReceiveBytes:2048,
-        relayConfig:{redundancy:3,warnOnRelayFailure:false}
+        relayConfig:{redundancy:6,warnOnRelayFailure:false}
       },'rooms')
       group=current
+      openedAt=Date.now()
+      lastReply=0
       feed=current.makeAction('catalog')
       current.onPeerJoin(({peerId})=>{
         if(group!==current) return
-        hasPeers=true
+        peers.add(peerId)
         announce(peerId)
       })
       current.onPeerLeave(({peerId})=>{
-        if(group===current && rows.delete(peerId)) refresh()
+        if(group!==current) return
+        peers.delete(peerId)
+        if(rows.delete(peerId)) refresh()
       })
       feed.onMessage((data,{peerId})=>{
         if(group!==current || !data) return
         if(listing){
-          if(data.type==='browse') announce(peerId)
+          if(data.type==='browse'){
+            lastReply=Date.now()
+            announce(peerId)
+          }
           return
         }
         if(!viewer) return
@@ -61,13 +109,25 @@ const roomDirectory=(()=>{
         if(!rows.has(peerId) && rows.size>=100) return
         if(data.players.some(name=>typeof name!=='string')) return
         const players=data.players.map(name=>playerName(name) || 'Игрок')
+        lastReply=Date.now()
+        retryAfter=8000
+        for(const [other,row] of rows){
+          if(other!==peerId && row.code===data.code) rows.delete(other)
+        }
         rows.set(peerId,{code:data.code,players,check:data.check,seen:Date.now()})
         refresh()
       })
       heartbeat=setInterval(()=>{
-        if(listing) announce()
-        else refresh()
-      },12000)
+        if(!listing) refresh()
+        if(!listing && document.hidden) return
+        // A browse packet may be lost during negotiation. Keep asking while open.
+        if(viewer && !rows.size && Date.now()-Math.max(openedAt,lastReply)>=retryAfter){
+          retryAfter=Math.min(64000,retryAfter*2)
+          reconnect()
+          return
+        }
+        announce()
+      },8000)
       return true
     } catch {shutdown();return false}
   }
@@ -75,6 +135,8 @@ const roomDirectory=(()=>{
     refresh,
     watch(callback){
       viewer=callback
+      retryAfter=8000
+      if(group && !rows.size && !listing) return reconnect()
       if(!join()) return false
       announce()
       refresh()

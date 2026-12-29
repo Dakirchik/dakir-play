@@ -185,7 +185,7 @@ function railView(canvas){
       dot(x,y+2,7,color);box(x-2,y-8,7,6,color)
     } else label('F',x,y+6,color,16)
   }
-  function draw(s,id,dt){
+  function draw(s,id,dt,firing=false){
     const rect=canvas.getBoundingClientRect()
     const ratio=Math.min(devicePixelRatio,1.75)
     if(!rect.width || !rect.height) return
@@ -332,7 +332,7 @@ function railView(canvas){
     if(matchMedia('(pointer:coarse)').matches){
       for(const [x,name] of [[64,'Идти'],[W-64,'Огонь']]){
         const y=H-Math.min(88,H*.24)
-        dot(x,y,41,'#19152b7d')
+        dot(x,y,41,x!==64&&firing?'#d65f2aaf':'#19152b7d')
         g.strokeStyle='#ffffff88';g.lineWidth=1.5
         g.beginPath();g.arc(x,y,41,0,7);g.stroke()
         dot(x,y,15,x===64?'#8bffdfcc':'#ffb86bcc')

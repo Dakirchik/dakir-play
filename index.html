@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="shared/room-chat.css?v=chat4">
 <link rel="stylesheet" href="games/safe/board.css?v=play3">
 <link rel="stylesheet" href="games/caravan/board.css?v=spacing4">
-<link rel="stylesheet" href="games/train/board.css?v=rail1">
+<link rel="stylesheet" href="games/train/board.css?v=rail2">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
 <a class="brand" href="./" aria-label="DAKIR Play"><img id="logo" src="shared/assets/logos/logo-dark.svg" width="124" alt="DAKIR"><span>Play</span></a>
@@ -238,7 +238,7 @@
   <div id="trainIntro">
     <h2 id="trainIntroTitle"></h2>
     <p id="trainIntroText"></p>
-    <p class="railKeys"><span>WASD — движение<br>Мышь — стрельба<br>E — взять предмет или включить генератор</span><span>Ведите пальцем слева, чтобы идти. Удерживайте палец справа, чтобы стрелять. У цели появится кнопка действия.</span></p>
+    <p class="railKeys"><span>WASD — движение<br>Мышь — стрельба<br>E — взять предмет или включить генератор</span><span>Слева двигайтесь и поворачивайтесь. Удерживайте «Огонь» справа, чтобы стрелять перед собой. У цели появится кнопка действия.</span></p>
     <button id="trainStart" class="primary" type="button"></button>
   </div>
   <div class="trainHud">
@@ -247,7 +247,7 @@
   </div>
   <div id="trainStage">
     <canvas id="trainField" aria-label="Станция. Движение WASD, стрельба мышью или стрелками."></canvas>
-    <div id="trainLesson" aria-live="polite" hidden></div><i id="trainMove" hidden><span></span></i><i id="trainAim" hidden><span></span></i>
+    <div id="trainLesson" aria-live="polite" hidden></div><i id="trainMove" hidden><span></span></i>
     <div id="trainCurtain" hidden><strong id="trainReason"></strong><button type="button" class="primary" id="trainResume">Продолжить</button></div>
   </div>
   <div class="trainTools">
@@ -394,7 +394,7 @@
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js?v=chat4"></script><script src="shared/network.js?v=chat4"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=chat4"></script><script src="shared/rooms.js?v=chat4"></script><script src="shared/room-session.js?v=chat4"></script><script src="shared/restart.js?v=play3"></script><script src="shared/room-chat.js?v=chat4"></script><script src="games/battle/game.js?v=chat4"></script><script src="games/merge/game.js?v=play3"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js?v=chat4"></script><script src="shared/network.js?v=chat4"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=chat4"></script><script src="shared/rooms.js?v=mobile1"></script><script src="shared/room-session.js?v=chat4"></script><script src="shared/restart.js?v=play3"></script><script src="shared/room-chat.js?v=chat4"></script><script src="games/battle/game.js?v=chat4"></script><script src="games/merge/game.js?v=play3"></script>
 <script src="games/solitaire/game.js?v=rules4"></script>
 <script src="shared/turn-room.js?v=chat4"></script>
 <script src="games/squares/game.js?v=play3"></script>
@@ -402,6 +402,6 @@
 <script src="games/safe/game.js?v=play3"></script>
 <script src="games/caravan/game.js?v=play3"></script>
 <script src="games/train/simulation.js?v=rail1"></script>
-<script src="games/train/art.js?v=rail1"></script>
-<script src="games/train/game.js?v=rail1"></script>
+<script src="games/train/art.js?v=rail2"></script>
+<script src="games/train/game.js?v=rail2"></script>
 </html>
