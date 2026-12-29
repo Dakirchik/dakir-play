@@ -15,7 +15,7 @@ function confirmGameRestart({local,accepting=false,confirm}){
 }
 
 // Show the outcome once per round, but keep the rematch controls in sync.
-function gameResult({hasBoard=true}={}){
+function gameResult({hasBoard=true,closable=false,caption='Партия окончена'}={}){
   const screen=$('gameResult'),action=$('resultAction')
   let shown=false
   return function update(done,title,detail,playAgain,disabled=false,label='Сыграть ещё',victory=false){
@@ -24,10 +24,10 @@ function gameResult({hasBoard=true}={}){
       shown=false
       return
     }
+    $('resultCaption').textContent=caption
     $('resultTitle').textContent=title
     $('resultDetail').textContent=detail
-    // Keep a way out on touch screens while waiting for the other player.
-    $('resultClose').hidden=!hasBoard && !disabled
+    $('resultClose').hidden=!(hasBoard || closable || disabled)
     $('resultClose').textContent=hasBoard?'Посмотреть поле':'Закрыть'
     action.textContent=label
     action.disabled=disabled

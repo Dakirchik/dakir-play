@@ -1,7 +1,7 @@
 {
   const title='Последний рейс',storage='train-'
   const el=name=>$('train'+name)
-  const chat=createRoomChat('train','Напарник'),result=gameResult({hasBoard:false})
+  const chat=createRoomChat('train','Напарник'),result=gameResult({hasBoard:false,closable:true,caption:'Итоги задания'})
   const canvas=el('Field')
   const idle=()=>({x:0,y:0,a:-Math.PI/2,fire:false,use:false})
   const keys=new Set()
@@ -86,7 +86,7 @@
     const quiet=s.mission==='stealth'
     const aboard=done && !quiet && s.phase==='won'
     const nextLabel=aboard?'Дальше: тихий маршрут':quiet && s.campaign && s.phase==='lost'?'Повторить тихий маршрут':
-      quiet && s.campaign?'Начать новый рейс':'Сыграть ещё'
+      quiet && s.campaign?'Начать новый рейс':s.phase==='lost'?'Повторить задание':'Начать задание заново'
     const asked=votes[id],label=asked?'Ждём напарника':done?nextLabel:solo?'Начать вылазку':'Я готов'
     el('Game').classList.toggle('onRails',active)
     el('Game').classList.toggle('stealthRun',quiet)
@@ -107,10 +107,10 @@
     el('Curtain').hidden=!active||(!paused&&!peerPaused)
     el('Resume').hidden=!paused
     el('Reason').textContent=paused?'Пауза':'Напарник взял паузу'
-    el('IntroText').textContent=done?summary():blocked?'Когда оба игрока подключатся, подтвердите готовность.':
+    const detail=!done?'':aboard?'Поезд увёз вас со станции, но остановился у ремонтного тоннеля. Теперь нужно тихо пройти служебное крыло. '+summary():summary()
+    el('IntroText').textContent=done?detail:blocked?'Когда оба игрока подключатся, подтвердите готовность.':
       quiet?'В служебном крыле остался журнал диспетчера. Найдите вход, достаньте реле и восстановите питание, затем заберите журнал, чтобы пройти через шлюз.':
       'Зомби уже на станции. Чтобы вызвать поезд, восстановите питание. Сначала подберите светящийся предохранитель слева от вас.'
-    const detail=!done?'':aboard?'Поезд увёз вас со станции, но остановился у ремонтного тоннеля. Теперь нужно тихо пройти служебное крыло. '+summary():summary()
     if(!running()) sound.silence()
     result(done,s.phase==='won'?(aboard?'Поезд отправился':'Вы спаслись!'):'Вылазка сорвалась',detail,play,blocked||asked,label,s.phase==='won')
   }

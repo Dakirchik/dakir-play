@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="shared/room-chat.css?v=chat4">
 <link rel="stylesheet" href="games/safe/board.css?v=play3">
 <link rel="stylesheet" href="games/caravan/board.css?v=spacing4">
-<link rel="stylesheet" href="games/train/board.css?v=service-wing">
+<link rel="stylesheet" href="games/train/board.css?v=mission-dock">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
 <a class="brand" href="./" aria-label="DAKIR Play"><img id="logo" src="shared/assets/logos/logo-dark.svg" width="124" alt="DAKIR"><span>Play</span></a>
@@ -258,7 +258,7 @@
     <button id="trainFire" type="button" aria-label="Огонь">Огонь</button>
     <div id="trainLoadout" aria-label="Оружие и боезапас">
       <strong id="trainWeapon"></strong>
-      <span><b id="trainRounds"></b> в магазине · <b id="trainReserve"></b> в запасе</span>
+      <span class="trainLoadoutAmmo">Магазин <b id="trainRounds"></b> · Запас <b id="trainReserve"></b></span>
       <small id="trainReload" role="status" hidden>Перезарядка…</small>
     </div>
     <button id="trainAmmo" class="trainTool" type="button" data-key="R" aria-label="Перезарядить"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6m2-11v5h-5"/></svg><span>Перезарядить</span></button>
@@ -382,7 +382,7 @@
 </section>
 <dialog id="gameResult" aria-labelledby="resultTitle" aria-describedby="resultDetail">
   <div class="resultCard">
-    <p>Партия окончена</p>
+    <p id="resultCaption">Партия окончена</p>
     <h2 id="resultTitle"></h2>
     <p id="resultDetail"></p>
     <button id="resultAction" type="button" class="primary">Сыграть ещё</button>
@@ -406,7 +406,7 @@
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js?v=chat4"></script><script src="shared/network.js?v=chat4"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=chat4"></script><script src="shared/rooms.js?v=mobile1"></script><script src="shared/room-session.js?v=chat4"></script><script src="shared/restart.js?v=outcome1"></script><script src="shared/room-chat.js?v=chat4"></script><script src="games/battle/game.js?v=chat4"></script><script src="games/merge/game.js?v=play3"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js?v=chat4"></script><script src="shared/network.js?v=chat4"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=chat4"></script><script src="shared/rooms.js?v=mobile1"></script><script src="shared/room-session.js?v=chat4"></script><script src="shared/restart.js?v=outcome2"></script><script src="shared/room-chat.js?v=chat4"></script><script src="games/battle/game.js?v=chat4"></script><script src="games/merge/game.js?v=play3"></script>
 <script src="games/solitaire/game.js?v=rules4"></script>
 <script src="shared/turn-room.js?v=chat4"></script>
 <script src="games/squares/game.js?v=play3"></script>
@@ -416,5 +416,5 @@
 <script src="games/train/simulation.js?v=service-wing"></script>
 <script src="games/train/art.js?v=service-wing"></script>
 <script src="games/train/audio.js?v=loadout-mix"></script>
-<script src="games/train/game.js?v=service-wing"></script>
+<script src="games/train/game.js?v=mission-dock"></script>
 </html>
