@@ -221,7 +221,39 @@ h2{gap:10px;margin:0}
   .cover.illustrated{background:linear-gradient(90deg,#120b1f 36%,#120b1fc4 50%,transparent 82%),var(--art) right center / auto 100% no-repeat,#120b1f}
 }
 @media(max-width:639px){
-  .cover.illustrated{background-size:cover,max(100%,315px) auto;background-position:center,center -5.5vw}
   .cover .actions{align-items:stretch}
   .cover .actions .btn{width:100%}
+}
+
+.cover h3{margin-bottom:var(--space-3)}
+.coverSummary{
+  width:min(48%,46ch);
+  margin:0 0 var(--space-5);
+  color:#f4efff;
+  line-height:1.5;
+  text-shadow:0 1px 5px #09051b;
+  text-wrap:pretty;
+}
+@media(min-width:640px) and (max-width:980px){
+  .cover{height:auto;min-height:340px;padding-block:24px}
+  .coverSummary{width:50%;font-size:.95rem;margin-bottom:16px}
+  .cover[data-game="B"]{background-image:linear-gradient(90deg,#120b1fe8 5%,#120b1f8a 48%,transparent 87%),url(games/battle/cover.png)}
+}
+@media(max-width:639px){
+  .cover{
+    height:auto;
+    min-height:420px;
+    padding-top:190px;
+    background-size:cover,auto 220px;
+    background-image:linear-gradient(0deg,#100922 calc(100% - 155px),transparent calc(100% - 222px)),url(games/battle/cover.png);
+  }
+  .cover.illustrated{
+    background-size:cover,max(100%,320px) auto;
+    background-position:center,center -7vw;
+    background-image:linear-gradient(0deg,#100922 calc(100% - 160px),transparent calc(100% - 225px)),var(--art);
+  }
+  .coverSummary{width:100%;font-size:.925rem;margin-bottom:16px}
+  .cover h3{margin:6px 0 10px}
+  .cover .actions{width:100%}
+  .cover .actions button,.cover .actions a{width:100%}
 }

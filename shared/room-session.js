@@ -1,8 +1,31 @@
 // Wrap both connection paths without exposing game state to the transport.
 function createRoomSession({code,title,host,seat,guest,onState,onOpen,onMessage}){
   let link,manualInvite,reopenTimer,attempt=0
+  const options=roomOptions(code)
   const state={guest,online:false,registered:false,error:''}
-  const notify=()=>onState({...state,manual:!!manualInvite})
+  const publish=host && options?.owner && options.listed
+  let guestName='',advertised=false,leaving=false
+  function updateListing(){
+    if(!publish || leaving) return
+    if(!state.registered || state.error || manualInvite || (state.guest && !state.online)){
+      if(advertised) roomDirectory.withdraw()
+      advertised=false
+      return
+    }
+    const names=[playerName($('nickname').value) || 'Игрок 1']
+    if(state.online) names.push(guestName || 'Игрок 2')
+    advertised=roomDirectory.advertise(code,names,options.check)
+    if(!advertised && $('roomVisibility')) $('roomVisibility').textContent='Каталог недоступен. Передайте приглашение другу.'
+  }
+  if(publish){
+    $('nickname').addEventListener('change',updateListing)
+    window.addEventListener('pagehide',()=>roomDirectory.withdraw())
+    window.addEventListener('pageshow',updateListing)
+  }
+  const notify=()=>{
+    onState({...state,manual:!!manualInvite})
+    updateListing()
+  }
   const invite=()=>showInvite(code,title)
 
   function disconnect(){
@@ -35,8 +58,19 @@ function createRoomSession({code,title,host,seat,guest,onState,onOpen,onMessage}
         closeConnectionDialog()
         notify()
         onOpen()
+        if(!host && options?.fromCatalog) link?.send({type:'catalog-name',name:playerName($('nickname').value)})
       },
-      receive(data){if(active()) onMessage(data)},
+      receive(data){
+        if(!active()) return
+        if(data?.type==='catalog-name'){
+          if(publish && state.online && !guestName){
+            guestName=playerName(data.name)
+            updateListing()
+          }
+          return
+        }
+        onMessage(data)
+      },
       offline(){
         if(!active()) return
         state.online=false
@@ -49,19 +83,23 @@ function createRoomSession({code,title,host,seat,guest,onState,onOpen,onMessage}
       },
       error(reason){
         if(!active()) return
-        state.error=reason
+        state.error=!host && keyRequired(code)?'Не удалось войти. Проверьте ключ и доступность комнаты. '+reason:reason
         state.online=false
         manualInvite=null
         closeConnectionDialog()
         notify()
       }
     }
+    if(keyRequired(code) && (!options?.address || !options.manualKey)){
+      events.error('Введите ключ комнаты ещё раз.')
+      return
+    }
     if(!manual){
-      link=connectRoom(code,host,seat,events)
+      link=connectRoom(options?.address || code,host,seat,events)
       return
     }
     try {
-      link=directRoom(code,host,seat,events)
+      link=directRoom(code,host,seat,events,options?.manualKey)
       state.error='Прямое соединение · '+code
       manualInvite=directInvite(code,host,link,incoming)
       notify()
@@ -73,6 +111,13 @@ function createRoomSession({code,title,host,seat,guest,onState,onOpen,onMessage}
     send(data){if(state.online) link?.send(data)},
     openDirect(){if(!state.online) return manualInvite?manualInvite():connect(true)},
     leave(){
+      leaving=true
+      if(publish){
+        $('nickname').removeEventListener('change',updateListing)
+        window.removeEventListener('pageshow',updateListing)
+        roomDirectory.withdraw()
+      }
+      roomSettings(code).clear()
       if(state.online) link?.send({type:'leave'})
       disconnect()
     }

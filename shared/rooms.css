@@ -1,0 +1,48 @@
+.roomSetup,.roomSetup label,.roomTools,.roomLine{
+  display:flex;
+  gap:var(--space-2);
+}
+.roomSetup,.roomSetup label{flex-direction:column;align-items:stretch}
+.roomSetup{gap:var(--space-4)}
+.roomSetup label{font-weight:600}
+.roomSetup .roomCheck{flex-direction:row;align-items:center;cursor:pointer}
+.roomCheck input{height:20px;min-height:0;accent-color:var(--action);flex:none;margin:0}
+.roomSetup input{min-width:0;width:100%}
+.roomSetup .roomCheck input{width:20px}
+.roomSetup small,.roomNote,.roomAccessNote,#catalogStatus{font-size:.875rem;line-height:1.55;color:var(--muted);font-weight:400}
+.roomAccessNote{color:var(--accent);font-weight:600}
+.roomSetup .roomNote{margin:0}
+.roomError{color:var(--danger);overflow-wrap:anywhere}
+.roomError:empty,#roomList:empty{display:none}
+dialog[data-kind="room-list"]{width:min(94%,680px);max-height:90dvh;overscroll-behavior:contain}
+.roomTools,.roomLine{justify-content:space-between;align-items:center;flex-wrap:wrap}
+.roomTools select,.roomSetup select{flex:1;min-width:0;max-width:100%;font:inherit;border:1px solid var(--edge);background:var(--surface);color:var(--ink);border-radius:var(--radius-2);min-height:44px;padding:8px}
+#roomList{display:grid;gap:12px}
+.roomListing{padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);display:grid;gap:10px;overflow-wrap:anywhere}
+.roomListing h3{margin:0;font-size:1.15rem;letter-spacing:-.02em}
+.roomListing .roomLine span{font-size:.9rem}
+.roomListing summary{
+  cursor:pointer;
+  width:fit-content;
+  border:1px solid var(--edge);
+  border-radius:var(--radius-2);
+  padding:10px 14px;
+  min-height:44px;
+  font-size:.9rem;
+  font-weight:600;
+}
+.roomListing summary:hover{background:var(--tint)}
+.roomListing details[open] summary{margin-bottom:10px}
+.roomListing ul{margin:0;padding-inline-start:20px}
+.roomLine button{min-width:104px}
+.roomTools button{padding-inline:10px}
+.roomTools .primary{flex:1}
+#roomCode{font-size:clamp(1.05rem,5vw,1.75rem)}
+@media(max-width:480px){
+  .roomListing{padding:12px}
+  .roomListing summary{width:100%;text-align:center}
+  .roomSetup button,.roomLine button{width:100%}
+  .roomTools select{flex-basis:100%}
+  .roomTools button{flex:1}
+  .roomSetup input[type="password"]{font-size:1rem}
+}

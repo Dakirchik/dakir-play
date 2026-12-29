@@ -2,7 +2,7 @@
 // No shots or fleet coordinates are included in these connection messages.
 function parseSignal(text){
   if(typeof text!=='string' || text.length>16000) return null
-  const match=text.trim().split('#').at(-1).match(/^P1\.([A-HJ-NP-Z2-9]{8})\.(offer|answer)\.([A-HJ-NP-Z2-9]{24})\.([a-z0-9_-]+)$/i)
+  const match=text.trim().split('#').at(-1).match(/^P1\.([A-HJ-NP-Z2-9]{8,9})\.(offer|answer)\.([A-HJ-NP-Z2-9]{24})\.([a-z0-9_-]+)$/i)
   if(!match) return null
   return {code:match[1].toUpperCase(),type:match[2].toLowerCase(),token:match[3],payload:match[4]}
 }
@@ -38,7 +38,7 @@ async function decodeDescription(payload){
   }
 }
 
-function directRoom(code,host,seat,events){
+function directRoom(code,host,seat,events,manualKey){
   const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]})
   let channel,closed=false,timeout,token,release
   function stop(){
@@ -81,6 +81,19 @@ function directRoom(code,host,seat,events){
     if(pc.connectionState==='failed') failed()
   }
 
+  // The manual fallback must also require the key, even with a copied offer.
+  async function protect(payload,type,token,decrypt=false){
+    if(!manualKey) return payload
+    const bytes=Uint8Array.from(manualKey.match(/../g),part=>parseInt(part,16))
+    const key=await crypto.subtle.importKey('raw',bytes,'AES-GCM',false,['encrypt','decrypt'])
+    const encoder=new TextEncoder()
+    const data=decrypt?Uint8Array.from(atob(payload.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0)):encoder.encode(payload)
+    const iv=decrypt?data.slice(0,12):crypto.getRandomValues(new Uint8Array(12))
+    const params={name:'AES-GCM',iv,additionalData:encoder.encode([code,type,token].join('.'))}
+    if(decrypt) return new TextDecoder().decode(await crypto.subtle.decrypt(params,key,data.slice(12)))
+    const encrypted=await crypto.subtle.encrypt(params,key,data)
+    return btoa(String.fromCharCode(...iv,...new Uint8Array(encrypted))).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'')
+  }
   async function create(){
     await pc.setLocalDescription(host?await pc.createOffer():await pc.createAnswer())
     // Send all candidates in a single message even on networks which block STUN.
@@ -99,12 +112,14 @@ function directRoom(code,host,seat,events){
     if(closed) return
     const {type,sdp}=pc.localDescription
     if(!sdp.includes('a=candidate:')) throw Error()
-    return ['P1',code,type,host?generate(24):seat,await encodeDescription(sdp)].join('.')
+    const id=host?generate(24):seat
+    const payload=await protect(await encodeDescription(sdp),type,id)
+    return ['P1',code,type,id,payload].join('.')
   }
   async function apply(signal){
     if(signal?.code!==code || signal.type!==(host?'answer':'offer')) throw Error('room')
     if(host && !events.accept(signal.token)) throw Error('occupied')
-    const sdp=await decodeDescription(signal.payload)
+    const sdp=await decodeDescription(await protect(signal.payload,signal.type,signal.token,true))
     if(closed) return
     await pc.setRemoteDescription({type:signal.type,sdp})
     token=signal.token

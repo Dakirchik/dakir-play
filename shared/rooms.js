@@ -1,0 +1,311 @@
+// The directory has a separate peer group. Only the host advertises a room.
+const roomDirectory=(()=>{
+  let group,feed,heartbeat,listing,viewer,hasPeers=false
+  const rows=new Map()
+  const send=(data,target)=>{
+    if(!feed) return
+    feed.send(data,target?{target}:{}).catch(()=>{})
+  }
+  function announce(target){
+    if(listing) send(listing,target)
+    else if(viewer) send({type:'browse'},target)
+  }
+  function shutdown(){
+    clearInterval(heartbeat)
+    group?.leave().catch(()=>{})
+    group=feed=null
+    rows.clear()
+    hasPeers=false
+  }
+  function refresh(){
+    const now=Date.now()
+    for(const [id,row] of rows){
+      if(now-row.seen>45000) rows.delete(id)
+    }
+    viewer?.([...rows.values()],hasPeers)
+  }
+  function join(){
+    if(group) return true
+    if(!window.PlayDiscovery || !window.crypto?.subtle) return false
+    try {
+      const current=PlayDiscovery.joinRoom({
+        appId:'dakir-play-catalog-v1',identity:'none',maxReceiveBytes:2048,
+        relayConfig:{redundancy:3,warnOnRelayFailure:false}
+      },'rooms')
+      group=current
+      feed=current.makeAction('catalog')
+      current.onPeerJoin(({peerId})=>{
+        if(group!==current) return
+        hasPeers=true
+        announce(peerId)
+      })
+      current.onPeerLeave(({peerId})=>{
+        if(group===current && rows.delete(peerId)) refresh()
+      })
+      feed.onMessage((data,{peerId})=>{
+        if(group!==current || !data) return
+        if(listing){
+          if(data.type==='browse') announce(peerId)
+          return
+        }
+        if(!viewer) return
+        if(data.type==='closed'){
+          if(rows.delete(peerId)) refresh()
+          return
+        }
+        if(data.type!=='listing' || typeof data.code!=='string' || !validRoomCode(data.code)) return
+        if(!Array.isArray(data.players) || data.players.length<1 || data.players.length>2) return
+        if(keyRequired(data.code)){
+          if(typeof data.check!=='string' || !/^[0-9a-f]{64}$/.test(data.check)) return
+        } else if(data.check!==undefined) return
+        if(!rows.has(peerId) && rows.size>=100) return
+        if(data.players.some(name=>typeof name!=='string')) return
+        const players=data.players.map(name=>playerName(name) || 'Игрок')
+        rows.set(peerId,{code:data.code,players,check:data.check,seen:Date.now()})
+        refresh()
+      })
+      heartbeat=setInterval(()=>{
+        if(listing) announce()
+        else refresh()
+      },12000)
+      return true
+    } catch {shutdown();return false}
+  }
+  return {
+    refresh,
+    watch(callback){
+      viewer=callback
+      if(!join()) return false
+      announce()
+      refresh()
+      return true
+    },
+    stopWatching(){
+      if(!viewer) return
+      viewer=null
+      if(!listing) shutdown()
+    },
+    advertise(code,players,check){
+      listing={type:'listing',code,players,check}
+      if(!join()){
+        listing=null
+        return false
+      }
+      announce()
+      return true
+    },
+    withdraw(){
+      if(listing) send({type:'closed'})
+      listing=null
+      shutdown()
+    }
+  }
+})()
+
+// A keyed invitation has nine characters. Its public code is never the network address.
+const keyRequired=code=>code.length===9
+function validRoomCode(code){
+  return /^[A-HJ-NP-Z2-9]{8,9}$/.test(code) && games.get(code[0])?.rooms
+}
+async function roomCredentials(code,key){
+  const utf8=new TextEncoder()
+  const material=await crypto.subtle.importKey('raw',utf8.encode(key),'PBKDF2',false,['deriveBits'])
+  const secret=await crypto.subtle.deriveBits({
+    name:'PBKDF2',hash:'SHA-256',salt:utf8.encode('play-room-v1:'+code),iterations:600000
+  },material,512)
+  const hex=bytes=>Array.from(new Uint8Array(bytes),b=>b.toString(16).padStart(2,'0')).join('')
+  // The directory receives only a verifier. Keep both connection secrets in this tab.
+  const manual=secret.slice(32)
+  return {
+    address:code+'-'+hex(secret.slice(0,32)),
+    check:hex(await crypto.subtle.digest('SHA-256',manual)),
+    manualKey:hex(manual)
+  }
+}
+const roomSettings=code=>gameSave('play-room-options-'+code,'session')
+let currentRoomOptions
+function roomOptions(code){
+  if(currentRoomOptions?.code===code) return currentRoomOptions
+  const saved=roomSettings(code).read()
+  return saved?.code===code?saved:null
+}
+function rememberRoom(code,options){
+  currentRoomOptions={code,...options}
+  roomSettings(code).write(currentRoomOptions)
+}
+function accessLabel(locked){
+  return locked?'🔒 С ключом':'🔓 Без ключа'
+}
+function configureRoom(prefix){
+  dialog(`<h2>Создать комнату</h2>
+    <p>Два места · для игры по сети</p>
+    <form class="roomSetup" id="createSettings">
+      <label>Игра<select id="roomGame"></select></label>
+      <label>Ваш ник<input id="creatorName" maxlength="20" placeholder="Игрок" autocomplete="nickname"></label>
+      <label class="roomCheck"><input id="listed" type="checkbox">Показывать в списке комнат</label>
+      <p class="roomNote" id="visibilityNote"></p>
+      <label class="roomCheck"><input id="locked" type="checkbox">Вход по ключу</label>
+      <label id="keyField" hidden>Ключ комнаты
+        <input id="newKey" type="password" minlength="6" maxlength="80" autocomplete="new-password" placeholder="От 6 символов">
+        <small>Придумайте отдельную фразу для игры. Передайте её другу отдельно от приглашения.</small>
+      </label>
+      <div role="alert" class="roomError"></div>
+      <button class="primary" type="submit">Создать комнату</button>
+    </form>`,'setup-room')
+  for(const [id,game] of games) if(game.rooms) $('roomGame').add(new Option(game.title,id))
+  if(prefix) $('roomGame').value=prefix
+  const form=$('createSettings'),listed=$('listed'),locked=$('locked'),key=$('newKey')
+  $('creatorName').value=$('nickname').value
+  listed.onchange=()=>{
+    $('visibilityNote').textContent=listed.checked?
+      'В каталоге будут видны игра и ники участников. При прямом соединении другие участники каталога могут видеть ваш IP-адрес.':
+      'Только по приглашению. Комната останется вне списка.'
+  }
+  listed.onchange()
+  locked.onchange=()=>{
+    $('keyField').hidden=!locked.checked
+    key.required=locked.checked
+    if(locked.checked) key.focus()
+    else key.value=''
+  }
+  form.onsubmit=async e=>{
+    e.preventDefault()
+    const secret=locked.checked?key.value:''
+    if(locked.checked && secret.trim().length<6) return roomError(form,'Введите ключ длиной от 6 символов.')
+    const code=$('roomGame').value+generate(secret?8:7)
+    const nickname=playerName($('creatorName').value)
+    const publish=listed.checked
+    form.querySelector('[type=submit]').disabled=true
+    try {
+      const credentials=secret?await roomCredentials(code,secret):{}
+      if(!form.isConnected || !$('modal').open) return
+      $('nickname').value=nickname
+      $('nickname').dispatchEvent(new Event('change'))
+      rememberRoom(code,{...credentials,listed:publish,owner:true})
+    } catch {return roomError(form,'Для входа по ключу откройте игру по HTTPS в современном браузере.')}
+    openGame(code,true)
+  }
+}
+function roomError(form,message){
+  form.querySelector('.roomError').textContent=message
+  form.querySelector('button[type="submit"]').disabled=false
+}
+function requestKey(code,check,offer=null){
+  dialog(`<h2>🔒 Вход по ключу</h2><p id="keyTitle"></p>
+    <form id="keyEntry" class="roomSetup">
+      <label>Ключ комнаты<input id="joinKey" type="password" maxlength="80" autocomplete="off" required></label>
+      <div role="alert" class="roomError"></div>
+      <button type="submit" class="primary">Войти</button>
+    </form>`,'join-key')
+  $('keyTitle').textContent=games.get(code[0]).title+' · '+code
+  const form=$('keyEntry'),input=$('joinKey')
+  $('modal').scrollTop=0
+  if(check){
+    const back=document.createElement('button')
+    back.type='button'
+    back.textContent='К списку комнат'
+    back.onclick=showRooms
+    form.append(back)
+  }
+  input.focus()
+  form.onsubmit=async event=>{
+    event.preventDefault()
+    form.querySelector('[type=submit]').disabled=true
+    try {
+      const access=await roomCredentials(code,input.value)
+      if(!form.isConnected || !$('modal').open) return
+      if(check && access.check!==check){
+        roomError(form,'Неверный ключ. Попробуйте ещё раз.')
+        input.select()
+        return
+      }
+      rememberRoom(code,{...access,fromCatalog:!!check})
+    } catch {return roomError(form,'Не удалось проверить ключ. Откройте игру по HTTPS.')}
+    openGame(code,false,false,offer)
+  }
+}
+function showRooms(){
+  dialog(`<h2>Комнаты</h2>
+    <p class="roomNote">В списке видны ники игроков. При прямом соединении участники каталога могут видеть ваш IP-адрес.</p>
+    <div class="roomTools">
+      <select id="roomFilter" aria-label="Игра"><option value="">Все игры</option></select>
+      <button id="refreshRooms" type="button">Обновить</button>
+      <button id="createFromRooms" type="button" class="primary">Создать</button>
+    </div>
+    <p id="catalogStatus" role="status"></p><div id="roomList"></div>
+    <p class="roomNote">Есть приглашение? Введите код на главной странице.</p>`,'room-list')
+  const filter=$('roomFilter'),list=$('roomList'),status=$('catalogStatus')
+  $('modal').scrollTop=0
+  for(const [prefix,game] of games) if(game.rooms) filter.add(new Option(game.title,prefix))
+  const entries=new Map()
+  let searching=true
+  function display(rows,connected){
+    if(!list.isConnected || !$('modal').open) return
+    const visible=rows.filter(row=>!filter.value || filter.value===row.code[0])
+    const keys=new Set(visible.map(row=>row.code))
+    for(const [code,el] of entries) if(!keys.has(code)){
+      el.remove()
+      entries.delete(code)
+    }
+    for(const row of visible){
+      let card=entries.get(row.code)
+      if(!card){
+        card=document.createElement('article')
+        card.className='roomListing'
+        card.innerHTML=`<div class="roomLine"><h3></h3><span></span></div>
+          <div class="roomLine"><span class="places"></span><button type="button" class="primary"></button></div>
+          <details><summary>Участники</summary><ul></ul></details>`
+        entries.set(row.code,card)
+        list.append(card)
+      }
+      const title=games.get(row.code[0]).title,full=row.players.length===2
+      card.querySelector('h3').textContent=title
+      card.querySelector('summary').setAttribute('aria-label','Участники · '+title+' · '+row.players[0])
+      card.querySelector('.roomLine span').textContent=accessLabel(keyRequired(row.code))
+      card.querySelector('.places').textContent='Свободно мест: '+(2-row.players.length)+' из 2'
+      const button=card.querySelector('button')
+      button.disabled=full
+      button.textContent=full?'Занята':'Войти'
+      button.onclick=()=>{
+        if(full) return
+        if(keyRequired(row.code)) return requestKey(row.code,row.check)
+        rememberRoom(row.code,{fromCatalog:true})
+        openGame(row.code,false)
+      }
+      const names=card.querySelector('ul')
+      names.replaceChildren()
+      for(const [i,name] of row.players.entries()){
+        const item=document.createElement('li')
+        item.textContent=name+(i?'':' · создатель')
+        names.append(item)
+      }
+    }
+    const label=visible.length?'Комнат в списке: '+visible.length:searching?'Ищем комнаты…':
+      connected?'Подходящих комнат пока нет.':'Комнаты пока не найдены. Проверьте сеть или создайте свою.'
+    if(status.textContent!==label) status.textContent=label
+  }
+  let timer
+  function scan(){
+    clearTimeout(timer)
+    searching=true
+    if(!roomDirectory.watch(display)){
+      status.textContent='Поиск недоступен. Откройте игру по HTTPS или войдите по коду.'
+      return
+    }
+    timer=setTimeout(()=>{searching=false;roomDirectory.refresh()},8500)
+  }
+  filter.onchange=()=>roomDirectory.refresh()
+  $('refreshRooms').onclick=scan
+  $('createFromRooms').onclick=()=>{
+    configureRoom(filter.value)
+    $('listed').checked=true
+    $('listed').onchange()
+    $('modal').scrollTop=0
+  }
+  $('modal').addEventListener('close',()=>{
+    clearTimeout(timer)
+    roomDirectory.stopWatching()
+  },{once:true})
+  scan()
+}
+$('browseRooms').onclick=showRooms

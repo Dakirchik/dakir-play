@@ -8,7 +8,8 @@
 <link rel="icon" href="shared/assets/icons/icon-32.png">
 <link rel="stylesheet" href="shared/tokens/nova.css">
 <link rel="stylesheet" href="shared/design-system/ui.css">
-<link rel="stylesheet" href="style.css?v=play3">
+<link rel="stylesheet" href="style.css?v=rooms2">
+<link rel="stylesheet" href="shared/rooms.css?v=rooms2">
 <link rel="stylesheet" href="games/battle/board.css?v=play3">
 <link rel="stylesheet" href="games/merge/board.css?v=spacing4">
 <link rel="stylesheet" href="games/solitaire/board.css?v=rules4">
@@ -29,6 +30,7 @@
 <section id="lobby">
   <h1>Игры</h1>
   <nav class="gameCategories" aria-label="Разделы каталога">
+    <button id="browseRooms" type="button" class="primary" aria-haspopup="dialog">Комнаты</button>
     <a class="btn" href="#games-for-two">Игры для двоих</a>
     <a class="btn" href="#games-for-one">Игры для одного</a>
   </nav>
@@ -51,37 +53,42 @@
     <article class="cover" data-game="B">
       <div class="details"><span data-icon="aim">Стратегия</span><span data-icon="clock">10–20 мин</span></div>
       <h3>Морской бой</h3>
+      <p class="coverSummary">Расставьте корабли, затем стреляйте по полю соперника. Кто первым потопит весь чужой флот, тот и победил.</p>
       <div class="actions">
-        <button id="create" class="primary" data-icon="add">Создать комнату</button>
+        <button id="create" aria-haspopup="dialog" class="primary" data-icon="add">Создать комнату</button>
         <button id="bot" type="button" data-icon="bot">С компьютером</button>
       </div>
     </article>
     <article class="cover illustrated" style="--art:url(games/squares/cover.webp)">
       <div class="details"><span data-icon="aim">Стратегия</span><span data-icon="clock">5–10 мин</span></div>
       <h3>Квадраты</h3>
+      <p class="coverSummary">Соединяйте соседние точки. Замкните квадрат, чтобы получить очко и сделать ещё один ход.</p>
       <div class="actions">
-        <button id="squaresCreate" type="button" class="primary" data-icon="add">Создать комнату</button>
+        <button id="squaresCreate" aria-haspopup="dialog" type="button" class="primary" data-icon="add">Создать комнату</button>
         <button id="squaresLocal" type="button">На одном устройстве</button>
       </div>
     </article>
     <article class="cover illustrated" style="--art:url(games/race/cover.webp)">
       <div class="details"><span data-icon="aim">Стратегия</span><span data-icon="clock">5–10 мин</span></div>
       <h3>Гонка с преградами</h3>
+      <p class="coverSummary">Посетите одну из трёх контрольных точек и первым дойдите до другого края поля. Преграды замедлят соперника.</p>
       <div class="actions">
-        <button id="raceCreate" type="button" class="primary" data-icon="add">Создать комнату</button>
+        <button id="raceCreate" aria-haspopup="dialog" type="button" class="primary" data-icon="add">Создать комнату</button>
         <button id="raceLocal" type="button">На одном устройстве</button>
       </div>
     </article>
     <article class="cover illustrated" style="--art:url(games/safe/cover.webp)">
       <div class="details"><span data-icon="aim">Кооперативная головоломка</span><span data-icon="clock">5–10 мин</span></div>
       <h3>Общий сейф</h3>
-      <div class="actions"><button id="safeCreate" type="button" class="primary" data-icon="add">Создать комнату</button></div>
+      <p class="coverSummary">Один игрок видит четыре символа со стрелками, второй — таблицу с цифрами. Обменяйтесь подсказками в чате и вместе подберите код за пять попыток.</p>
+      <div class="actions"><button id="safeCreate" aria-haspopup="dialog" type="button" class="primary" data-icon="add">Создать комнату</button></div>
     </article>
     <article class="cover illustrated" style="--art:url(games/caravan/cover.webp)">
       <div class="details"><span data-icon="aim">Торговая стратегия</span><span data-icon="clock">20–35 мин</span></div>
       <h3>Караваны</h3>
+      <p class="coverSummary">Загрузите товар на складе и продайте его на рынке. Выполняйте заказы, чтобы за 24 раунда заработать больше монет, чем соперник.</p>
       <div class="actions">
-        <button id="caravanCreate" type="button" class="primary" data-icon="add">Создать комнату</button>
+        <button id="caravanCreate" aria-haspopup="dialog" type="button" class="primary" data-icon="add">Создать комнату</button>
         <button id="caravanLocal" type="button">На одном устройстве</button>
       </div>
     </article>
@@ -91,11 +98,13 @@
     <article class="cover illustrated" style="--art:url(games/merge/cover.webp?v=illustrated)">
       <div class="details"><span data-icon="aim">Головоломка</span><span data-icon="clock">5–15 мин</span></div>
       <h3>Слияние</h3>
+      <p class="coverSummary">Сдвигайте плитки стрелками или свайпом. Две двойки дадут четвёрку, две четвёрки — восьмёрку. За каждое слияние вы получаете очки.</p>
       <div class="actions"><a class="btn primary" href="?game=merge">Играть</a></div>
     </article>
     <article class="cover illustrated" style="--art:url(games/solitaire/cover.webp?v=illustrated)">
       <div class="details"><span data-icon="aim">Пасьянс</span><span data-icon="clock">10–20 мин</span></div>
       <h3>Косынка и Паук</h3>
+      <p class="coverSummary">В «Косынке» разложите карты по мастям от туза до короля. В «Пауке» соберите восемь рядов от короля до туза.</p>
       <div class="actions"><a class="btn primary" href="?game=solitaire">Играть</a></div>
     </article>
   </section>
@@ -332,7 +341,7 @@
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js"></script><script src="shared/network.js"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=play3"></script><script src="shared/room-session.js"></script><script src="shared/restart.js?v=play3"></script><script src="shared/room-chat.js?v=play3"></script><script src="games/battle/game.js?v=play3"></script><script src="games/merge/game.js?v=play3"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js?v=rooms2"></script><script src="shared/network.js?v=rooms2"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=rooms2"></script><script src="shared/rooms.js?v=rooms2"></script><script src="shared/room-session.js?v=rooms2"></script><script src="shared/restart.js?v=play3"></script><script src="shared/room-chat.js?v=play3"></script><script src="games/battle/game.js?v=play3"></script><script src="games/merge/game.js?v=play3"></script>
 <script src="games/solitaire/game.js?v=rules4"></script>
 <script src="shared/turn-room.js?v=play3"></script>
 <script src="games/squares/game.js?v=play3"></script>

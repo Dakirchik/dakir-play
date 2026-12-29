@@ -77,18 +77,23 @@ function openGame(room,host,computer=false,offer=null){
     $('notice').textContent='Такой игры пока нет. Проверьте код приглашения.'
     return
   }
+  if(!computer){
+    const settings=roomOptions(room)
+    if(keyRequired(room) && (!settings?.address || (!host && settings.owner))) return requestKey(room,null,offer)
+    roomDirectory.stopWatching()
+  }
   const hash=computer?'':host?'host='+room:room
   history.replaceState(null,'',gameUrl(game.route,hash,computer?(game.localMode || 'solo'):''))
   launchGame(game,computer?'':room,host,computer,offer)
 }
-$('create').onclick=()=>openGame('B'+generate(7),true)
+$('create').onclick=()=>configureRoom('B')
 $('bot').onclick=()=>openGame('B',true,true)
-$('squaresCreate').onclick=()=>openGame('Q'+generate(7),true)
+$('squaresCreate').onclick=()=>configureRoom('Q')
 $('squaresLocal').onclick=()=>openGame('Q',true,true)
-$('raceCreate').onclick=()=>openGame('R'+generate(7),true)
+$('raceCreate').onclick=()=>configureRoom('R')
 $('raceLocal').onclick=()=>openGame('R',true,true)
-$('safeCreate').onclick=()=>openGame('V'+generate(7),true)
-$('caravanCreate').onclick=()=>openGame('C'+generate(7),true)
+$('safeCreate').onclick=()=>configureRoom('V')
+$('caravanCreate').onclick=()=>configureRoom('C')
 $('caravanLocal').onclick=()=>openGame('C',true,true)
 $('enter').onsubmit=e=>{
   e.preventDefault()
@@ -99,10 +104,11 @@ $('enter').onsubmit=e=>{
     return
   }
   const value=roomCode($('code').value)
-  if(!/^[A-HJ-NP-Z2-9]{8}$/.test(value)){
-    $('notice').textContent='Введите 8 символов комнаты или вставьте полное приглашение.'
+  if(!validRoomCode(value)){
+    $('notice').textContent='Введите 8 или 9 символов комнаты или вставьте полное приглашение.'
     return
   }
+  if(keyRequired(value)) return requestKey(value,null)
   openGame(value,false)
 }
 
@@ -114,6 +120,13 @@ function showInvite(code,title){
   <input id="url" aria-label="Ссылка на комнату" readonly>
   <button class="primary" id="copy">Скопировать ссылку</button>
   <button id="share">Поделиться</button>`,'invite')
+  const options=roomOptions(code)
+  const access=document.createElement('p')
+  access.id='roomVisibility'
+  access.className='roomAccessNote'
+  access.textContent=(options?.listed?'В списке комнат':'По приглашению')+' · '+accessLabel(keyRequired(code))
+  $('roomCode').before(access)
+  if(keyRequired(code)) access.append(' · Передайте ключ отдельно.')
   $('url').value=url
   const web=/^https?:$/.test(location.protocol)
   const direct=web && url.length<=106
@@ -137,7 +150,8 @@ function showInvite(code,title){
 
 $('how').onclick=()=>dialog(`<h2>Как играть</h2>
 <p>Для одиночной партии откройте раздел «Игры для одного» и нажмите «Играть». Для игры вдвоём на общем экране выберите «На одном устройстве». Если у игры есть бот, на обложке появится кнопка «С компьютером».</p>
-<p>Для игры по сети нажмите «Создать комнату». Передайте другу ссылку, QR-код или код из восьми символов. По ссылке он попадёт сразу в комнату. Код можно ввести на главной странице.</p>
+<p>Нажмите «Комнаты», чтобы найти игру и посмотреть участников. У открытого замка вход свободный, у закрытого нужен ключ от создателя.</p>
+<p>Чтобы пригласить друга, нажмите «Создать комнату». Выберите, показывать ли её в списке. Войти можно также по ссылке, QR-коду или коду комнаты. Ключ передайте отдельно.</p>
 <p>Держите обе вкладки открытыми до конца партии. Откройте «Правила» рядом с названием игры. В сетевой партии там же доступен «Чат». Для реванша нужно согласие обоих игроков.</p>`)
 $('about').onclick=()=>dialog('<h2>DAKIR Play</h2><p>Браузерные игры для одного и двоих. Играйте на телефоне или компьютере, приглашайте друзей в комнату и общайтесь во время партии.</p><p><a href="https://dakir.tech/" target="_blank" rel="noopener">Сайт DAKIR</a> · <a href="https://github.com/Dakirchik" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/Dakirchik/dakir-play" target="_blank" rel="noopener">Исходный код</a></p>')
 function theme(mode){
@@ -199,7 +213,7 @@ async function scanner(onSignal){
         return openGame(signal.code,false,false,signal)
       }
       const value=roomCode(found.data)
-      if(!/^[A-HJ-NP-Z2-9]{8}$/.test(value) || !games.get(value[0])?.rooms){
+      if(!validRoomCode(value)){
         $('cameraText').textContent='Наведите камеру на код комнаты DAKIR Play.'
         return
       }
@@ -218,7 +232,7 @@ window.addEventListener('hashchange',()=>{
 window.addEventListener('DOMContentLoaded',()=>{
   const signal=parseSignal(location.hash)
   if(signal?.type==='offer') return openGame(signal.code,false,false,signal)
-  const match=location.hash.match(/^#(host=)?([A-HJ-NP-Z2-9]{8})$/i)
+  const match=location.hash.match(/^#(host=)?([A-HJ-NP-Z2-9]{8,9})$/i)
   if(match){
     const room=match[2].toUpperCase()
     const game=games.get(room[0])
