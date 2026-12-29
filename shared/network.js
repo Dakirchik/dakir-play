@@ -1,3 +1,5 @@
+const roomFullMessage='Оба места в комнате заняты.'
+
 // Only the creator claims a public room ID. A returning guest keeps a private seat token.
 function cloudRoom(code,host,seat,events) {
   const name='dakir-play-v1-'+code
@@ -19,16 +21,20 @@ function cloudRoom(code,host,seat,events) {
     events.error(reason,terminal)
   }
   function attach(conn){
-    if(host && (!conn.metadata?.seat || !events.accept(conn.metadata.seat))){
-      conn.on('open',()=>conn.send({type:'full'}))
-      setTimeout(()=>conn.close(),1200)
+    if(host && (channel?.open || !conn.metadata?.seat || !events.accept(conn.metadata.seat))){
+      const reject=()=>{
+        conn.send({type:'full'})
+        setTimeout(()=>conn.close(),1200)
+      }
+      if(conn.open) reject()
+      else conn.on('open',reject)
       return
     }
     const previous=channel
     channel=conn
     previous?.close()
     waitForConnection()
-    // The host chooses the transport. A guest waits for the host's first state.
+    // Confirm admission before either player can send chat or game actions.
     let confirmed=false
     function confirm(){
       if(confirmed || closed || channel!==conn) return
@@ -37,13 +43,21 @@ function cloudRoom(code,host,seat,events) {
       lastSeen=Date.now()
       events.open(conn.metadata?.seat)
     }
-    conn.on('open',()=>{if(host) confirm()})
+    function opened(){
+      if(host && !confirmed && !closed && channel===conn){
+        conn.send({type:'welcome'})
+        confirm()
+      }
+    }
+    conn.on('open',opened)
     conn.on('data',data=>{
       if(closed || channel!==conn) return
       lastSeen=Date.now()
-      if(data?.type==='full') return fail('Оба места в комнате заняты.',true)
+      if(!host && !confirmed && data?.type==='full') return fail(roomFullMessage,true)
       if(data?.type==='leave') return fail('Соперник вышел из комнаты.',true)
-      if(!host && data?.type==='state') confirm()
+      if(!host && data?.type==='welcome') return confirm()
+      // Earlier hosts send the game's initial snapshot without a welcome.
+      if(!host && typeof data?.type==='string' && (data.type==='state' || data.type.endsWith('-state'))) confirm()
       if(confirmed && data?.type!=='ping') events.receive(data)
     })
     function lost(){
@@ -54,6 +68,7 @@ function cloudRoom(code,host,seat,events) {
     }
     conn.on('close',lost)
     conn.on('error',lost)
+    if(conn.open) opened()
   }
   function retry(){
     clearTimeout(timer)
@@ -219,7 +234,7 @@ function discoveryRoom(code,host,seat,events){
       return
     }
     if(!host && !partner){
-      if(data.type==='full') return fail('Оба места в комнате заняты.')
+      if(data.type==='full') return fail(roomFullMessage)
       if(data.type!=='welcome') return
       partner=peerId
       events.open()

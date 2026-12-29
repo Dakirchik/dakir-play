@@ -1,7 +1,20 @@
-#roomChat{max-height:90dvh}
-#roomChat[open]{display:flex;flex-direction:column}
-.chatHeading{display:flex;align-items:center;justify-content:space-between}
-.chatHeading h2{margin:0}
+#roomChat{
+  width:min(94%,510px);
+  height:min(34rem,90dvh);
+  max-height:90dvh;
+  padding:clamp(14px,3vw,24px);
+}
+#roomChat[open]{display:flex;flex-direction:column;gap:var(--space-3)}
+.chatHeading{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.chatHeading h2{margin:0;font-size:clamp(1.2rem,4vw,1.5rem)}
+#chatClose{
+  flex:0 0 46px;
+  height:46px;
+  padding:0;
+  background:var(--surface);
+}
+#chatClose svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2.5;stroke-linecap:round}
+#chatClose:hover{background:var(--tint)}
 .chatToggle span{
   min-width:1.5rem;
   padding:0 6px;
@@ -10,31 +23,58 @@
   color:var(--onAction);
   font-size:.8rem;
 }
+.roomChatMessages{
+  flex:1 1 auto;
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  margin:0;
+  padding:8px 4px;
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+  list-style:none;
+}
+.roomChatMessages:empty::before{
+  content:'Пока нет сообщений';
+  margin:auto;
+  color:var(--muted);
+}
+.roomChatMessages li{
+  --playerColor:#9461ef;
+  --authorColor:#c9afff;
+  align-self:flex-start;
+  flex:none;
+  width:fit-content;
+  max-width:90%;
+  padding:10px 14px;
+  border-radius:14px 14px 14px 4px;
+  background:color-mix(in srgb,var(--playerColor) 14%,var(--surface));
+  border:1px solid color-mix(in srgb,var(--playerColor) 40%,var(--surface));
+  color:var(--ink);
+  line-height:1.45;
+  white-space:pre-wrap;
+  unicode-bidi:plaintext;
+  overflow-wrap:anywhere;
+}
+.roomChatMessages li[data-player="guest"]{--playerColor:#ffb329;--authorColor:#ffca66}
+[data-theme="light"] .roomChatMessages li{--authorColor:#5a289e}
+[data-theme="light"] .roomChatMessages li[data-player="guest"]{--authorColor:#743f00}
+.roomChatMessages li.mine{align-self:flex-end;border-radius:14px 14px 4px 14px}
+.roomChatMessages strong{display:block;color:var(--authorColor);font-size:.875rem;margin-bottom:3px}
+.roomChatMessages small{display:block;text-align:right;font-size:.75rem;color:var(--muted);margin-top:4px}
+.roomChatForm{gap:var(--space-2);flex:none}
+.roomChatInput{min-width:0;flex:1}
+.roomChatForm button{padding-inline:var(--space-3)}
 @media(max-width:480px){
-  #roomChat{padding:14px}
   .roomChatForm{flex-wrap:wrap}
   .roomChatForm input{flex-basis:100%}
   .roomChatForm button{width:100%}
 }
-.roomChatMessages{
-  flex:1;
-  min-height:0;height:40dvh;
-  max-height:18rem;
-  overflow:auto;
-  display:flex;
-  flex-direction:column;
-  gap:var(--space-2);
-  padding:var(--space-2) 0;
-  list-style:none;
+@media(max-height:460px){
+  #roomChat{padding:10px 14px;max-height:96dvh;height:96dvh}
+  #roomChat[open]{gap:6px}
+  .roomChatForm{flex-wrap:nowrap}
+  .roomChatForm input{flex-basis:0}
+  .roomChatForm button{width:auto}
 }
-.roomChatMessages li{
-  padding:var(--space-2) var(--space-3);
-  border-radius:var(--radius-2);
-  background:var(--raised);
-  white-space:pre-wrap;
-  overflow-wrap:anywhere;
-}
-.roomChatMessages strong{display:block;color:var(--accent);font-size:var(--type-0)}
-.roomChatForm{gap:var(--space-2)}
-.roomChatInput{min-width:0;flex:1}
-.roomChatForm button{padding-inline:var(--space-2)}

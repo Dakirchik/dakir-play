@@ -230,6 +230,10 @@ window.addEventListener('hashchange',()=>{
   if(!['#main','#games-for-two','#games-for-one'].includes(location.hash)) location.reload()
 })
 window.addEventListener('DOMContentLoaded',()=>{
+  if(location.hash==='#rooms'){
+    history.replaceState(null,'',gameUrl())
+    return showRooms()
+  }
   const signal=parseSignal(location.hash)
   if(signal?.type==='offer') return openGame(signal.code,false,false,signal)
   const match=location.hash.match(/^#(host=)?([A-HJ-NP-Z2-9]{8,9})$/i)

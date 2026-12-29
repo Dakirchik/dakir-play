@@ -219,8 +219,9 @@ function directInvite(code,host,session,incoming){
         waiting=true
         $('inputBox').hidden=true
       }
-    } catch {
+    } catch (error) {
       if(!$('pairStatus')) return
+      if(error.message==='occupied') return showFullRoom()
       $('pairStatus').textContent='Не удалось прочитать '+expected+'. Проверьте, что это последнее приглашение или ответ.'
       $('pairApply').disabled=false
     } finally {busy=false}

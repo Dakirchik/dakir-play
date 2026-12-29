@@ -339,13 +339,6 @@ function invite(){session.invite()}
 $('invite').onclick=invite
 const result=gameResult()
 const chat=createRoomChat('battle')
-chat.bind(value=>{
-  const text=roomChatMessage(value)
-  if(bot || !online || !text) return false
-  session.send({type:'battle-chat',text})
-  chat.receive(text,true)
-  return true
-})
 function start(room,creator,computer=false,offer=null){
   $('setup').insertBefore($('profile'),$('modes'))
   code=room
@@ -380,6 +373,7 @@ function start(room,creator,computer=false,offer=null){
   if(bot) scheduleBot()
   if(!bot){
     session=createRoomSession({
+      chat,
       code,title:'Морской бой',host,seat,guest,onMessage:receive,onOpen:sync,
       onState(next){
         ;({guest,online,registered,error:problem,manual:showDirect}=next)
@@ -424,11 +418,6 @@ function validReveal(ships,board){
   return board.shots.every(n=>occupied.has(n)===board.hits.includes(n))
 }
 function receive(data){
-  if(data?.type==='battle-chat'){
-    const text=roomChatMessage(data.text)
-    if(!bot && online && text) chat.receive(text,false)
-    return
-  }
   if(data?.type!=='state' || !Number.isInteger(data.round)) return
   if(data.round===round+1 && local.again) fresh(data.round)
   if(data.round!==round) return

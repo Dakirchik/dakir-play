@@ -24,37 +24,83 @@ function createRoomChat(prefix,peerLabel='Соперник'){
     panel.showModal()
     count(0)
     messages.scrollTop=messages.scrollHeight
-    input.focus()
+    if(!input.disabled) input.focus()
   }
   $('chatClose').onclick=()=>panel.close()
-  let submit
+  let send,host,remoteName=''
+  const ownName=()=>playerName($('nickname').value) || (host?'Игрок 1':'Игрок 2')
+  const delivery=new Map()
+  function mark(id,label){
+    const pending=delivery.get(id)
+    if(!pending) return
+    clearTimeout(pending.timer)
+    pending.status.textContent=label
+    delivery.delete(id)
+  }
+  function append(text,own,id){
+    const bubble=document.createElement('li'),author=document.createElement('strong')
+    // Use the same colour for each seat on both devices.
+    bubble.dataset.player=own===host?'host':'guest'
+    bubble.classList.toggle('mine',own)
+    author.textContent=own?ownName()+' · Вы':remoteName || peerLabel
+    bubble.append(author,document.createTextNode(text))
+    if(own){
+      const status=document.createElement('small')
+      status.textContent='Отправлено'
+      bubble.append(status)
+      const timer=setTimeout(()=>mark(id,'Нет подтверждения доставки'),10000)
+      delivery.set(id,{status,timer})
+    } else if(id) bubble.dataset.incoming=id
+    messages.append(bubble)
+    while(messages.children.length>60) messages.firstElementChild.remove()
+    if(!own && !panel.open) count(unread+1)
+    if(panel.open) messages.scrollTop=messages.scrollHeight
+  }
   return {
-    bind(send){
-      submit=e=>{
+    bind(creator,transmit){
+      host=creator
+      send=transmit
+      form.onsubmit=e=>{
         e.preventDefault()
-        if(send(input.value)) input.value=''
+        const text=roomChatMessage(input.value)
+        if(!text || input.disabled) return
+        const id=generate(16)
+        append(text,true,id)
+        send({type:prefix+'-chat',text,id})
+        input.value=''
+        input.focus()
       }
     },
+    setPeerName(value){
+      remoteName=playerName(value)
+    },
     setConnected(connected){
-      input.disabled=!connected
-      button.disabled=!connected
+      input.disabled=button.disabled=!connected
+      input.placeholder=connected?'Написать сообщение':'Ждём подключения…'
+      if(!connected){
+        for(const id of delivery.keys()) mark(id,'Нет подтверждения доставки')
+      }
     },
     reset(local){
-      form.onsubmit=local?null:submit
       toggle.hidden=local
-      input.disabled=button.disabled=true
+      this.setConnected(false)
+      remoteName=''
       count(0)
       messages.replaceChildren()
       input.value=''
     },
-    receive(text,own){
-      const message=document.createElement('li'),author=document.createElement('strong')
-      author.textContent=own?'Вы':peerLabel
-      message.append(author,document.createTextNode(text))
-      messages.append(message)
-      while(messages.children.length>60) messages.firstElementChild.remove()
-      if(!own && !panel.open) count(unread+1)
-      messages.scrollTop=messages.scrollHeight
+    receive(data){
+      if(data?.type==='chat-received'){
+        if(typeof data.id==='string') mark(data.id,'Доставлено')
+        return true
+      }
+      if(data?.type!==prefix+'-chat') return false
+      const text=roomChatMessage(data.text)
+      if(!text) return true
+      const id=typeof data.id==='string' && /^[A-Z2-9]{16}$/.test(data.id)?data.id:null
+      if(id) send({type:'chat-received',id})
+      if(!id || !messages.querySelector('[data-incoming="'+id+'"]')) append(text,false,id)
+      return true
     }
   }
 }

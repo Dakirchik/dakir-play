@@ -15,7 +15,7 @@
 <link rel="stylesheet" href="games/solitaire/board.css?v=rules4">
 <link rel="stylesheet" href="games/squares/board.css?v=play3">
 <link rel="stylesheet" href="games/race/board.css?v=play3">
-<link rel="stylesheet" href="shared/room-chat.css?v=play3">
+<link rel="stylesheet" href="shared/room-chat.css?v=chat4">
 <link rel="stylesheet" href="games/safe/board.css?v=play3">
 <link rel="stylesheet" href="games/caravan/board.css?v=spacing4">
 <a class="skip" href="#main">К содержимому</a>
@@ -327,8 +327,10 @@
   </div>
 </dialog>
 <dialog id="roomChat" aria-labelledby="roomChatTitle">
-  <div class="chatHeading"><h2 id="roomChatTitle">Чат комнаты</h2><button id="chatClose" type="button" aria-label="Закрыть чат">×</button></div>
-  <ol class="roomChatMessages" id="chatMessages" role="log" aria-label="Сообщения в комнате"></ol>
+  <div class="chatHeading"><h2 id="roomChatTitle">Чат комнаты</h2><button id="chatClose" type="button" aria-label="Закрыть чат">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+  </button></div>
+  <ol class="roomChatMessages" id="chatMessages" role="log" aria-live="polite" aria-label="Сообщения в комнате"></ol>
   <form class="roomChatForm" id="chatForm">
     <input class="roomChatInput" id="chatInput" aria-label="Сообщение" placeholder="Написать сообщение" maxlength="280" autocomplete="off" required>
     <button type="submit" id="chatSend">Отправить</button>
@@ -341,9 +343,9 @@
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js?v=rooms2"></script><script src="shared/network.js?v=rooms2"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=rooms2"></script><script src="shared/rooms.js?v=rooms2"></script><script src="shared/room-session.js?v=rooms2"></script><script src="shared/restart.js?v=play3"></script><script src="shared/room-chat.js?v=play3"></script><script src="games/battle/game.js?v=play3"></script><script src="games/merge/game.js?v=play3"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js?v=chat4"></script><script src="shared/network.js?v=chat4"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=chat4"></script><script src="shared/rooms.js?v=chat4"></script><script src="shared/room-session.js?v=chat4"></script><script src="shared/restart.js?v=play3"></script><script src="shared/room-chat.js?v=chat4"></script><script src="games/battle/game.js?v=chat4"></script><script src="games/merge/game.js?v=play3"></script>
 <script src="games/solitaire/game.js?v=rules4"></script>
-<script src="shared/turn-room.js?v=play3"></script>
+<script src="shared/turn-room.js?v=chat4"></script>
 <script src="games/squares/game.js?v=play3"></script>
 <script src="games/race/game.js?v=play3"></script>
 <script src="games/safe/game.js?v=play3"></script>

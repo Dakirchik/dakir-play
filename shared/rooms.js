@@ -199,6 +199,7 @@ function requestKey(code,check,offer=null){
     </form>`,'join-key')
   $('keyTitle').textContent=games.get(code[0]).title+' · '+code
   const form=$('keyEntry'),input=$('joinKey')
+  form.dataset.code=code
   $('modal').scrollTop=0
   if(check){
     const back=document.createElement('button')
@@ -240,7 +241,12 @@ function showRooms(){
   const entries=new Map()
   let searching=true
   function display(rows,connected){
-    if(!list.isConnected || !$('modal').open) return
+    if(!$('modal').open) return
+    if(!list.isConnected){
+      const keyForm=$('keyEntry')
+      if(keyForm && rows.some(row=>row.code===keyForm.dataset.code && row.players.length===2)) showFullRoom()
+      return
+    }
     const visible=rows.filter(row=>!filter.value || filter.value===row.code[0])
     const keys=new Set(visible.map(row=>row.code))
     for(const [code,el] of entries) if(!keys.has(code)){
@@ -309,3 +315,14 @@ function showRooms(){
   scan()
 }
 $('browseRooms').onclick=showRooms
+
+function showFullRoom(){
+  dialog(`<h2>Комната занята</h2>
+    <p>Оба места уже заняты. Выберите другую комнату или создайте свою.</p>
+    <button class="primary" type="button" id="findAnotherRoom">К списку комнат</button>`,'room-full')
+  $('modal').scrollTop=0
+  $('findAnotherRoom').onclick=()=>{
+    if(!$('lobby').hidden) return showRooms()
+    location.replace(gameUrl('','rooms'))
+  }
+}

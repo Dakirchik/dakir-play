@@ -72,11 +72,6 @@ function requestRematch(who){
 }
 function receive(data){
   if(!online || !data) return
-  if(data.type===prefix+'-chat'){
-    const text=roomChatMessage(data.text)
-    if(text) chat.receive(text,false)
-    return
-  }
   if(host){
     if(data.type===prefix+'-ready'){
       ready=true
@@ -126,6 +121,7 @@ function start(code,creator,sharedDevice,offer){
     }
     save()
     session=createRoomSession({
+      chat,
       code:room,title,host,seat,guest,onMessage:receive,
       onState(next){
         if(!next.online) ready=pending=false
@@ -173,12 +169,5 @@ element('Restart').onclick=()=>{
     if(round===requestedRound && !finished()) confirmRematch()
   }})
 }
-chat.bind(value=>{
-  const text=roomChatMessage(value)
-  if(!online || !ready || !text) return false
-  session.send({type:prefix+'-chat',text})
-  chat.receive(text,true)
-  return true
-})
 return {start,choose}
 }

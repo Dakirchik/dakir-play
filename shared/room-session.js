@@ -1,10 +1,19 @@
 // Wrap both connection paths without exposing game state to the transport.
-function createRoomSession({code,title,host,seat,guest,onState,onOpen,onMessage}){
+function createRoomSession({code,title,chat,host,seat,guest,onState,onOpen,onMessage}){
   let link,manualInvite,reopenTimer,attempt=0
   const options=roomOptions(code)
   const state={guest,online:false,registered:false,error:''}
   const publish=host && options?.owner && options.listed
   let guestName='',advertised=false,leaving=false
+  function send(data){
+    if(state.online) link?.send(data)
+  }
+  function shareName(){
+    send({type:'chat-profile',name:playerName($('nickname').value),fromCatalog:!!options?.fromCatalog})
+    updateListing()
+  }
+  chat.bind(host,send)
+  $('nickname').addEventListener('change',shareName)
   function updateListing(){
     if(!publish || leaving) return
     if(!state.registered || state.error || manualInvite || (state.guest && !state.online)){
@@ -18,7 +27,6 @@ function createRoomSession({code,title,host,seat,guest,onState,onOpen,onMessage}
     if(!advertised && $('roomVisibility')) $('roomVisibility').textContent='Каталог недоступен. Передайте приглашение другу.'
   }
   if(publish){
-    $('nickname').addEventListener('change',updateListing)
     window.addEventListener('pagehide',()=>roomDirectory.withdraw())
     window.addEventListener('pageshow',updateListing)
   }
@@ -58,17 +66,20 @@ function createRoomSession({code,title,host,seat,guest,onState,onOpen,onMessage}
         closeConnectionDialog()
         notify()
         onOpen()
-        if(!host && options?.fromCatalog) link?.send({type:'catalog-name',name:playerName($('nickname').value)})
+        shareName()
       },
       receive(data){
-        if(!active()) return
-        if(data?.type==='catalog-name'){
-          if(publish && state.online && !guestName){
-            guestName=playerName(data.name)
+        if(!active() || !state.online) return
+        if(data?.type==='chat-profile' || data?.type==='catalog-name'){
+          const name=playerName(data.name)
+          chat.setPeerName(name)
+          if(publish && (data.fromCatalog===true || data.type==='catalog-name') && name!==guestName){
+            guestName=name
             updateListing()
           }
           return
         }
+        if(chat.receive(data)) return
         onMessage(data)
       },
       offline(){
@@ -83,11 +94,13 @@ function createRoomSession({code,title,host,seat,guest,onState,onOpen,onMessage}
       },
       error(reason){
         if(!active()) return
-        state.error=!host && keyRequired(code)?'Не удалось войти. Проверьте ключ и доступность комнаты. '+reason:reason
+        const full=!host && reason===roomFullMessage
+        state.error=!full && !host && keyRequired(code)?'Не удалось войти. Проверьте ключ и доступность комнаты. '+reason:reason
         state.online=false
         manualInvite=null
         closeConnectionDialog()
         notify()
+        if(full) showFullRoom()
       }
     }
     if(keyRequired(code) && (!options?.address || !options.manualKey)){
@@ -108,12 +121,12 @@ function createRoomSession({code,title,host,seat,guest,onState,onOpen,onMessage}
 
   return {
     connect,invite,
-    send(data){if(state.online) link?.send(data)},
+    send,
     openDirect(){if(!state.online) return manualInvite?manualInvite():connect(true)},
     leave(){
       leaving=true
+      $('nickname').removeEventListener('change',shareName)
       if(publish){
-        $('nickname').removeEventListener('change',updateListing)
         window.removeEventListener('pageshow',updateListing)
         roomDirectory.withdraw()
       }
