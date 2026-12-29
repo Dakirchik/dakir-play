@@ -191,3 +191,14 @@
   #solitaireTop [data-pile="waste"] .solitaireFace:disabled .solitaireIndex{font-size:.55rem}
   #solitaireBoard.spider .solitaireBack{box-shadow:inset 0 0 0 1px var(--back-base),inset 0 0 0 2px #ffe3a2aa}
 }
+
+dialog[data-kind="solitaire-rules"]{
+  width:min(94%,600px);
+  max-height:90dvh;
+  overscroll-behavior:contain;
+}
+dialog[data-kind="solitaire-rules"] h2{margin:0 40px 4px 0}
+dialog[data-kind="solitaire-rules"] .rulesMode{color:var(--accent);font-weight:600;margin:0 0 20px}
+dialog[data-kind="solitaire-rules"] h3{margin:24px 0 8px}
+dialog[data-kind="solitaire-rules"] p{margin:0 0 12px;line-height:1.55}
+dialog[data-kind="solitaire-rules"] form{justify-content:flex-end;margin-top:20px}

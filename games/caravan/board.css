@@ -1,8 +1,8 @@
 #caravanGame{max-width:980px;margin:auto}
 #caravanGame .gameTitle{margin-block:var(--space-5) var(--space-3)}
 #caravanGame h1{margin:0;font:700 clamp(var(--type-4),5vw,var(--type-5))/1.22 var(--font-display)}
-.caravanRound{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
-#caravanStatus{font-weight:600}
+.caravanRound{margin-block:var(--space-3);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-2)}
+#caravanStatus{margin:0;font-weight:600}
 #caravanActivity{color:var(--muted);font-size:var(--type-1);margin:0 0 var(--space-3)}
 #caravanActivity:empty{display:none}
 #caravanRound{color:var(--muted);font-variant-numeric:tabular-nums}
