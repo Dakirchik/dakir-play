@@ -51,6 +51,12 @@ const games=new Map()
 let activeGame
 function registerGame(prefix,game){games.set(prefix,game)}
 function roomCode(value){
+  try {
+    const url=new URL(value)
+    const code=(url.searchParams.get('room')||'').trim().toUpperCase()
+    const game=games.get(code[0])
+    if(game?.lobbyInvite && game.route===url.searchParams.get('game')) return code
+  } catch {}
   return value.split('#').at(-1).trim().toUpperCase().replace(/[- ]/g,'')
 }
 function gameUrl(route='',hash='',mode=''){
@@ -73,14 +79,28 @@ function showGameMenu(game,prefix){
   title.textContent=coverTitle.textContent
   coverTitle.replaceWith(title)
 
-  const menu=$('gameMenu')
+  const menu=$('gameMenu'),actions=$('gameMenuModeActions')
+  const coverActions=cover.querySelector('.actions')
+  actions.append(...coverActions.children)
+  coverActions.remove()
   menu.prepend(cover)
   menu.hidden=false
   $('lobby').classList.add('showGameMenu')
   if(game.rooms){
     const access=$('gameMenuAccess')
-    access.append(document.querySelector('.lobbyAccess'),$('browseRooms'),$('notice'))
-    access.hidden=false
+    const create=actions.querySelector('[aria-haspopup="dialog"]')
+    const network=document.createElement('button')
+    network.type='button'
+    network.textContent='Играть по сети'
+    network.setAttribute('aria-controls',access.id)
+    network.setAttribute('aria-expanded','false')
+    create.replaceWith(network)
+    access.append(create,$('browseRooms'),document.querySelector('.lobbyAccess'),$('notice'))
+    network.onclick=()=>{
+      access.hidden=!access.hidden
+      network.setAttribute('aria-expanded',String(!access.hidden))
+      if(!access.hidden)create.focus()
+    }
     $('browseRooms').onclick=()=>showRooms(prefix)
   }
   $('exit').hidden=false
@@ -111,6 +131,12 @@ function launchGame(game,code,host,local,offer){
 }
 function openGame(room,host,local=false,offer=null){
   const game=games.get(room[0])
+  if(game?.lobbyInvite && !local){
+    const target=game.lobbyInvite(room)
+    if(target)location.assign(target)
+    else $('notice').textContent='Проверьте код приглашения.'
+    return
+  }
   if(!game?.rooms){
     $('notice').textContent='Такой игры пока нет. Проверьте код приглашения.'
     return

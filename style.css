@@ -291,3 +291,20 @@ h2{gap:10px;margin:0}
 @media(pointer:coarse){
   #trainGame.onRails .gameModeLabel{font-size:.6875rem;padding:3px 4px}
 }
+
+.gameMenuModes{
+  margin-top:var(--space-4);
+  padding:clamp(12px,3vw,24px);
+  border:1px solid var(--edge);
+  border-radius:16px;
+  background:var(--surface);
+}
+.gameMenuModes h2{justify-content:flex-start;margin:0 0 12px}
+#gameMenuModeActions{display:flex;flex-wrap:wrap;gap:8px}
+#gameMenuModeActions :is(a,button){min-height:44px}
+#gameMenuAccess{padding-top:12px;border-top:1px solid var(--line)}
+#gameMenuAccess .lobbyAccess{flex:1 1 100%}
+@media(max-width:639px){
+  #gameMenu .cover{min-height:330px}
+  #gameMenuModeActions :is(a,button){flex:1 1 100%}
+}

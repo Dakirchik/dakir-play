@@ -8,7 +8,7 @@
 <link rel="icon" href="shared/assets/icons/icon-32.png">
 <link rel="stylesheet" href="shared/tokens/nova.css">
 <link rel="stylesheet" href="shared/design-system/ui.css">
-<link rel="stylesheet" href="style.css?v=game-menu">
+<link rel="stylesheet" href="style.css?v=game-menu-modes">
 <link rel="stylesheet" href="shared/rooms.css?v=rooms2">
 <link rel="stylesheet" href="games/battle/board.css?v=play3">
 <link rel="stylesheet" href="games/merge/board.css?v=spacing4">
@@ -19,6 +19,7 @@
 <link rel="stylesheet" href="games/safe/board.css?v=play3">
 <link rel="stylesheet" href="games/caravan/board.css?v=spacing4">
 <link rel="stylesheet" href="games/train/board.css?v=sound-state">
+<link rel="stylesheet" href="games/durak/board.css?v=1">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
 <a class="brand" href="./" aria-label="DAKIR Play"><img id="logo" src="shared/assets/logos/logo-dark.svg" width="124" alt="DAKIR"><span>Play</span></a>
@@ -30,7 +31,11 @@
 <main id="main">
 <section id="lobby">
   <section id="gameMenu" aria-labelledby="gameMenuTitle" hidden>
-    <div id="gameMenuAccess" hidden></div>
+    <section class="gameMenuModes" aria-labelledby="gameMenuModesTitle">
+      <h2 id="gameMenuModesTitle">Выберите режим</h2>
+      <div id="gameMenuModeActions"></div>
+      <div id="gameMenuAccess" hidden></div>
+    </section>
   </section>
   <h1>Игры</h1>
   <nav class="gameCategories" aria-label="Разделы каталога">
@@ -103,6 +108,15 @@
       <div class="actions">
         <button id="caravanCreate" aria-haspopup="dialog" type="button" class="primary" data-icon="add">Создать комнату</button>
         <button id="caravanLocal" type="button">На одном устройстве</button>
+      </div>
+    </article>
+    <article class="cover illustrated" style="--art:url(games/durak/cover.webp)" data-game-menu="durak">
+      <div class="details"><span data-icon="user">2–6 игроков</span><span data-icon="aim">Карточная игра</span></div>
+      <h3><a href="?game=durak&amp;mode=menu">Дурак</a></h3>
+      <p class="coverSummary">Подкидной, подкидной соседями и переводной. Играйте по сети или передавайте устройство по очереди.</p>
+      <div class="actions">
+        <a class="btn primary" href="?game=durak">На одном устройстве</a>
+        <a class="btn" href="?game=durak&amp;mode=online">По сети</a>
       </div>
     </article>
   </section>
@@ -383,6 +397,64 @@
     </div>
   </div>
 </section>
+<section id="durakGame" hidden aria-labelledby="durakTitle">
+  <div class="gameTitle"><h1 id="durakTitle">Дурак</h1><span id="durakBadge" class="gameModeLabel" hidden></span><div class="gameActions"><button id="durakRules" data-icon="question" type="button">Правила</button></div></div>
+  <div class="durakLobby" id="durakSetup">
+    <div class="durakModes" role="group" aria-label="Где играть">
+      <button id="durakLocalMode" type="button" aria-pressed="true">На одном устройстве</button>
+      <button id="durakOnlineMode" type="button" aria-pressed="false">По сети</button>
+    </div>
+    <form id="durakForm">
+      <label>Правила <select id="durakMode"></select></label>
+      <label><span id="durakCountLabel">Число игроков</span> <select id="durakCount">
+        <option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option>
+      </select></label>
+      <div id="durakOnlineFields" hidden><label>Ваш ник <input id="durakName" maxlength="20" autocomplete="nickname" placeholder="Игрок"></label></div>
+      <button id="durakStart" class="primary" type="submit">Начать партию</button>
+    </form>
+    <div class="durakJoin">
+      <label>Приглашение <input id="durakCode" placeholder="Код или ссылка" maxlength="300" autocomplete="off"></label>
+      <button id="durakJoin" type="button">Войти в комнату</button>
+    </div>
+    <p id="durakSetupStatus" role="status"></p>
+  </div>
+  <section id="durakRoom" class="durakLobby" hidden aria-label="Сетевая комната">
+    <div class="durakShare">
+      <label>Ссылка на комнату <input id="durakInvite" readonly></label>
+      <button id="durakCopy" type="button">Скопировать</button>
+    </div>
+    <p id="durakRoomCode"></p>
+    <div id="durakQr" aria-label="QR-код комнаты"></div>
+    <ul id="durakRoomList"></ul>
+    <p id="durakRoomStatus" role="status"></p>
+    <button id="durakStartOnline" class="primary" type="button">Начать партию</button>
+    <button id="durakRetry" type="button" hidden>Переподключиться</button>
+  </section>
+  <section id="durakBoard" class="durakBoard" hidden aria-label="Карточный стол">
+    <div class="durakTableInfo">
+      <strong id="durakRoundMode"></strong>
+      <span id="durakDeck"></span>
+      <span class="durakTrump">Козырь <span id="durakTrump"></span></span>
+    </div>
+    <ul class="durakPlayers" id="durakPlayers" aria-label="Игроки"></ul>
+    <div class="durakPlayArea">
+      <div id="durakTable" class="durakFelt" aria-label="Карты на столе"></div>
+      <span id="durakTransferDrop" hidden>Перевести</span>
+    </div>
+    <div class="durakControls">
+      <p id="durakStatus" role="status"></p>
+      <button id="durakReveal" type="button" class="primary">Показать мои карты</button>
+      <div id="durakHand" class="durakHand" aria-label="Ваши карты"></div>
+      <div class="durakMoves">
+        <div id="durakChoices"></div>
+        <button id="durakTake" type="button" hidden>Взять карты</button>
+        <button id="durakPass" type="button" hidden>Пас</button>
+        <button id="durakAgain" class="primary" type="button" hidden>Новая партия</button>
+        <button id="durakReconnect" type="button" hidden>Переподключиться</button>
+      </div>
+    </div>
+  </section>
+</section>
 <dialog id="gameResult" aria-labelledby="resultTitle" aria-describedby="resultDetail">
   <div class="resultCard">
     <p id="resultCaption">Партия окончена</p>
@@ -409,7 +481,7 @@
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js?v=chat4"></script><script src="shared/network.js?v=chat4"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=game-menu"></script><script src="shared/rooms.js?v=game-menu"></script><script src="shared/room-session.js?v=chat4"></script><script src="shared/restart.js?v=outcome2"></script><script src="shared/room-chat.js?v=chat4"></script><script src="games/battle/game.js?v=game-menu"></script><script src="games/merge/game.js?v=game-menu"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js?v=chat4"></script><script src="shared/network.js?v=chat4"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=game-menu-modes"></script><script src="shared/rooms.js?v=game-menu"></script><script src="shared/room-session.js?v=chat4"></script><script src="shared/restart.js?v=outcome2"></script><script src="shared/room-chat.js?v=chat4"></script><script src="games/battle/game.js?v=game-menu"></script><script src="games/merge/game.js?v=game-menu"></script>
 <script src="games/solitaire/game.js?v=game-menu"></script>
 <script src="shared/turn-room.js?v=game-menu"></script>
 <script src="games/squares/game.js?v=play3"></script>
@@ -420,4 +492,7 @@
 <script src="games/train/art.js?v=service-wing"></script>
 <script src="games/train/audio.js?v=sound-state"></script>
 <script src="games/train/game.js?v=sound-state"></script>
+<script src="games/durak/rules.js?v=1"></script>
+<script src="games/durak/session.js?v=1"></script>
+<script src="games/durak/game.js?v=1"></script>
 </html>
