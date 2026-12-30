@@ -102,7 +102,11 @@ const roomDirectory=(()=>{
           return
         }
         if(data.type!=='listing' || typeof data.code!=='string' || !validRoomCode(data.code)) return
-        if(!Array.isArray(data.players) || data.players.length<1 || data.players.length>2) return
+        const game=games.get(data.code[0])
+        const limit=data.limit ?? 2
+        if(!Number.isInteger(limit) || limit<2 || limit>(game.maxPlayers || 2)) return
+        if(!Array.isArray(data.players) || data.players.length<1 || data.players.length>limit) return
+        const rules=Object.hasOwn(game.roomModes || {},data.mode)?game.roomModes[data.mode]:''
         if(keyRequired(data.code)){
           if(typeof data.check!=='string' || !/^[0-9a-f]{64}$/.test(data.check)) return
         } else if(data.check!==undefined) return
@@ -114,7 +118,7 @@ const roomDirectory=(()=>{
         for(const [other,row] of rows){
           if(other!==peerId && row.code===data.code) rows.delete(other)
         }
-        rows.set(peerId,{code:data.code,players,check:data.check,seen:Date.now()})
+        rows.set(peerId,{code:data.code,players,limit,rules,check:data.check,seen:Date.now()})
         refresh()
       })
       heartbeat=setInterval(()=>{
@@ -147,8 +151,8 @@ const roomDirectory=(()=>{
       viewer=null
       if(!listing) shutdown()
     },
-    advertise(code,players,check){
-      listing={type:'listing',code,players,check}
+    advertise(code,players,check,limit=2,mode){
+      listing={type:'listing',code,players,check,limit,mode}
       if(!join()){
         listing=null
         return false
@@ -200,9 +204,11 @@ function accessLabel(locked){
 }
 function configureRoom(prefix){
   dialog(`<h2>Создать комнату</h2>
-    <p>Два места · для игры по сети</p>
+    <p id="roomSize">Два места · для игры по сети</p>
     <form class="roomSetup" id="createSettings">
       <label>Игра<select id="roomGame"></select></label>
+      <label hidden>Правила<select id="roomMode"></select></label>
+      <label hidden>Максимум игроков<select id="roomLimit"></select></label>
       <label>Ваш ник<input id="creatorName" maxlength="20" placeholder="Игрок" autocomplete="nickname"></label>
       <label class="roomCheck"><input id="listed" type="checkbox">Показывать в списке комнат</label>
       <p class="roomNote" id="visibilityNote"></p>
@@ -217,6 +223,19 @@ function configureRoom(prefix){
   for(const [id,game] of games) if(game.rooms) $('roomGame').add(new Option(game.title,id))
   if(prefix) $('roomGame').value=prefix
   const form=$('createSettings'),listed=$('listed'),locked=$('locked'),key=$('newKey')
+  const selection=$('roomGame'),mode=$('roomMode'),limit=$('roomLimit')
+  selection.onchange=()=>{
+    const game=games.get(selection.value)
+    $('roomSize').hidden=!!game.maxPlayers
+    mode.parentElement.hidden=!game.roomModes
+    limit.parentElement.hidden=!game.maxPlayers
+    mode.replaceChildren()
+    limit.replaceChildren()
+    for(const [id,label] of Object.entries(game.roomModes || {})) mode.add(new Option(label,id))
+    for(let n=2;n<=game.maxPlayers;n++) limit.add(new Option(n,n))
+    if(game.maxPlayers) limit.value=String(game.maxPlayers)
+  }
+  selection.onchange()
   $('creatorName').value=$('nickname').value
   listed.onchange=()=>{
     $('visibilityNote').textContent=listed.checked?
@@ -234,7 +253,8 @@ function configureRoom(prefix){
     e.preventDefault()
     const secret=locked.checked?key.value:''
     if(locked.checked && secret.trim().length<6) return roomError(form,'Введите ключ длиной от 6 символов.')
-    const code=$('roomGame').value+generate(secret?8:7)
+    const code=selection.value+generate(secret?8:7)
+    const settings=games.get(selection.value).maxPlayers?{limit:Number(limit.value),mode:mode.value}:{}
     const nickname=playerName($('creatorName').value)
     const publish=listed.checked
     form.querySelector('[type=submit]').disabled=true
@@ -243,7 +263,7 @@ function configureRoom(prefix){
       if(!form.isConnected || !$('modal').open) return
       $('nickname').value=nickname
       $('nickname').dispatchEvent(new Event('change'))
-      rememberRoom(code,{...credentials,listed:publish,owner:true})
+      rememberRoom(code,{...credentials,...settings,listed:publish,owner:true})
     } catch {return roomError(form,'Для входа по ключу откройте игру по HTTPS в современном браузере.')}
     openGame(code,true)
   }
@@ -307,7 +327,7 @@ function showRooms(selectedGame=''){
     if(!$('modal').open) return
     if(!list.isConnected){
       const keyForm=$('keyEntry')
-      if(keyForm && rows.some(row=>row.code===keyForm.dataset.code && row.players.length===2)) showFullRoom()
+      if(keyForm && rows.some(row=>row.code===keyForm.dataset.code && row.players.length>=row.limit)) showFullRoom()
       return
     }
     const visible=rows.filter(row=>!filter.value || filter.value===row.code[0])
@@ -327,11 +347,11 @@ function showRooms(selectedGame=''){
         entries.set(row.code,card)
         list.append(card)
       }
-      const title=games.get(row.code[0]).title,full=row.players.length===2
-      card.querySelector('h3').textContent=title
+      const title=games.get(row.code[0]).title,full=row.players.length>=row.limit
+      card.querySelector('h3').textContent=row.rules?title+' · '+row.rules:title
       card.querySelector('summary').setAttribute('aria-label','Участники · '+title+' · '+row.players[0])
       card.querySelector('.roomLine span').textContent=accessLabel(keyRequired(row.code))
-      card.querySelector('.places').textContent='Свободно мест: '+(2-row.players.length)+' из 2'
+      card.querySelector('.places').textContent='Свободно мест: '+(row.limit-row.players.length)+' из '+row.limit
       const button=card.querySelector('button')
       button.disabled=full
       button.textContent=full?'Занята':'Войти'
@@ -381,7 +401,7 @@ $('browseRooms').onclick=()=>showRooms()
 
 function showFullRoom(){
   dialog(`<h2>Комната занята</h2>
-    <p>Оба места уже заняты. Выберите другую комнату или создайте свою.</p>
+    <p>Все места уже заняты. Выберите другую комнату или создайте свою.</p>
     <button class="primary" type="button" id="findAnotherRoom">К списку комнат</button>`,'room-full')
   $('modal').scrollTop=0
   $('findAnotherRoom').onclick=()=>{

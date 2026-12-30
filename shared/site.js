@@ -55,7 +55,7 @@ function roomCode(value){
     const url=new URL(value)
     const code=(url.searchParams.get('room')||'').trim().toUpperCase()
     const game=games.get(code[0])
-    if(game?.lobbyInvite && game.route===url.searchParams.get('game')) return code
+    if(game?.rooms && game.route===url.searchParams.get('game')) return code
   } catch {}
   return value.split('#').at(-1).trim().toUpperCase().replace(/[- ]/g,'')
 }
@@ -71,7 +71,7 @@ function gameUrl(route='',hash='',mode=''){
 function returnToGameMenu(){
   location.replace(gameUrl(activeGame.route,'','menu'))
 }
-function showGameMenu(game,prefix){
+function showGameMenu(game,prefix,online=false){
   const cover=document.querySelector('[data-game-menu="'+game.route+'"]')
   const coverTitle=cover.querySelector('h3')
   const title=document.createElement('h1')
@@ -102,6 +102,7 @@ function showGameMenu(game,prefix){
       if(!access.hidden)create.focus()
     }
     $('browseRooms').onclick=()=>showRooms(prefix)
+    if(online) network.click()
   }
   $('exit').hidden=false
   $('exit').textContent='К играм'
@@ -123,7 +124,7 @@ function launchGame(game,code,host,local,offer){
   if(game.rooms){
     const badge=document.createElement('span')
     badge.className='gameModeLabel'
-    badge.textContent=local?(game.localLabel || 'Вдвоём на одном устройстве'):'Вдвоём по сети'
+    badge.textContent=local?(game.localLabel || 'Вдвоём на одном устройстве'):(game.maxPlayers?'По сети':'Вдвоём по сети')
     badge.setAttribute('aria-label','Режим: '+badge.textContent)
     panel.querySelector('.gameTitle h1').after(badge)
   }
@@ -131,12 +132,6 @@ function launchGame(game,code,host,local,offer){
 }
 function openGame(room,host,local=false,offer=null){
   const game=games.get(room[0])
-  if(game?.lobbyInvite && !local){
-    const target=game.lobbyInvite(room)
-    if(target)location.assign(target)
-    else $('notice').textContent='Проверьте код приглашения.'
-    return
-  }
   if(!game?.rooms){
     $('notice').textContent='Такой игры пока нет. Проверьте код приглашения.'
     return
@@ -216,8 +211,8 @@ $('how').onclick=()=>dialog(`<h2>Как играть</h2>
 <p>Для одиночной партии откройте раздел «Игры для одного» и нажмите «Играть». Для игры вдвоём на общем экране выберите «На одном устройстве». Если у игры есть бот, на обложке появится кнопка «С компьютером».</p>
 <p>Нажмите «Комнаты», чтобы найти игру и посмотреть участников. У открытого замка вход свободный, у закрытого нужен ключ от создателя.</p>
 <p>Чтобы пригласить друга, нажмите «Создать комнату». Выберите, показывать ли её в списке. Войти можно также по ссылке, QR-коду или коду комнаты. Ключ передайте отдельно.</p>
-<p>Держите обе вкладки открытыми до конца партии. Откройте «Правила» рядом с названием игры. В сетевой партии там же доступен «Чат». Для реванша нужно согласие обоих игроков.</p>`)
-$('about').onclick=()=>dialog('<h2>DAKIR Play</h2><p>Браузерные игры для одного и двоих. Играйте на телефоне или компьютере, приглашайте друзей в комнату и общайтесь во время партии.</p><p><a href="https://dakir.tech/" target="_blank" rel="noopener">Сайт DAKIR</a> · <a href="https://github.com/Dakirchik" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/Dakirchik/dakir-play" target="_blank" rel="noopener">Исходный код</a></p>')
+<p>Держите вкладки открытыми до конца партии. Откройте «Правила» рядом с названием игры. В сетевой партии там же доступен «Чат». Для реванша нужно согласие всех игроков.</p>`)
+$('about').onclick=()=>dialog('<h2>DAKIR Play</h2><p>Браузерные игры для 1–6 игроков. Играйте на телефоне или компьютере, приглашайте друзей в комнату и общайтесь во время партии.</p><p><a href="https://dakir.tech/" target="_blank" rel="noopener">Сайт DAKIR</a> · <a href="https://github.com/Dakirchik" target="_blank" rel="noopener">GitHub</a> · <a href="https://github.com/Dakirchik/dakir-play" target="_blank" rel="noopener">Исходный код</a></p>')
 function theme(mode){
   document.documentElement.dataset.theme=mode
   $('logo').src='shared/assets/logos/logo-'+mode+'.svg'
@@ -304,7 +299,8 @@ window.addEventListener('DOMContentLoaded',()=>{
   if(match){
     const room=match[2].toUpperCase()
     const game=games.get(room[0])
-    const owner=!!match[1] && !!gameSave((game?.roomStorage || 'fleet-')+room,'session').read()
+    const owner=!!match[1] && !!(game?.roomOwner?game.roomOwner(room):
+      gameSave((game?.roomStorage || 'fleet-')+room,'session').read())
     return openGame(room,owner)
   }
   const params=new URLSearchParams(location.search)
@@ -313,6 +309,11 @@ window.addEventListener('DOMContentLoaded',()=>{
   if(!game) return
   const mode=params.get('mode')
   if(mode==='menu') return showGameMenu(game,prefix)
+  if(game.rooms && params.has('room')){
+    const legacy=roomCode(location.href)
+    if(legacy[0]===prefix && validRoomCode(legacy)) return openGame(legacy,false)
+  }
+  if(game.rooms && mode==='online') return showGameMenu(game,prefix,true)
   if(!game.rooms) return launchGame(game)
   if(mode===(game.localMode || 'solo')) return openGame(prefix,true,true)
   showGameMenu(game,prefix)

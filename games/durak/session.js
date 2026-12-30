@@ -1,6 +1,6 @@
-function durakSession({code,host,token,name,limit,change,receive}){
+function durakSession({address,host,token,name,limit,change,receive}){
   const prefix='dakir-play-durak-v1-'
-  const peer=host?new Peer(prefix+code):new Peer()
+  const peer=host?new Peer(prefix+address):new Peer()
   const members=host?[{token,name,connection:null,online:true}]:[]
   let server,locked=false,closed=false,retry,waiting,attempt
   function report(message){
@@ -54,7 +54,7 @@ function durakSession({code,host,token,name,limit,change,receive}){
   function connect(){
     if(closed||host||!peer.open||server?.open)return
     clearTimeout(waiting)
-    const connection=peer.connect(prefix+code,{reliable:true,metadata:{token,name}})
+    const connection=peer.connect(prefix+address,{reliable:true,metadata:{token,name}})
     server=connection
     waiting=setTimeout(()=>{if(server===connection&&!connection.open)report('Ведущий пока недоступен. Проверьте код комнаты.')},12000)
     connection.on('data',data=>{

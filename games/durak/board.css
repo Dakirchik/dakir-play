@@ -2,17 +2,13 @@
   border:1px solid var(--edge);border-radius:16px;background:var(--surface);
   padding:clamp(12px,3vw,24px);margin-bottom:20px;
 }
-.durakModes,.durakJoin,.durakShare,#durakForm,.durakMoves,#durakChoices{
+#durakForm,.durakMoves,#durakChoices{
   display:flex;gap:8px;align-items:end;flex-wrap:wrap;
 }
-.durakModes [aria-pressed="true"]{border:2px solid var(--accent)}
-#durakForm,.durakJoin{margin-top:16px}
-#durakForm label,.durakJoin label,.durakShare label{display:grid;gap:4px;min-width:0}
-.durakLobby input,.durakLobby select{width:100%;min-width:0}
-.durakJoin label,.durakShare label{flex:1 1 190px}
+#durakForm label{display:grid;gap:4px;min-width:0}
+.durakLobby select{width:100%;min-width:0}
 #durakRoomList,.durakPlayers{padding:0;list-style:none}
 #durakRoomList{display:grid;gap:4px}
-#durakSetupStatus:empty{display:none}
 .durakTableInfo,.durakTrump,.durakPlayers{
   display:flex;align-items:center;gap:10px;flex-wrap:wrap;
 }
@@ -42,8 +38,6 @@ button.durakCard:not(:disabled):hover,button.durakCard[aria-pressed="true"]{bord
 button.durakCard:disabled{opacity:.55}
 .durakControls{min-height:112px}
 #durakStatus{margin-block:12px;font-weight:700}
-#durakQr:empty{display:none}
-#durakQr svg{display:block;width:132px;height:132px;background:#fff;border-radius:8px}
 .durakPlayArea{position:relative}
 .durakHand button:not(:disabled){touch-action:none;user-select:none;cursor:grab}
 .durakHand .dragging{opacity:.35}

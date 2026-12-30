@@ -2,9 +2,9 @@
   const title='Дурак',el=name=>$('durak'+name)
   const {modes}=Durak
   const verbs={throw:'Подкинуть',cover:'Отбить',transfer:'Перевести'}
-  const params=new URLSearchParams(location.search)
-  let state,link,host,local,seat=-1,view,shown=false,selected=null,stamp=0,limit=6
-  let roster=[],votes=new Set(),onlineMode=false,mode='standard',notice='',drag=null,suppressClick=false
+  const maxPlayers=6
+  let state,link,host,local,seat=-1,view,shown=false,selected=null,stamp=0,limit=maxPlayers
+  let roster=[],votes=new Set(),mode='standard',notice='',drag=null,suppressClick=false
 
   function node(tag,text,className){
     const element=document.createElement(tag)
@@ -21,28 +21,18 @@
   function player(id){
     return roster[id]?.name||'Игрок '+(id+1)
   }
-  function codeOf(raw){
-    const value=raw.trim()
-    try {return (new URL(value).searchParams.get('room')||'').toUpperCase()}
-    catch {return value.toUpperCase()}
-  }
-  function inviteUrl(code){
-    if(!/^D[A-HJ-NP-Z2-9]{7}$/.test(code))return null
-    const url=gameUrl('durak','','online')
-    url.searchParams.set('room',code)
-    return url
-  }
-  function share(code){
-    const url=inviteUrl(code)
-    el('Invite').value=url.href
-    el('RoomCode').textContent='Код комнаты: '+code
-    if(typeof qrcode==='function') el('Qr').innerHTML=qr(code)
+  function publish(){
+    if(!host || state || !link?.ready())return
+    const options=roomOptions(room)
+    if(options?.listed && !roomDirectory.advertise(room,roster.map(p=>p.name),options.check,limit,mode))
+      notice='Каталог недоступен. Передайте приглашение друзьям.'
   }
   function renderLobby(message){
     el('Setup').hidden=!!link||!!state
     el('Room').hidden=!link||!!view
     el('Board').hidden=!view
     el('RoomStatus').textContent=message||(host?'Игроков: '+roster.length+' из '+limit:'Ждём начала партии')
+    el('RoomTitle').textContent=modes[mode]+' · мест: '+limit
     el('RoomList').replaceChildren(...roster.map(member=>node('li',member.name)))
     el('StartOnline').hidden=!host
     el('StartOnline').disabled=!host||!link?.ready()||roster.length<2
@@ -51,8 +41,9 @@
   function sync(){
     if(!link||!host)return
     roster=link.roster()
+    publish()
     for(let i=1;i<roster.length;i++){
-      link.send(i,{type:'snapshot',roster,stamp,votes:[...votes],view:state?Durak.view(state,i):null})
+      link.send(i,{type:'snapshot',roster,limit,mode,stamp,votes:[...votes],view:state?Durak.view(state,i):null})
     }
     view=state?Durak.view(state,0):null
     render()
@@ -68,6 +59,7 @@
       view=Durak.view(state,seat)
       render()
     }else{
+      if(host && roomOptions(room)?.listed)roomDirectory.withdraw()
       link.lock()
       sync()
     }
@@ -88,29 +80,36 @@
     if(payload.type==='seat' && Number.isInteger(payload.seat)) seat=payload.seat
     if(payload.type!=='snapshot')return
     roster=payload.roster
+    limit=payload.limit || maxPlayers
+    mode=payload.mode || 'standard'
     if(payload.stamp!==stamp)selected=null
     stamp=payload.stamp
     votes=new Set(payload.votes)
     view=payload.view
     render()
   }
+  let room
   function connect(code,isHost){
+    room=code
+    const options=roomOptions(code)
     if(!window.Peer){
-      el('SetupStatus').textContent='Сетевое подключение недоступно в этом браузере.'
+      el('Setup').hidden=true
+      el('Room').hidden=false
+      el('StartOnline').hidden=el('Invite').hidden=el('Retry').hidden=true
+      el('RoomStatus').textContent='Сетевое подключение недоступно в этом браузере.'
       return
     }
     link?.stop()
-    const nickname=playerName(el('Name').value)
+    const nickname=playerName($('nickname').value)
     const key='durak-seat-'+code
     let token
     try {token=sessionStorage.getItem(key)} catch {}
     if(!/^[A-HJ-NP-Z2-9]{24}$/.test(token||''))token=generate(24)
     try {sessionStorage.setItem(key,token)} catch {}
-    local=false
     host=isHost
     seat=host?0:-1
     notice='Подключение…'
-    link=durakSession({code,host,token,name:nickname||(host?'Игрок 1':''),limit,
+    link=durakSession({address:options?.address || code,host,token,name:nickname||(host?'Игрок 1':''),limit,
       change(message){
         notice=message
         if(host)sync()
@@ -118,7 +117,10 @@
       },
       receive:onMessage})
     if(host) roster=link.roster()
-    share(code)
+    el('RoomCode').textContent='Код комнаты: '+code+' · '+accessLabel(keyRequired(code))
+    el('Invite').hidden=!host
+    el('Invite').onclick=()=>showInvite(code,title)
+    window.addEventListener('pagehide',leave,{once:true})
     render()
   }
   function apply(id,action,value,target){
@@ -219,8 +221,6 @@
     const frozen=!local&&roster.some(member=>!member.online)
     const current=turn===seat && !finished && !frozen
     const hide=local&&!shown&&!finished
-    el('Badge').hidden=false
-    el('Badge').textContent=local?'На одном устройстве':'Игра по сети'
     el('RoundMode').textContent=modes[view.mode]
     el('Deck').textContent=stock?'Колода: '+stock:'Колода пуста'
     el('Trump').replaceChildren(card(trump))
@@ -270,58 +270,36 @@
     el('Again').textContent=!local&&votes.has(seat)?'Готовы: '+votes.size+' из '+roster.length:'Новая партия'
     el('Reconnect').hidden=local||host||!notice
   }
-  function setup(value){
-    onlineMode=value
-    el('OnlineFields').hidden=!value
-    el('Code').closest('.durakJoin').hidden=!value
-    el('CountLabel').textContent=value?'Максимум игроков':'Число игроков'
-    el('Start').textContent=value?'Создать комнату':'Начать партию'
-    el('LocalMode').setAttribute('aria-pressed',String(!value))
-    el('OnlineMode').setAttribute('aria-pressed',String(value))
+  function leave(){
+    if(host && !state && roomOptions(room)?.listed)roomDirectory.withdraw()
+    link?.stop()
   }
-  function start(){
-    el('Mode').replaceChildren(...Object.entries(modes).map(([value,label])=>new Option(label,value)))
-    el('Name').value=$('nickname').value
-    setup(params.get('mode')==='online')
-    $('exit').onclick=()=>{link?.stop();returnToGameMenu()}
+  function start(code,creator,onDevice){
+    local=onDevice
+    $('exit').onclick=()=>{leave();returnToGameMenu()}
     el('Rules').onclick=()=>dialog(`<h2>Правила игры «Дурак»</h2>
       <p>В колоде 36 карт. Каждому раздают по шесть. Старшая карта той же масти бьёт младшую, козырь бьёт другую масть. Перетащите карту на стол или выберите её нажатием. Подкидывать можно карты того же достоинства, что уже есть на столе. За атаку можно подкинуть до шести карт, в пределах числа карт у отбивающегося в начале атаки.</p>
       <p><strong>Подкидной.</strong> Подкидывают все, кроме отбивающегося.</p>
       <p><strong>Подкидной соседями.</strong> Подкидывают только ближайшие оставшиеся игроки слева и справа от отбивающегося.</p>
       <p><strong>Переводной.</strong> Пока ни одна карта не отбита, можно положить карту того же достоинства и передать атаку следующему игроку по кругу, если ему хватает карт для защиты. Подкидывают все, кроме отбивающегося.</p>
       <p>Если отбились, начинается ваш ход. Если забрали карты, ходит следующий игрок. После атаки добирают карты до шести, начиная с атаковавшего. Проигрывает последний игрок с картами.</p>`)
-    const invite=codeOf(params.get('room')||'')
-    if(/^D[A-HJ-NP-Z2-9]{7}$/.test(invite)){
-      setup(true)
-      el('Code').value=invite
+    if(!local){
+      const options=roomOptions(code)
+      if(creator && options?.owner){
+        mode=options.mode || 'standard'
+        limit=options.limit || maxPlayers
+      }
+      return connect(code,creator)
     }
+    el('Mode').replaceChildren(...Object.entries(modes).map(([value,label])=>new Option(label,value)))
     render()
   }
-  el('LocalMode').onclick=()=>setup(false)
-  el('OnlineMode').onclick=()=>setup(true)
   el('Form').onsubmit=event=>{
     event.preventDefault()
     mode=el('Mode').value
     limit=Number(el('Count').value)
-    if(onlineMode)return connect('D'+generate(7),true)
-    local=true
     roster=Array.from({length:limit},(_,id)=>({name:'Игрок '+(id+1),online:true}))
     startRound()
-  }
-  el('Join').onclick=()=>{
-    const code=codeOf(el('Code').value)
-    if(!/^D[A-HJ-NP-Z2-9]{7}$/.test(code)){
-      el('SetupStatus').textContent='Введите восьмизначный код комнаты или ссылку приглашения.'
-      return
-    }
-    connect(code,false)
-  }
-  el('Copy').onclick=async()=>{
-    el('Invite').select()
-    try {
-      await navigator.clipboard.writeText(el('Invite').value)
-      el('RoomStatus').textContent='Ссылка скопирована'
-    } catch {el('RoomStatus').textContent='Скопируйте выделенную ссылку'}
   }
   el('StartOnline').onclick=()=>{if(host&&roster.length>=2&&link.ready())startRound()}
   el('Reveal').onclick=()=>{shown=true;render()}
@@ -333,5 +311,7 @@
     else link.send(0,{type:'next',stamp})
   }
   el('Retry').onclick=el('Reconnect').onclick=()=>link.retry()
-  registerGame('D',{title,route:'durak',panel:'durakGame',lobbyInvite:inviteUrl,start})
+  $('durakCreate').onclick=()=>configureRoom('D')
+  registerGame('D',{title,route:'durak',panel:'durakGame',rooms:true,maxPlayers,roomModes:modes,
+    roomOwner:code=>roomOptions(code)?.owner,localMode:'local',localLabel:'На одном устройстве',start})
 }
