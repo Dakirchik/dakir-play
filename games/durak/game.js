@@ -36,7 +36,7 @@
     el('RoomList').replaceChildren(...roster.map(member=>node('li',member.name)))
     el('StartOnline').hidden=!host
     el('StartOnline').disabled=!host||!link?.ready()||roster.length<2
-    el('Retry').hidden=host||!message
+    el('Retry').hidden=!message||message==='Подключение…'||host&&link?.ready()
   }
   function sync(){
     if(!link||!host)return
@@ -92,7 +92,7 @@
   function connect(code,isHost){
     room=code
     const options=roomOptions(code)
-    if(!window.Peer){
+    if(!window.Peer && !(window.PlayDiscovery && window.crypto?.subtle)){
       el('Setup').hidden=true
       el('Room').hidden=false
       el('StartOnline').hidden=el('Invite').hidden=el('Retry').hidden=true
@@ -218,16 +218,16 @@
     renderLobby(notice)
     if(!view)return
     const {turn,counts,retired,taking,defender,table,stock,trump,finished,loser,hand,allowed}=view
-    const frozen=!local&&roster.some(member=>!member.online)
+    const frozen=!local&&(!!notice||roster.some(member=>!member.online))
     const current=turn===seat && !finished && !frozen
     const hide=local&&!shown&&!finished
     el('RoundMode').textContent=modes[view.mode]
     el('Deck').textContent=stock?'Колода: '+stock:'Колода пуста'
     el('Trump').replaceChildren(card(trump))
-    el('Status').textContent=finished?(loser===null?'Ничья':player(loser)+' — дурак'):
+    el('Status').textContent=notice|| (finished?(loser===null?'Ничья':player(loser)+' — дурак'):
       frozen?'Пауза. Ждём возвращения игрока.':hide?'Передайте устройство игроку «'+player(seat)+'»':
       taking?player(turn)+' может подкинуть перед тем, как '+player(defender)+' заберёт карты':
-      turn===defender?player(turn)+' отбивается':player(turn)+' атакует'
+      turn===defender?player(turn)+' отбивается':player(turn)+' атакует')
     el('Players').replaceChildren(...roster.map((member,id)=>{
       const item=node('li',member.name+(!member.online?' · вне сети':retired.includes(id)?' · вышел':' · '+counts[id]+' карт'))
       if(id===turn)item.setAttribute('aria-current','true')

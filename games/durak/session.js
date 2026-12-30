@@ -1,8 +1,9 @@
 function durakSession({address,host,token,name,limit,change,receive}){
   const prefix='dakir-play-durak-v1-'
-  const peer=host?new Peer(prefix+address):new Peer()
   const members=host?[{token,name,connection:null,online:true}]:[]
-  let server,locked=false,closed=false,retry,waiting,attempt
+  let server,locked=false,closed=false,retry,waiting,backupTimer
+  let peer,group,attempting=false
+  const routes=new Map()
   function report(message){
     if(!closed) change(message)
   }
@@ -16,90 +17,220 @@ function durakSession({address,host,token,name,limit,change,receive}){
     send(connection,{type:'error',message})
     setTimeout(()=>connection.close(),500)
   }
-  function accept(connection){
-    connection.on('open',()=>{
-      if(closed)return connection.close()
-      const details=connection.metadata
-      if(typeof details?.token!=='string'||!/^[A-HJ-NP-Z2-9]{24}$/.test(details.token))
-        return reject(connection,'Недействительное приглашение.')
-      let seat=members.findIndex(member=>member.token===details.token)
-      if(seat===0 || seat<0&&(locked||members.length>=limit))return reject(connection,'Свободных мест в комнате нет.')
-      if(seat<0){
-        seat=members.length
-        members.push({token:details.token,name:playerName(details.name)||'Игрок '+(seat+1),online:false})
+  // Both transports use the same seats and only the host sends private views.
+  function accept(connection,details){
+    if(closed||!connection.open)return connection.close()
+    if(typeof details?.token!=='string'||!/^[A-HJ-NP-Z2-9]{24}$/.test(details.token))
+      return reject(connection,'Недействительное приглашение.')
+    let seat=members.findIndex(member=>member.token===details.token)
+    if(seat===0 || seat<0&&(locked||members.length>=limit))return reject(connection,'Свободных мест в комнате нет.')
+    if(seat<0){
+      seat=members.length
+      members.push({token:details.token,name:playerName(details.name)||'Игрок '+(seat+1),online:false})
+    }
+    const member=members[seat]
+    const previous=member.connection
+    member.connection=connection
+    member.online=true
+    previous?.close()
+    send(connection,{type:'seat',seat})
+    report('')
+    const disconnected=()=>{
+      if(closed||member.connection!==connection)return
+      member.connection=null
+      if(locked) member.online=false
+      else {
+        members.splice(members.indexOf(member),1)
+        members.forEach((current,id)=>send(current.connection,{type:'seat',seat:id}))
       }
-      const member=members[seat]
-      const previous=member.connection
-      member.connection=connection
-      member.online=true
-      previous?.close()
-      send(connection,{type:'seat',seat})
       report('')
-      const disconnected=()=>{
-        if(closed||member.connection!==connection)return
-        if(locked) member.online=false
-        else {
-          members.splice(members.indexOf(member),1)
-          members.forEach((current,id)=>send(current.connection,{type:'seat',seat:id}))
-        }
-        report('')
-      }
-      connection.on('close',disconnected)
-      connection.on('error',disconnected)
-      connection.on('data',data=>{
-        if(!closed&&member.online&&member.connection===connection)receive(data,members.indexOf(member))
-      })
-    })
+    }
+    connection.onClose=disconnected
+    connection.onData=data=>{
+      if(!closed&&member.online&&member.connection===connection)receive(data,members.indexOf(member))
+    }
   }
-  function connect(){
-    if(closed||host||!peer.open||server?.open)return
-    clearTimeout(waiting)
-    const connection=peer.connect(prefix+address,{reliable:true,metadata:{token,name}})
+  function attach(connection){
+    clearTimeout(retry)
     server=connection
-    waiting=setTimeout(()=>{if(server===connection&&!connection.open)report('Ведущий пока недоступен. Проверьте код комнаты.')},12000)
-    connection.on('data',data=>{
+    let joined=false
+    connection.onData=data=>{
       if(closed||server!==connection)return
       if(data?.type==='error'){
+        attempting=false
         clearTimeout(waiting)
         clearTimeout(retry)
-        attempt=0
         report(data.message)
         return
       }
       if(data?.type==='seat'){
+        joined=true
+        attempting=false
         clearTimeout(waiting)
-        attempt=0
+        clearTimeout(backupTimer)
         report('')
       }
       receive(data)
-    })
-    connection.on('close',()=>{
+    }
+    connection.onClose=()=>{
+      if(closed||server!==connection)return
+      server=null
+      if(!joined){
+        // A failed dial must not tear down discovery while it is still looking.
+        if(attempting)startBackup()
+        return
+      }
       clearTimeout(waiting)
-      if(closed||server!==connection||!attempt)return
+      clearTimeout(retry)
+      attempting=true
       report('Связь прервалась. Переподключаемся…')
-      retry=setTimeout(connect,2500)
-    })
-    connection.on('error',()=>{if(!closed&&server===connection)report('Нет связи с ведущим. Попробуйте ещё раз.')})
+      retry=setTimeout(restart,2500)
+    }
   }
-  if(host)peer.on('connection',accept)
-  peer.on('open',()=>{
-    if(host)report('')
-    else {attempt=1;connect()}
-  })
-  peer.on('error',error=>{
+  function direct(channel){
+    const connection={
+      get open(){return channel.open},
+      send:data=>channel.send(data),
+      close:()=>channel.close()
+    }
+    channel.on('data',data=>connection.onData?.(data))
+    channel.on('close',()=>connection.onClose?.())
+    channel.on('error',()=>connection.onClose?.())
+    return connection
+  }
+  function startBackup(){
+    clearTimeout(backupTimer)
+    if(closed || group || (!host && (server?.open || !attempting)))return
+    if(!window.PlayDiscovery || !window.crypto?.subtle){
+      if(!host || !peer?.open)report('Нет связи. Проверьте сеть и откройте игру по HTTPS.')
+      return
+    }
+    try {
+      const current=PlayDiscovery.joinRoom({
+        appId:'dakir-play-durak-v1',password:address,identity:'none',maxReceiveBytes:32768,
+        relayConfig:{redundancy:3,warnOnRelayFailure:false}
+      },address)
+      group=current
+      const action=current.makeAction('durak')
+      function route(id){
+        const connection={
+          open:true,
+          send(data){
+            action.send(data,{target:id}).catch(()=>connection.close())
+          },
+          close(){
+            if(!connection.open)return
+            connection.open=false
+            routes.delete(id)
+            connection.onClose?.()
+          }
+        }
+        routes.set(id,connection)
+        return connection
+      }
+      current.onPeerJoin(({peerId})=>{
+        if(group!==current || closed)return
+        const connection=routes.get(peerId) || route(peerId)
+        if(host)connection.send({type:'host'})
+        else if(!server?.open)connection.send({type:'find'})
+      })
+      action.onMessage((data,{peerId})=>{
+        if(group!==current || closed || !data)return
+        const connection=routes.get(peerId)
+        if(!connection)return
+        if(host && data.type==='find')return connection.send({type:'host'})
+        if(!host && data.type==='host' && !server?.open && attempting){
+          const pending=server
+          attach(connection)
+          pending?.close()
+          connection.send({type:'join',token,name})
+          return
+        }
+        if(host && data.type==='join' && !connection.onData)return accept(connection,data)
+        connection.onData?.(data)
+      })
+      current.onPeerLeave(({peerId})=>{
+        if(current===group)routes.get(peerId)?.close()
+      })
+      if(host)report('')
+    } catch {
+      stopBackup()
+      if(!host || !peer?.open)report('Нет связи. Проверьте сеть и повторите попытку.')
+    }
+  }
+  function stopBackup(){
+    const previous=group
+    group=null
+    for(const connection of routes.values())connection.open=false
+    routes.clear()
+    previous?.leave().catch(()=>{})
+  }
+  function start(){
+    if(closed)return
+    if(!host){
+      attempting=true
+      waiting=setTimeout(()=>{
+        if(attempting)report('Ведущий пока недоступен. Проверьте код комнаты.')
+      },23000)
+    }
+    try {
+      const current=host?new Peer(prefix+address):new Peer()
+      peer=current
+      if(host)current.on('connection',channel=>{
+        channel.on('open',()=>accept(direct(channel),channel.metadata))
+      })
+      current.on('open',()=>{
+        if(closed || peer!==current)return
+        if(host)return report('')
+        if(server || !attempting)return
+        try {
+          const channel=current.connect(prefix+address,{reliable:true,metadata:{token,name}})
+          attach(direct(channel))
+        } catch {startBackup()}
+      })
+      current.on('error',error=>{
+        if(closed || peer!==current || !host && server?.open)return
+        if(host && error.type==='unavailable-id')return report('Код комнаты уже занят. Создайте другую комнату.')
+        startBackup()
+      })
+      current.on('disconnected',()=>{
+        if(closed || peer!==current)return
+        startBackup()
+        if(!current.destroyed && current.disconnected){
+          try {current.reconnect()} catch {startBackup()}
+        }
+      })
+      // A host must be discoverable even when only a guest cannot reach PeerJS.
+      backupTimer=setTimeout(startBackup,host?1800:3000)
+    } catch {startBackup()}
+  }
+  function stopRoutes(){
     clearTimeout(waiting)
-    if(error.type==='peer-unavailable')report('Комната пока недоступна. Проверьте приглашение.')
-    else report('Нет связи с сервером подключения. Попробуйте ещё раз.')
-  })
-  peer.on('disconnected',()=>{
-    if(!closed&&!peer.destroyed)peer.reconnect()
-  })
+    clearTimeout(retry)
+    clearTimeout(backupTimer)
+    server=null
+    stopBackup()
+    const previous=peer
+    peer=null
+    previous?.destroy()
+  }
+  function restart(){
+    if(closed)return
+    if(host && members.some(m=>m.connection?.open)){
+      startBackup()
+      return
+    }
+    stopRoutes()
+    report('Подключение…')
+    start()
+  }
+  queueMicrotask(start)
   return {
     lock(){locked=true},
-    ready(){return peer.open},
+    ready(){return !!(peer?.open || group)},
     roster,
     send(seat,payload){send(host?members[seat]?.connection:server,payload)},
-    retry(){attempt=1;connect()},
-    stop(){closed=true;clearTimeout(retry);clearTimeout(waiting);peer.destroy()}
+    retry:restart,
+    stop(){closed=true;stopRoutes()}
   }
 }
