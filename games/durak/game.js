@@ -51,15 +51,30 @@
       notice='Каталог недоступен. Передайте приглашение друзьям.'
   }
   function renderLobby(message){
-    el('Setup').hidden=!!link||!!state
-    el('Room').hidden=!link||!!view
-    el('Board').hidden=!view
-    el('RoomStatus').textContent=message||(host?'Игроков: '+roster.length+' из '+limit:'Ждём начала партии')
-    el('RoomTitle').textContent=modes[mode]+' · мест: '+limit
-    el('RoomList').replaceChildren(...roster.map((member,id)=>node('li',member.name+(id===seat?' · Вы':''))))
+    const atTable=!!view&&!preparing
+    el('Setup').hidden=!local||atTable
+    el('Room').hidden=local||atTable
+    el('Board').hidden=!atTable
+    $('exit').textContent=atTable?(local?'К настройкам':'К комнате'):'К меню'
+    el('Resume').hidden=!preparing
+    el('Start').textContent=preparing?'Начать новую партию':'Начать партию'
+    el('Resume').textContent=view?.finished?'К итогам':'Вернуться к партии'
+    if(local)return
+    const count=roster.length
+    el('RoomStatus').textContent=message||(preparing?'Партия уже началась.':!host?'Ждём начала партии':
+      count<2?'Пригласите ещё хотя бы одного игрока.':'Можно начинать партию.')
+    el('RoomTitle').textContent=!host&&!count?'Вход в комнату':modes[mode]+' · мест: '+limit
+    el('RoomCount').textContent=count?count+' из '+limit:''
+    el('RoomList').replaceChildren(...roster.map((member,id)=>{
+      const row=node('li',member.name+(id===seat?' · Вы':''))
+      row.append(node('span',!member.online?'Вне сети':id===0?'Ведущий':'В комнате'))
+      return row
+    }))
+    el('Invite').hidden=!host||preparing
+    el('Nickname').closest('label').hidden=preparing
     el('Nickname').disabled=!host && (!roster[seat]?.online || !!notice)
     chat?.setConnected(!notice && !!roster[seat]?.online && roster.some((member,id)=>id!==seat&&member.online))
-    el('StartOnline').hidden=!host
+    el('StartOnline').hidden=!host||preparing
     el('StartOnline').disabled=!host||!link?.ready()||roster.length<2
     el('Retry').hidden=!message||message==='Подключение…'||host&&link?.ready()
   }
@@ -74,6 +89,7 @@
     render()
   }
   function startRound(){
+    preparing=false
     state=Durak.start(roster.length,mode)
     votes.clear()
     stamp++
@@ -124,13 +140,33 @@
     view=payload.view
     render()
   }
-  let room
+  let room,preparing=false
+  function back(){
+    if(view && !preparing){
+      preparing=true
+      shown=false
+      selected=null
+      render()
+      el('Resume').focus()
+      return
+    }
+    leave()
+    returnToGameMenu()
+  }
   function connect(code,isHost){
     room=code
     const options=roomOptions(code)
+    host=isHost
+    el('RoomTitle').textContent=host?modes[mode]+' · мест: '+limit:'Вход в комнату'
+    el('RoomCode').textContent=code
+    el('RoomAccess').textContent=accessLabel(keyRequired(code))
+    el('RoomStatus').textContent='Подключение…'
+    el('Setup').hidden=true
+    el('Room').hidden=false
+    el('Invite').hidden=!host
+    el('Invite').onclick=()=>showInvite(code,title)
+    el('StartOnline').hidden=!host
     if(!window.Peer && !(window.PlayDiscovery && window.crypto?.subtle)){
-      el('Setup').hidden=true
-      el('Room').hidden=false
       el('StartOnline').hidden=el('Invite').hidden=el('Retry').hidden=true
       el('RoomStatus').textContent='Сетевое подключение недоступно в этом браузере.'
       return
@@ -145,7 +181,6 @@
     try {token=sessionStorage.getItem(key)} catch {}
     if(!/^[A-HJ-NP-Z2-9]{24}$/.test(token||''))token=generate(24)
     try {sessionStorage.setItem(key,token)} catch {}
-    host=isHost
     seat=host?0:-1
     chat=createRoomChat('durak','Участник',()=>player(seat))
     chat.reset(false)
@@ -159,9 +194,6 @@
       },
       receive:onMessage})
     if(host) roster=link.roster()
-    el('RoomCode').textContent='Код комнаты: '+code+' · '+accessLabel(keyRequired(code))
-    el('Invite').hidden=!host
-    el('Invite').onclick=()=>showInvite(code,title)
     window.addEventListener('pagehide',leave,{once:true})
     render()
   }
@@ -259,7 +291,10 @@
   function render(){
     if(drag)stopDrag()
     renderLobby(notice)
-    if(!view)return
+    if(!view||preparing){
+      el('Hand').replaceChildren()
+      return
+    }
     const {turn,counts,retired,taking,defender,table,stock,trump,finished,loser,hand,allowed}=view
     const frozen=!local&&(!!notice||roster.some(member=>!member.online))
     const current=turn===seat && !finished && !frozen
@@ -357,7 +392,9 @@
   }
   function start(code,creator,onDevice){
     local=onDevice
-    $('exit').onclick=()=>{leave();returnToGameMenu()}
+    el('Room').hidden=local
+    $('exit').onclick=back
+    el('Resume').onclick=()=>{preparing=false;render()}
     el('Rules').onclick=()=>dialog(`<h2>Правила игры «Дурак»</h2>
       <p>В колоде 36 карт. Каждому раздают по шесть. Старшая карта той же масти бьёт младшую, козырь бьёт другую масть. Перетащите карту на стол или выберите её нажатием. Чтобы отбиться, нажмите на подсвеченную карту соперника. Карта, которой вы отбились, ляжет сверху со сдвигом вправо. Подкидывать можно карты того же достоинства, что уже есть на столе. За атаку можно подкинуть до шести карт, в пределах числа карт у отбивающегося в начале атаки.</p>
       <p><strong>Подкидной.</strong> Подкидывают все, кроме отбивающегося.</p>
@@ -370,7 +407,16 @@
         mode=options.mode || 'standard'
         limit=options.limit || maxPlayers
       }
-      return connect(code,creator)
+      try {connect(code,creator)}
+      catch(error){
+        console.error('Ошибка открытия комнаты «Дурака»',error)
+        leave()
+        el('StartOnline').hidden=el('Invite').hidden=true
+        el('RoomStatus').textContent='Не удалось открыть комнату. Обновите страницу для повторного подключения.'
+        el('Retry').hidden=false
+        el('Retry').onclick=()=>location.reload()
+      }
+      return
     }
     el('Count').onchange=localNames
     localNames()
@@ -379,6 +425,7 @@
   }
   el('Form').onsubmit=event=>{
     event.preventDefault()
+    if(!local)return
     mode=el('Mode').value
     limit=Number(el('Count').value)
     roster=Array.from(el('Names').querySelectorAll('input'),(input,id)=>({
@@ -386,7 +433,7 @@
     }))
     startRound()
   }
-  el('StartOnline').onclick=()=>{if(host&&roster.length>=2&&link.ready())startRound()}
+  el('StartOnline').onclick=()=>{if(host&&!state&&roster.length>=2&&link?.ready())startRound()}
   el('Reveal').onclick=()=>{shown=true;render()}
   el('Take').onclick=()=>action('take')
   el('Pass').onclick=()=>action('pass')

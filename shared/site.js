@@ -86,6 +86,10 @@ function showGameMenu(game,prefix,online=false){
   menu.prepend(cover)
   menu.hidden=false
   $('lobby').classList.add('showGameMenu')
+  $('exit').hidden=false
+  $('exit').textContent='К играм'
+  const catalog=()=>location.assign(gameUrl())
+  $('exit').onclick=catalog
   if(game.rooms){
     const access=$('gameMenuAccess')
     const create=actions.querySelector('[aria-haspopup="dialog"]')
@@ -99,14 +103,16 @@ function showGameMenu(game,prefix,online=false){
     network.onclick=()=>{
       access.hidden=!access.hidden
       network.setAttribute('aria-expanded',String(!access.hidden))
+      $('exit').textContent=access.hidden?'К играм':'К режимам'
+      $('exit').onclick=access.hidden?catalog:()=>{
+        network.click()
+        network.focus()
+      }
       if(!access.hidden)create.focus()
     }
     $('browseRooms').onclick=()=>showRooms(prefix)
     if(online) network.click()
   }
-  $('exit').hidden=false
-  $('exit').textContent='К играм'
-  $('exit').onclick=()=>location.assign(gameUrl())
   document.title=game.title+' · DAKIR Play'
 }
 function launchGame(game,code,host,local,offer){

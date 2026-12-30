@@ -536,7 +536,21 @@ $('battleNew').onclick=()=>{
 }
 $('retry').onclick=()=>session.connect()
 function leaveBattle(){
-  if(bot){
+  if(bot && local.ready){
+    dialog(`<h2>Вернуться к расстановке?</h2>
+      <p>При новой расстановке текущая партия завершится.</p>
+      <button id="battlePlaceAgain" class="primary" type="button">К расстановке</button>
+      <button id="battleSaveExit" type="button">Сохранить и выйти в меню</button>`)
+    $('battlePlaceAgain').onclick=()=>{
+      $('modal').close()
+      clearTimeout(botTimer)
+      fresh(round+1)
+    }
+    $('battleSaveExit').onclick=exitSolo
+    return
+  }
+  if(bot)return exitSolo()
+  function exitSolo(){
     save()
     clearTimeout(botTimer)
     returnToGameMenu()
@@ -689,6 +703,7 @@ function render(){
   renderMode(fight)
   $('target').hidden=!fight
   $('ownFleet').hidden=!fight
+  $('exit').textContent=bot && ready?'К расстановке':'К меню'
   $('setup').hidden=fight
   $('controls').hidden=ready || !!size
   document.querySelector('.layout').classList.toggle('fight',fight)

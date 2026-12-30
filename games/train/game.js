@@ -11,6 +11,7 @@
   let mission='station'
   const sound=railAudio(el('Sound'))
   let view,s,host,solo,id,session,online=false,ready=false,playing=false,paused=false,peerPaused=false
+  let resuming=false
   let votes=[false,false],round=1,cache={},remote=idle(),local=idle(),mouse,sendAt=0
   let stick=null,touchFire=null,quickShot=false,sneaking=false
   const coarse=matchMedia('(pointer:coarse)')
@@ -22,6 +23,7 @@
     s=next||Rail.newRun(solo?1:2,mission)
     mission=s.mission
     sound.reset()
+    resuming=false
     playing=paused=peerPaused=false
     votes=[false,false]
     cache={}
@@ -48,12 +50,13 @@
     // Keep frames small enough for both data channels, including manual connections.
     sent=true
     const packed=JSON.stringify(s,(_,v)=>typeof v==='number'?Math.round(v*100)/100:v)
-    session.send({type:'train-frame',round,votes,playing,paused,ack,packed})
+    session.send({type:'train-frame',round,votes,playing,paused,resuming,ack,packed})
   }
   function vote(i){
     votes[i]=true
     if(votes.every(Boolean)){
       if(ended()){round++;reset(Rail.nextRun(s))}
+      resuming=false
       playing=true
       votes=[false,false]
     }
@@ -65,6 +68,7 @@
     sound.unlock()
     if(solo){
       if(ended()){round++;reset(Rail.nextRun(s))}
+      resuming=false
       playing=true
     } else if(host) return vote(0)
     else {
@@ -82,13 +86,42 @@
     else session.send({type:'train-pause',round,value})
     panel()
   }
+  function missions(){
+    if(!host){
+      if(!waiting())session.send({type:'train-missions',round})
+      return
+    }
+    round++
+    if(ended()) reset()
+    else {
+      // Keep the run intact until the leader chooses a different mission.
+      release()
+      playing=paused=peerPaused=false
+      resuming=true
+      votes=[false,false]
+      remote=idle()
+      ack=0
+      s.events=[]
+    }
+    sendFrame()
+    panel()
+    el('Mission').focus()
+  }
+  function back(){
+    if(playing && !waiting())return missions()
+    sound.silence()
+    session?.leave()
+    returnToGameMenu()
+  }
   function panel(){
     const done=ended(),blocked=waiting(),active=playing&&!done&&!blocked
     const quiet=s.mission==='stealth'
     const aboard=done && !quiet && s.phase==='won'
     const nextLabel=aboard?'Дальше: тихий маршрут':quiet && s.campaign && s.phase==='lost'?'Повторить тихий маршрут':
       quiet && s.campaign?'Начать новый рейс':s.phase==='lost'?'Повторить задание':'Начать задание заново'
-    const asked=votes[id],label=asked?'Ждём напарника':done?nextLabel:solo?'Начать вылазку':'Я готов'
+    const asked=votes[id],label=asked?'Ждём напарника':done?nextLabel:resuming?(solo?'Продолжить':'Готов продолжить'):solo?'Начать вылазку':'Я готов'
+    const backLabel=playing&&!blocked?'К заданиям':'К меню'
+    $('exit').textContent=el('Quit').textContent=backLabel
     el('Game').classList.toggle('onRails',active)
     el('Game').classList.toggle('stealthRun',quiet)
     el('MissionPicker').hidden=!host || active
@@ -112,6 +145,10 @@
     el('IntroText').textContent=done?detail:blocked?'Когда оба игрока подключатся, подтвердите готовность.':
       quiet?'В служебном крыле остался журнал диспетчера. Найдите вход, достаньте реле и восстановите питание, затем заберите журнал, чтобы пройти через шлюз.':
       'Зомби уже на станции. Чтобы вызвать поезд, восстановите питание. Сначала подберите светящийся предохранитель слева от вас.'
+    if(resuming&&!blocked){
+      el('IntroText').textContent=host?'Можно продолжить с места остановки. Выбор другого задания начнёт его заново.':
+        'Ведущий выбирает задание. Чтобы продолжить текущую вылазку, подтвердите готовность.'
+    }
     if(!running()) sound.silence()
     result(done,s.phase==='won'?(aboard?'Поезд отправился':'Вы спаслись!'):'Вылазка сорвалась',detail,play,blocked||asked,label,s.phase==='won')
   }
@@ -142,6 +179,7 @@
     if(round!==data.round){round=data.round;mission=world.mission;reset()}
     mission=world.mission
     ready=true
+    resuming=!!data.resuming
     playing=!!data.playing
     peerPaused=!!data.paused
     votes=data.votes.map(Boolean)
@@ -173,6 +211,7 @@
       return
     }
     if(!ready||data.round!==round) return
+    if(data.type==='train-missions' && playing)return missions()
     if(data.type==='train-ready'&&(!playing||ended())) vote(1)
     if(data.type==='train-pause'&&typeof data.value==='boolean'){
       peerPaused=data.value
@@ -400,7 +439,7 @@
     }
     window.addEventListener('keydown',e=>{
       if(document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey) return
-      if(e.code==='Escape' && !e.repeat && playing){pause(!paused);return}
+      if(e.code==='Escape' && !e.repeat && playing && !ended()){pause(!paused);return}
       if(!running()||!['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft',...Object.values(shortcuts)].includes(e.code)) return
       e.preventDefault()
       if(!e.repeat) press(e.code)
@@ -492,11 +531,7 @@
     view=railView(canvas)
     controls()
     if(!solo) connect(code,offer)
-    $('exit').onclick=()=>{
-      sound.silence()
-      session?.leave()
-      returnToGameMenu()
-    }
+    $('exit').onclick=el('Quit').onclick=back
     panel()
     requestAnimationFrame(frame)
   }
@@ -520,6 +555,5 @@
   el('Invite').onclick=()=>session.invite()
   el('Retry').onclick=()=>session.connect()
   el('Direct').onclick=()=>session.openDirect()
-  el('Quit').onclick=()=>$('exit').click()
   registerGame('T',{title,route:'train',rooms:true,localLabel:'Одиночный режим',panel:'trainGame',roomStorage:storage,start})
 }

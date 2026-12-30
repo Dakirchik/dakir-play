@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="games/safe/board.css?v=play3">
 <link rel="stylesheet" href="games/caravan/board.css?v=spacing4">
 <link rel="stylesheet" href="games/train/board.css?v=sound-state">
-<link rel="stylesheet" href="games/durak/board.css?v=table3">
+<link rel="stylesheet" href="games/durak/board.css?v=back4">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
 <a class="brand" href="./" aria-label="DAKIR Play"><img id="logo" src="shared/assets/logos/logo-dark.svg" width="124" alt="DAKIR"><span>Play</span></a>
@@ -239,7 +239,7 @@
 <section id="trainGame" hidden aria-labelledby="trainTitle">
   <div class="gameTitle"><h1 id="trainTitle">Последний рейс</h1>
     <div class="gameActions">
-      <button id="trainFull" type="button" aria-label="На весь экран" title="На весь экран" hidden>⛶</button><button id="trainQuit" type="button">К меню</button>
+      <button id="trainFull" type="button" aria-label="На весь экран" title="На весь экран" hidden>⛶</button><button id="trainQuit" type="button">К заданиям</button>
       <button id="trainPause" type="button" hidden>Пауза</button>
       <button id="trainSound" type="button" data-icon="volume" aria-label="Звук игры" aria-pressed="true" aria-describedby="trainSoundState"><span id="trainSoundState" aria-live="polite">Звук</span></button>
       <button id="trainRules" type="button" data-icon="question">Правила</button>
@@ -399,7 +399,7 @@
 </section>
 <section id="durakGame" hidden aria-labelledby="durakTitle">
   <div class="gameTitle"><h1 id="durakTitle">Дурак</h1><div class="gameActions"><button id="durakRules" data-icon="question" type="button">Правила</button></div></div>
-  <div class="durakLobby" id="durakSetup">
+  <div class="durakLobby" id="durakSetup" hidden>
     <form id="durakForm">
       <label>Правила <select id="durakMode"></select></label>
       <label><span id="durakCountLabel">Число игроков</span> <select id="durakCount">
@@ -410,15 +410,27 @@
     </form>
   </div>
   <section id="durakRoom" class="durakLobby" hidden aria-label="Сетевая комната">
-    <h2 id="durakRoomTitle"></h2>
-    <p id="durakRoomCode"></p>
-    <button id="durakInvite" type="button" aria-haspopup="dialog">Пригласить друга</button>
-    <label class="durakProfile">Ваш ник <input id="durakNickname" maxlength="20" autocomplete="nickname" placeholder="Введите ник"></label>
-    <ul id="durakRoomList"></ul>
-    <p id="durakRoomStatus" role="status"></p>
-    <button id="durakStartOnline" class="primary" type="button">Начать партию</button>
-    <button id="durakRetry" type="button" hidden>Переподключиться</button>
+    <div class="durakRoomHeader">
+      <div>
+        <h2 id="durakRoomTitle">Сетевая комната</h2>
+        <p>Код комнаты <strong id="durakRoomCode"></strong> <span id="durakRoomAccess"></span></p>
+      </div>
+      <button id="durakInvite" type="button" aria-haspopup="dialog" hidden>Пригласить друга</button>
+    </div>
+    <div class="durakRoomContent">
+      <div>
+        <h3>За столом <span id="durakRoomCount"></span></h3>
+        <ul id="durakRoomList"></ul>
+      </div>
+      <label class="durakProfile">Ваш ник <input id="durakNickname" maxlength="20" autocomplete="nickname" placeholder="Введите ник"></label>
+    </div>
+    <div class="durakRoomActions">
+      <p id="durakRoomStatus" role="status">Подключение…</p>
+      <button id="durakStartOnline" class="primary" type="button" hidden disabled>Начать партию</button>
+      <button id="durakRetry" type="button" hidden>Переподключиться</button>
+    </div>
   </section>
+  <button id="durakResume" type="button" hidden>Вернуться к партии</button>
   <section id="durakBoard" class="durakBoard" hidden aria-label="Карточный стол">
     <div class="durakTableInfo">
       <strong id="durakRoundMode"></strong>
@@ -471,7 +483,7 @@
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js?v=chat4"></script><script src="shared/network.js?v=chat4"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=group-rooms"></script><script src="shared/rooms.js?v=group-rooms"></script><script src="shared/room-session.js?v=chat4"></script><script src="shared/restart.js?v=outcome2"></script><script src="shared/room-chat.js?v=table3"></script><script src="games/battle/game.js?v=game-menu"></script><script src="games/merge/game.js?v=game-menu"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js?v=chat4"></script><script src="shared/network.js?v=chat4"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=back4"></script><script src="shared/rooms.js?v=group-rooms"></script><script src="shared/room-session.js?v=chat4"></script><script src="shared/restart.js?v=outcome2"></script><script src="shared/room-chat.js?v=table3"></script><script src="games/battle/game.js?v=back4"></script><script src="games/merge/game.js?v=game-menu"></script>
 <script src="games/solitaire/game.js?v=game-menu"></script>
 <script src="shared/turn-room.js?v=game-menu"></script>
 <script src="games/squares/game.js?v=play3"></script>
@@ -481,8 +493,8 @@
 <script src="games/train/simulation.js?v=service-wing"></script>
 <script src="games/train/art.js?v=service-wing"></script>
 <script src="games/train/audio.js?v=sound-state"></script>
-<script src="games/train/game.js?v=sound-state"></script>
+<script src="games/train/game.js?v=back4"></script>
 <script src="games/durak/rules.js?v=1"></script>
 <script src="games/durak/session.js?v=table3"></script>
-<script src="games/durak/game.js?v=table3"></script>
+<script src="games/durak/game.js?v=back4"></script>
 </html>
