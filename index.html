@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="shared/room-chat.css?v=chat4">
 <link rel="stylesheet" href="games/safe/board.css?v=play3">
 <link rel="stylesheet" href="games/caravan/board.css?v=spacing4">
-<link rel="stylesheet" href="games/train/board.css?v=story1">
+<link rel="stylesheet" href="games/train/board.css?v=power1">
 <link rel="stylesheet" href="games/durak/board.css?v=back4">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
@@ -267,7 +267,7 @@
   <div id="trainIntro">
     <h2 id="trainIntroTitle"></h2>
     <p id="trainIntroText"></p>
-    <p class="railKeys"><span>WASD — движение<br>Мышь — стрельба<br>E — взять предмет или включить генератор</span><span>Слева двигайтесь и поворачивайтесь. Удерживайте «Огонь» справа, чтобы стрелять перед собой. У цели появится кнопка действия.</span></p>
+    <p class="railKeys"><span>WASD — движение · Shift — бег<br>Мышь — стрельба<br>E — взять предмет или включить генератор</span><span>Слева двигайтесь и поворачивайтесь. Для ускорения удерживайте «Бег». Удерживайте «Огонь» справа, чтобы стрелять перед собой. У цели появится кнопка действия.</span></p>
     <label id="trainMissionPicker" hidden>Вылазка
       <select id="trainMission"><option value="station">Станция «Северная»</option><option value="stealth">Тихий маршрут отдельно</option></select>
     </label>
@@ -279,6 +279,14 @@
   </div>
   <div id="trainStage">
     <canvas id="trainField" aria-label="Станция. Движение WASD, стрельба мышью или стрелками."></canvas>
+    <div id="trainPace">
+      <div id="trainBoosts" role="status"></div>
+      <button id="trainSprint" type="button" aria-label="Бег, удерживать Shift" aria-keyshortcuts="Shift">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="m4 6 6 6-6 6m9-12 6 6-6 6"/></svg>
+        <span>Бег</span><kbd>Shift</kbd>
+        <span id="trainEnergy" role="meter" aria-label="Выносливость" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"></span>
+      </button>
+    </div>
     <div id="trainLesson" aria-live="polite" hidden></div><i id="trainMove" hidden><span></span></i>
     <div id="trainCurtain" hidden><strong id="trainReason"></strong><button type="button" class="primary" id="trainResume">Продолжить</button></div>
   </div>
@@ -501,11 +509,11 @@
 <script src="games/race/game.js?v=play3"></script>
 <script src="games/safe/game.js?v=play3"></script>
 <script src="games/caravan/game.js?v=play3"></script>
-<script src="games/train/simulation.js?v=story1"></script>
-<script src="games/train/art.js?v=story1"></script>
+<script src="games/train/simulation.js?v=power1"></script>
+<script src="games/train/art.js?v=power1"></script>
 <script src="games/train/audio.js?v=sound-state"></script>
 <script src="games/train/story.js?v=story1"></script>
-<script src="games/train/game.js?v=story2"></script>
+<script src="games/train/game.js?v=power1"></script>
 <script src="games/durak/rules.js?v=1"></script>
 <script src="games/durak/session.js?v=table3"></script>
 <script src="games/durak/game.js?v=back4"></script>

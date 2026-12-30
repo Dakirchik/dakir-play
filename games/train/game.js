@@ -228,6 +228,8 @@
     peerPaused=!!data.paused
     votes=data.votes.map(Boolean)
     const p=world.players[1]
+    // Rooms already open in another tab can still send the previous player format.
+    p.stamina??=100
     pending=pending.filter(m=>m.seq>data.ack)
     if(running()) for(const m of pending) Rail.drive(world,p,m.input,m.dt)
     // Correct small errors gradually so input remains responsive on a slow link.
@@ -276,7 +278,7 @@
       if(!v||![v.x,v.y,v.a].every(Number.isFinite)||Math.abs(v.x)>1||Math.abs(v.y)>1) return
       remoteAt=performance.now()
       remote.x=v.x;remote.y=v.y;remote.a=v.a
-      remote.use=!!v.use;remote.fire=!!v.fire;remote.sneak=!!v.sneak
+      remote.use=!!v.use;remote.fire=!!v.fire;remote.sneak=!!v.sneak;remote.sprint=!!v.sprint
       for(const k of Object.values(once)) if(v[k]) remote[k]=true
       ack=data.seq
     }
@@ -333,7 +335,7 @@
         local.a+=delta*(1-Math.exp(-dt*13))
       }
     }
-    Object.assign(local,{x,y,fire,sneak:sneaking,use:keys.has('KeyE')})
+    Object.assign(local,{x,y,fire,sprint:keys.has('ShiftLeft')||keys.has('ShiftRight'),sneak:sneaking,use:keys.has('KeyE')})
   }
   function consume(v){
     for(const k of Object.values(once)) v[k]=false
@@ -405,6 +407,26 @@
     }
     requestAnimationFrame(frame)
   }
+  function pace(p){
+    const button=el('Sprint'),energy=el('Energy')
+    const value=Math.ceil(p.stamina)
+    button.disabled=!p.hp||p.hidden>=0
+    button.classList.toggle('running',p.sprinting)
+    button.classList.toggle('winded',p.winded)
+    if(energy.getAttribute('aria-valuenow')!==String(value)){
+      energy.setAttribute('aria-valuenow',value)
+      energy.style.setProperty('--energy',value+'%')
+    }
+    for(const kind in Rail.boosts){
+      const badge=el(kind)
+      const left=Math.ceil((p[kind]||0)-s.time)
+      badge.hidden=left<=0
+      if(left>0){
+        const title=Rail.boosts[kind].title+' · '+left+' с'
+        if(badge.textContent!==title)badge.textContent=title
+      }
+    }
+  }
   function hud(){
     const p=s.players[id],mate=s.players[1-id],goal=Rail.goal(s,p,partner()),act=Rail.action(s,p)
     const text=(key,msg)=>{if(el(key).textContent!==msg) el(key).textContent=msg}
@@ -414,6 +436,7 @@
       const button=el(key)
       if(button.getAttribute('aria-label')!==name) button.setAttribute('aria-label',name)
     }
+    pace(p)
     text('Hp','♥ '+p.hp+(mate?' · '+partner()+' '+mate.hp:''))
     const stealth=s.mission==='stealth'
     el('StealthStatus').hidden=!stealth
@@ -471,7 +494,7 @@
     text('Time',(Rail.night(s)?'Ночь':'День')+'  '+clock(s.time))
     const lesson=act&&(act.fuse||act.power||act.buddy||act.item)?
       (touch?'':act.buddy?'Удерживайте E':'E  ·  '+act.text):
-      first&&s.time<10&&Rail.dist(p,Rail.depots[0])>90?(touch?'Слева двигайтесь и поворачивайтесь':'Двигайтесь клавишами W A S D'):
+      first&&s.time<10&&Rail.dist(p,Rail.depots[0])>90?(touch?'Слева двигайтесь и поворачивайтесь':'WASD — движение · Shift — бег'):
       s.foes.length&&!p.kills&&s.time<45?(touch?'Повернитесь к зомби и удерживайте «Огонь» справа':'Наведите мышь на зомби и зажмите левую кнопку'):''
     el('Lesson').hidden=!lesson
     text('Lesson',lesson)
@@ -488,7 +511,7 @@
     el('Bomb').disabled=!p.hp||!p.bomb
     el('Flare').disabled=!p.hp||!p.flare
   }
-  const shortcuts={Heal:'KeyQ',Use:'KeyE',Give:'KeyG',Bomb:'Space',Flare:'KeyF',Ammo:'KeyR',Sneak:'KeyC',Lure:'KeyF'}
+  const shortcuts={Sprint:'ShiftLeft',Heal:'KeyQ',Use:'KeyE',Give:'KeyG',Bomb:'Space',Flare:'KeyF',Ammo:'KeyR',Sneak:'KeyC',Lure:'KeyF'}
   function press(key){
     keys.add(key)
     if(key==='KeyC' && s.mission==='stealth') sneaking=!sneaking
@@ -509,7 +532,7 @@
       if(document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey) return
       if(e.code==='Escape' && !e.repeat && story){skipStory(id);return}
       if(e.code==='Escape' && !e.repeat && playing && !ended()){pause(!paused);return}
-      if(!running()||!['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft',...Object.values(shortcuts)].includes(e.code)) return
+      if(!running()||!['ShiftRight','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft',...Object.values(shortcuts)].includes(e.code)) return
       e.preventDefault()
       if(!e.repeat) press(e.code)
     })
@@ -582,13 +605,18 @@
     <ol><li>Идите к золотому кругу. Рядом с предохранителем нажмите E или «Взять». Вернитесь к генератору в центре, нажмите E и переживите зарядку. Каждый убитый зомби ускоряет её. Повторите это на двух других складах.</li>
     <li>Запустите генератор ещё одним нажатием E. Продержитесь три минуты. Можно бегать по всей станции. Путь к платформе ведёт на север.</li>
     <li>Когда поезд остановится, подойдите к светящейся двери. Вдвоём нужно стоять у двери одновременно.</li></ol>
+    <h3>Бег и усиления</h3>
+    <p>Удерживайте Shift или «Бег» во время движения. Полной шкалы хватает на 4 секунды. Выносливость восстанавливается, пока вы стоите или идёте шагом. В задании «Тихий маршрут» бег слышно вдвое дальше.</p>
+    <p>На станции подбирайте цветные жетоны из ящиков и с убитых зомби. На 20 секунд «Скорость» ускоряет движение на 25%, «Урон» усиливает попадания на 60%, «Защита» вдвое снижает получаемый урон. Разные усиления действуют вместе. Повторный жетон обновляет время.</p>
+    <h3>Особые зомби</h3>
+    <p>Красный круг заполняется перед ударом громилы. Выйдите за его край или спрячьтесь за стеной. Фиолетовый бегун бросается вдоль стрелок — шагните в сторону. Если плевальщик промахнулся, обходите зелёную лужу ещё три секунды.</p>
     <h3>Управление</h3><p>Ходите на WASD. Цельтесь мышью и удерживайте левую кнопку для стрельбы. Стрелки тоже стреляют. На телефоне ведите пальцем слева, чтобы идти и поворачиваться. Отпустите палец, чтобы остановиться и сохранить направление. Удерживайте справа «Огонь», чтобы стрелять прямо перед собой.</p>
     <p>E — взять предмет или открыть ящик со знаком «+». R — перезарядить. После последнего патрона вы достанете запасной пистолет. Q — аптечка (+60 здоровья). Пробел — бросить гранату по прицелу. F — отвлечь орду огнём на 10 секунд. Esc — пауза.</p>
     <h3>Как выжить</h3><p>Ночью враги быстрее. Уклоняйтесь от зелёной кислоты плевальщиков. Громилы в красном ломают баррикады. Пули через стены и целые баррикады не проходят.</p>
     <p>Припасы подбираются на ходу. Меняйте пистолет на дробовик, автомат, карабин или пулемёт кнопкой E. Клавиша G оставляет оружие второму игроку. Если друг упал, подойдите и удерживайте E или «Поднять» две секунды. Если все упали, вылазка окончена.</p>
     <h3>Тихий маршрут</h3>
     <p>Возьмите пропуск и откройте северную дверь или поднимите южную створку ручным приводом. Найдите реле, подайте питание в щитовой и заберите журнал диспетчера. Для привода, щита, шлюза и пульта удерживайте кнопку действия. С журналом откройте шлюз. Пульт платформы разблокирует выход. Вдвоём можно разделить задачи, а выйти нужно вместе.</p>
-    <p>C или «Тихий шаг» убирает шум движения и уменьшает заметность. В освещённых местах вас видно дальше. F или «Болт» отвлекает часового звуком в направлении взгляда. Следите за шкалой обнаружения и прячьтесь в шкафах. Обычного часового можно оглушить со спины клавишей E. Громил обходите.</p>
+    <p>C или «Тихий шаг» убирает шум движения и уменьшает заметность. Во время спринта тихий шаг приостанавливается. В освещённых местах вас видно дальше. F или «Болт» отвлекает часового звуком в направлении взгляда. Следите за шкалой обнаружения и прячьтесь в шкафах. Обычного часового можно оглушить со спины клавишей E. Громил обходите.</p>
     <p>Чат и правила ставят игру на паузу для обоих. Ведущий должен держать вкладку открытой до конца рейса.</p>`)
   function start(code,owner,localMode,offer){
     solo=localMode
@@ -597,6 +625,14 @@
     id=host?0:1
     chat.reset(solo)
     reset()
+    el('Boosts').replaceChildren()
+    for(const [kind,boost] of Object.entries(Rail.boosts)){
+      const badge=document.createElement('span')
+      badge.id='train'+kind
+      badge.style.color=boost.color
+      badge.hidden=true
+      el('Boosts').append(badge)
+    }
     view=railView(canvas)
     storyView=railStory(el('StoryCanvas'),el('Speaker'),el('Subtitle'),el('Progress'),storyLength)
     el('Skip').onclick=()=>skipStory(id)

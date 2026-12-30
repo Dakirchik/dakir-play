@@ -74,13 +74,24 @@ const Rail = (() => {
   }
   const inside=(x,y,[l,t,w,h],pad=0)=>x>l-pad && x<l+w+pad && y>t-pad && y<t+h+pad
   const night=s=>s.mission==='stealth'||s.phase==='hold'||s.phase==='board'||s.time%150>=90
+  const boosts={
+    haste:{title:'Скорость',color:'#60eddf',icon:'»'},
+    power:{title:'Урон',color:'#ffad56',icon:'×'},
+    guard:{title:'Защита',color:'#96baff',icon:'◆'}
+  }
+  const boostKinds=Object.keys(boosts)
+  const foeHp=[65,55,245,48]
+  const slamRadius=146,slamTime=1.15,dashTime=.56,dashLength=230
+  const acidRadius=54,acidLife=3
   function newRun(count,mission='station'){
     const players=Array.from({length:count},(_,i)=>({
       x:1070+i*74,y:740,angle:-1.57,hp:100,gun:0,rounds:14,ammo:70,heal:2,bomb:2,flare:2,
+      stamina:100,sprinting:false,winded:false,haste:0,power:0,guard:0,
       kills:0,cool:0,reload:0,immune:0,revive:0,carry:false,walk:0,hit:0
     }))
     const state={players,mission,phase:'search',time:0,left:0,installed:0,spawn:12,serial:0,eventSerial:0,
       fences:fences.map(()=>180),boxes:crates.map(()=>true),foes:[],drops:[],shots:[],lights:[],events:[]}
+    if(mission==='station') drop(state,{x:1000,y:758},'haste')
     if(mission==='stealth'){
       state.yard={pass:false,north:false,south:false,relay:false,power:false,log:false,gate:false,signal:false,noises:[],alarms:0}
       players.forEach((p,i)=>Object.assign(p,{x:230+i*54,y:1215,angle:-Math.PI/2,stealth:true,hidden:-1,
@@ -123,14 +134,26 @@ const Rail = (() => {
     if(!blocked(s,p.x,p.y+dy)) p.y+=dy
   }
   function drive(s,p,input,dt){
-    if(p.hidden>=0) return
-    const length=Math.max(1,Math.hypot(input.x,input.y))
-    if(p.stealth) p.quiet=!!input.sneak
-    const speed=(p.hp?crouched(p)?101:184:37)*dt/length
+    const effort=Math.hypot(input.x,input.y)
+    const hidden=p.hidden>=0
+    p.sprinting=!!(p.hp && input.sprint && effort>.1 && !p.winded && !hidden)
+    if(p.stealth) p.quiet=!!input.sneak && !p.sprinting
+    const length=Math.max(1,effort)
+    const pace=!p.hp?37:crouched(p)?101:p.sprinting?295:184
+    const speed=pace*(p.hp && p.haste>s.time?1.25:1)*dt/length
     const x=p.x,y=p.y
-    move(s,p,input.x*speed,input.y*speed)
-    p.angle=input.a
+    if(!hidden){
+      move(s,p,input.x*speed,input.y*speed)
+      p.angle=input.a
+    }
     const dx=p.x-x,dy=p.y-y,distance=Math.hypot(dx,dy)
+    if(distance<=.001) p.sprinting=false
+    p.stamina=clamp(p.stamina+dt*(p.sprinting?-25:16),0,100)
+    if(p.stamina<.001){
+      p.stamina=0
+      p.winded=true
+    }
+    if(p.stamina>=30) p.winded=false
     if(distance>.001){
       p.walk+=distance/13
       p.heading=Math.atan2(dy,dx)
@@ -216,9 +239,9 @@ const Rail = (() => {
   }
   function stealthMove(s,p,input){
     if(p.hidden>=0) return
-    if(!crouched(p) && Math.hypot(input.x,input.y)>.48 && p.stepAt<=s.time){
+    if(!crouched(p) && (p.sprinting||Math.hypot(input.x,input.y)>.48) && p.stepAt<=s.time){
       p.stepAt=s.time+.46
-      makeNoise(s,p,102,'step')
+      makeNoise(s,p,p.sprinting?205:102,'step')
     }
     if(input.flare && p.bolts){
       p.bolts--
@@ -308,14 +331,17 @@ const Rail = (() => {
       p.rounds=a.item.rounds??guns[p.gun].mag
     } else {
       s.boxes[a.box]=false
-      loot(s,point(crates[a.box]))
+      const crate=point(crates[a.box])
+      loot(s,crate)
+      drop(s,{x:crate.x,y:crate.y+36},boostKinds[(a.box+1)%boostKinds.length])
       p.ammo+=28
     }
     if(!a.buddy) fx(s,'take',p)
   }
   function wound(s,p,n){
     if(!p.hp || p.immune>0) return
-    p.hp=Math.max(0,p.hp-n)
+    const amount=p.guard>s.time?Math.ceil(n/2):n
+    p.hp=Math.max(0,p.hp-amount)
     p.immune=.45
     p.hit=.25
     fx(s,'hurt',p)
@@ -327,13 +353,15 @@ const Rail = (() => {
   }
   function damage(s,z,p,n){
     if(z.hp<=0) return
-    z.hp-=n
+    const amount=p.power>s.time?Math.round(n*1.6):n
+    z.hp-=amount
     z.hit=.09
     if(z.hp>0) return
     if(s.phase==='charge') s.left=Math.max(0,s.left-.45)
     p.kills++
     fx(s,'kill',z)
-    if(Math.random()<.19) loot(s,z)
+    if(z.kind===2 || p.kills%8===0) drop(s,z,boostKinds[Math.floor(Math.random()*boostKinds.length)])
+    else if(Math.random()<.19) loot(s,z)
   }
   function fire(s,p){
     const gun=guns[p.gun]
@@ -395,8 +423,12 @@ const Rail = (() => {
       toss(s,p,kind,34)
     }
     s.drops=s.drops.filter(d=>{
-      if(d.kind==='gun'||dist(p,d)>40 || p[d.kind]>=(d.kind==='ammo'?250:5)) return true
-      p[d.kind]+=d.kind==='ammo'?42:1
+      if(d.kind==='gun' || dist(p,d)>40 || !clear(s,p,d)) return true
+      if(Object.hasOwn(boosts,d.kind)) p[d.kind]=s.time+20
+      else {
+        if(p[d.kind]>=(d.kind==='ammo'?250:5)) return true
+        p[d.kind]+=d.kind==='ammo'?42:1
+      }
       fx(s,'take',p)
       return false
     })
@@ -451,11 +483,51 @@ const Rail = (() => {
       const a=Math.random()*Math.PI*2
       const x=clamp(p.x+Math.cos(a)*620,18,width-18),y=clamp(p.y+Math.sin(a)*620,18,height-18)
       if(blocked(s,x,y,20)||live.some(q=>Math.hypot(x-q.x,y-q.y)<370)) continue
-      const roll=Math.random(),kind=roll<.09 && s.time>48?2:roll<.27 && s.time>22?1:0
-      const hp=[65,55,245][kind]
+      const roll=Math.random(),kind=roll<.09 && s.time>48?2:roll<.27 && s.time>22?1:roll>.8 && s.time>15?3:0
+      const hp=foeHp[kind]
       s.foes.push({x,y,kind,hp,id:++s.serial,cool:0,hit:0,a,walk:0})
       return
     }
+  }
+  // Lock the attack origin and direction during the warning, even if the target moves.
+  function specialAttack(s,z,target,d,dt){
+    if(z.windup>0){
+      z.windup=Math.max(0,z.windup-dt)
+      if(z.windup) return true
+      if(z.kind===2){
+        fx(s,'slam',z)
+        for(const p of s.players){
+          if(dist(z,p)<=slamRadius && clear(s,z,p)) wound(s,p,32)
+        }
+        z.cool=3
+      } else {
+        z.dash=dashLength
+        z.cool=3.5
+      }
+      return true
+    }
+    if(z.dash>0){
+      const step=Math.min(z.dash,dt*455)
+      const x=z.x+Math.cos(z.a)*step,y=z.y+Math.sin(z.a)*step
+      if(blocked(s,x,y)){
+        z.dash=0
+        return true
+      }
+      z.x=x;z.y=y
+      z.walk+=dt*28
+      z.dash-=step
+      for(const p of s.players) if(dist(z,p)<32 && clear(s,z,p)){
+        wound(s,p,16)
+        z.dash=0
+      }
+      return true
+    }
+    if(z.cool>0) return false
+    const inReach=z.kind===2?d<98:d>95 && d<245
+    if(!inReach || !clear(s,z,target)) return false
+    z.windup=z.kind===2?slamTime:dashTime
+    z.a=Math.atan2(target.y-z.y,target.x-z.x)
+    return true
   }
   function horde(s,dt,cache){
     const live=s.players.filter(p=>p.hp)
@@ -478,13 +550,14 @@ const Rail = (() => {
       z.cool-=dt;z.hit-=dt
       const target=targets.length===1||dist(z,targets[0])<dist(z,targets[1])?targets[0]:targets[1]
       const d=dist(z,target)
+      if((z.kind===2||z.kind===3) && specialAttack(s,z,target,d,dt))continue
       z.a=Math.atan2(target.y-z.y,target.x-z.x)
       const spit=z.kind===1&&d<270&&clear(s,z,target)
-      if(d<(z.kind===2?41:32)||spit){
+      if((z.kind!==2 && d<32 && clear(s,z,target))||spit){
         if(z.cool<=0){
           z.cool=spit?2.5:1.05
           if(spit) s.shots.push({x:z.x,y:z.y,a:z.a,life:1.8})
-          else if(!lure) wound(s,target,z.kind===2?24:10)
+          else if(!lure) wound(s,target,10)
         }
         continue
       }
@@ -510,16 +583,27 @@ const Rail = (() => {
           dy+=(z.y-other.y)/gap*.65
         }
       }
-      const step=[65,80,54][z.kind]*dt*(night(s)?1.28:1)
+      const step=[65,80,54,112][z.kind]*dt*(night(s)?1.28:1)
       move(s,z,dx*step,dy*step)
       z.walk+=dt*9
     }
     s.shots=s.shots.filter(q=>{
-      q.x+=Math.cos(q.a)*dt*205;q.y+=Math.sin(q.a)*dt*205
+      q.life-=dt
+      if(q.pool){
+        if(q.life<=0) return false
+        for(const p of live) if(dist(p,q)<acidRadius && clear(s,q,p)) wound(s,p,4)
+        return true
+      }
+      const x=q.x+Math.cos(q.a)*dt*205,y=q.y+Math.sin(q.a)*dt*205
+      if(q.life<=0 || blocked(s,x,y,3)){
+        q.pool=true
+        q.life=acidLife
+        return true
+      }
+      q.x=x;q.y=y
       const p=live.find(p=>dist(p,q)<19)
       if(p) wound(s,p,14)
-      q.life-=dt
-      return !p&&q.life>0&&!blocked(s,q.x,q.y,3)
+      return !p
     })
     if(!s.players.some(p=>p.hp)) s.phase='lost'
     s.foes=s.foes.filter(z=>z.hp>0)
@@ -619,5 +703,5 @@ const Rail = (() => {
       if(s.left<=-4 && s.players.every(p=>p.hp && dist(p,door)<98)) s.phase='won'
     }
   }
-  return {newRun,nextRun,tick,path,goal,action,drive,stickVector,night,width,height,buildings,crates,fences,depots,generator,door,guns,dist,clamp,clear,blocked,stealthRange,lit,stealth}
+  return {boosts,foeHp,slamRadius,slamTime,dashLength,acidRadius,acidLife,newRun,nextRun,tick,path,goal,action,drive,stickVector,night,width,height,buildings,crates,fences,depots,generator,door,guns,dist,clamp,clear,blocked,stealthRange,lit,stealth}
 })()

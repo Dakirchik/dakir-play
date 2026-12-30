@@ -329,3 +329,37 @@ body:has(.onRails){overflow:hidden}
   .railRadio>div{flex:1 1 60%;min-height:0}
   #trainSkip{width:auto}
 }
+
+#trainPace{
+  position:absolute;bottom:68px;right:14px;display:grid;justify-items:end;gap:6px;pointer-events:none
+}
+#trainBoosts{display:grid;justify-items:end;gap:3px;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
+#trainBoosts span{padding:3px 8px;border-radius:6px;background:#151426ed;border-left:3px solid currentColor}
+#trainGame #trainSprint{
+  display:grid;grid-template-columns:auto auto auto;align-items:center;gap:5px 8px;
+  min-height:48px;min-width:114px;padding:7px 10px;background:#201b32f5;color:#ffefdc;
+  border:1px solid #827790;border-radius:10px;font-size:14px;font-weight:700;
+  touch-action:none;pointer-events:auto;user-select:none
+}
+#trainGame #trainSprint:focus-visible{outline:2px solid #ffd077;outline-offset:3px}
+#trainSprint svg{width:20px;height:20px;fill:none;stroke:#ffd077;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+#trainSprint kbd{font:600 12px system-ui;color:#ffd077}
+#trainEnergy{grid-column:1/-1;background:#534960;height:5px;border-radius:4px;overflow:hidden}
+#trainEnergy::after{content:"";display:block;width:var(--energy,100%);height:100%;background:#6bf2ce}
+#trainGame #trainSprint.running{border-color:#6bf2ce;background:#163e40}
+#trainGame #trainSprint.winded{border-color:#ff9566;color:#ffb996}
+#trainSprint.winded #trainEnergy::after{background:#ff9566}
+#trainStage:has(#trainCurtain:not([hidden])) #trainPace{visibility:hidden}
+@media(pointer:coarse),(max-width:930px){
+  #trainPace{top:8px;right:8px;bottom:auto;gap:4px}
+  #trainGame #trainSprint{grid-row:1;grid-template-columns:auto auto;min-width:76px;padding:6px 8px;gap:4px}
+  #trainSprint kbd{display:none}
+  #trainBoosts{font-size:11px}
+  #trainBoosts span{padding:2px 6px}
+}
+@media(max-width:930px) and (pointer:fine) and (min-width:640px){
+  #trainPace{top:auto;bottom:8px}
+}
+@media(max-height:500px){
+  #trainBoosts{position:absolute;right:calc(100% + 6px);width:max-content}
+}

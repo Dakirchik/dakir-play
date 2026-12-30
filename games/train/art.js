@@ -176,7 +176,7 @@ function railView(canvas){
   }
   function person(p,color,enemy=false){
     const big=enemy&&p.kind===2,spit=enemy&&p.kind===1
-    const size=big?1.68:1.22
+    const size=big?1.68:enemy&&p.kind===3?1.07:1.22
     g.save()
     g.translate(Math.round(p.x),Math.round(p.y))
     g.scale(size,size)
@@ -232,11 +232,14 @@ function railView(canvas){
     box(-4,-8,6,14,enemy?coat:'#75423a')
     if(!enemy) box(0,-9,4,18,coat)
     for(const y of [-6,3]) box(7,y,3,4,enemy?(spit?'#ceff40':'#ff424e'):dark)
+    if(enemy && p.kind===3){
+      for(const x of [-15,-9]) for(const side of [-1,1])line(x-4,side*7,x,0,white,2)
+    }
     if(big) box(-12,-12,7,24,'#93524c')
     g.restore()
-    if(enemy && p.hp<[65,55,245][p.kind]){
+    if(enemy && p.hp<Rail.foeHp[p.kind]){
       box(p.x-16,p.y-29,32,4,dark)
-      box(p.x-16,p.y-29,32*p.hp/[65,55,245][p.kind],4,red)
+      box(p.x-16,p.y-29,32*p.hp/Rail.foeHp[p.kind],4,red)
     }
   }
   function marker(p,t,color,offset=0){
@@ -246,6 +249,16 @@ function railView(canvas){
   }
   function loot(d){
     const {x,y,kind}=d
+    const boost=Rail.boosts[kind]
+    if(boost){
+      halo(x,y,38,boost.color+'66')
+      dot(x,y,17,dark)
+      dot(x,y,15,boost.color)
+      dot(x,y,13,'#282138')
+      label(boost.icon,x,y+6,boost.color,19)
+      label(boost.title,x,y-22,boost.color,13)
+      return
+    }
     const color={gun:gold,ammo:white,heal:red,bomb:'#bfabff',flare:'#ff884a'}[kind]
     box(x-15,y-15,30,30,dark)
     box(x-14,y-14,28,28,color)
@@ -278,6 +291,31 @@ function railView(canvas){
       dot(0,0,6,tint)
       box(-2,-9,5,5,white)
       box(-4,-3,4,3,white)
+    }
+    g.restore()
+  }
+  function warning(z){
+    g.save()
+    g.translate(z.x,z.y)
+    if(z.kind===2){
+      const progress=1-z.windup/Rail.slamTime
+      dot(0,0,Rail.slamRadius,'#ff424121')
+      dot(0,0,Rail.slamRadius*progress,'#ff65384d')
+      g.beginPath()
+      g.arc(0,0,Rail.slamRadius,0,Math.PI*2)
+      g.strokeStyle=red
+      g.lineWidth=3
+      g.stroke()
+      label('УДАР',0,-43,gold,14)
+    }else{
+      g.rotate(z.a)
+      const reach=Rail.dashLength
+      box(0,-28,reach,56,'#e989ff27')
+      for(const side of [-1,1])line(0,side*28,reach,side*28,'#ed96ff',2)
+      for(let x=45;x<reach;x+=36){
+        line(x,-10,x+11,0,white,3)
+        line(x,10,x+11,0,white,3)
+      }
     }
     g.restore()
   }
@@ -417,6 +455,22 @@ function railView(canvas){
         g.strokeStyle=gold;g.lineWidth=2;g.beginPath();g.arc(q.x,q.y,155,0,7);g.stroke()
       }
     }
+    for(const q of s.shots) if(q.pool){
+      g.save()
+      g.globalAlpha=clamp(q.life,0,1)
+      dot(q.x,q.y,Rail.acidRadius,'#9ddd394a')
+      g.beginPath()
+      g.arc(q.x,q.y,Rail.acidRadius,-Math.PI/2,Math.PI*2*q.life/Rail.acidLife-Math.PI/2)
+      g.strokeStyle='#c2fb55'
+      g.lineWidth=3
+      g.stroke()
+      for(let i=0;i<9;i++){
+        const r=12+i*4
+        dot(q.x+Math.sin(i*17)*r,q.y+Math.cos(i*17)*r,2+Math.cos(s.time*6+i),'#ddff70')
+      }
+      g.restore()
+    }
+    for(const z of s.foes) if(z.windup>0) warning(z)
     for(const d of s.drops) loot(d)
     if(!quiet&&s.phase==='search'&&s.installed<3&&!s.players.some(q=>q.carry)){
       const q=Rail.depots[s.installed]
@@ -439,7 +493,14 @@ function railView(canvas){
       g.fill()
     }
     for(const z of s.foes){
-      person(z,['#789356','#a4de42','#de5748'][z.kind],true)
+      if(z.dash>0){
+        const dx=Math.cos(z.a),dy=Math.sin(z.a)
+        for(const offset of [-11,0,11]){
+          const x=z.x-offset*dy,y=z.y+offset*dx
+          line(x,y,x-54*dx,y-54*dy,'#df8affbb',4)
+        }
+      }
+      person(z,['#789356','#a4de42','#de5748','#d586ff'][z.kind],true)
       if(z.stun>0) marker(z,'Z',mint)
       else if(z.alert>0) marker(z,'!',red)
       else if(z.suspicion>.1){
@@ -447,7 +508,7 @@ function railView(canvas){
         box(z.x-16,z.y-35,32*z.suspicion,3,gold)
       } else if(z.investigate>0) marker(z,'?',gold)
     }
-    for(const q of s.shots){halo(q.x,q.y,26,'#caff41cc');dot(q.x,q.y,6,'#d5ff63')}
+    for(const q of s.shots) if(!q.pool){halo(q.x,q.y,26,'#caff41cc');dot(q.x,q.y,6,'#d5ff63')}
     s.players.forEach((q,i)=>{
       const tint=i?gold:mint
       if(q.hidden>=0){
@@ -456,6 +517,18 @@ function railView(canvas){
         return
       }
       halo(q.x,q.y,q.quiet?65:112,tint+'24')
+      if(q.sprinting){
+        const dx=Math.cos(q.heading),dy=Math.sin(q.heading)
+        for(const side of [-12,12]){
+          const x=q.x-side*dy,y=q.y+side*dx
+          line(x-dx*14,y-dy*14,x-dx*35,y-dy*35,tint+'99',3)
+        }
+      }
+      if(q.guard>s.time){
+        g.strokeStyle=Rail.boosts.guard.color
+        g.lineWidth=2
+        g.beginPath();g.arc(q.x,q.y,29,0,Math.PI*2);g.stroke()
+      }
       person(q,tint)
       if(!q.hp) marker(q,'+',red)
       else if(i!==id){
@@ -507,6 +580,18 @@ function railView(canvas){
           box(e.x+dy*(10+t*190)-dx*t*100,e.y-dx*(10+t*190)-dy*t*100,4,3,gold)
         }
         return e.age<.075
+      }
+      if(e.type==='slam'){
+        const f=clamp(t/.34,0,1)
+        g.save()
+        g.globalAlpha=1-f
+        g.beginPath()
+        g.arc(e.x,e.y,Rail.slamRadius*(1-(1-f)**4),0,Math.PI*2)
+        g.strokeStyle='#ff9566'
+        g.lineWidth=12-8*f
+        g.stroke()
+        g.restore()
+        return e.age<.34
       }
       const color={kill:'#ff6666',boom:gold,hurt:red,take:mint,smash:gold,flare:red}[e.type]
       if(!color) return false
