@@ -2,7 +2,7 @@ function roomChatMessage(value){
   if(typeof value!=='string' || value.length>280) return ''
   return value.trim()
 }
-function createRoomChat(prefix,peerLabel='Соперник'){
+function createRoomChat(prefix,peerLabel='Соперник',myName){
   const panel=$('roomChat'),form=$('chatForm'),input=$('chatInput'),button=$('chatSend'),messages=$('chatMessages')
   const toggle=document.createElement('button'),badge=document.createElement('span')
   toggle.type='button'
@@ -37,12 +37,12 @@ function createRoomChat(prefix,peerLabel='Соперник'){
     pending.status.textContent=label
     delivery.delete(id)
   }
-  function append(text,own,id){
+  function append(text,own,id,sender){
     const bubble=document.createElement('li'),author=document.createElement('strong')
     // Use the same colour for each seat on both devices.
     bubble.dataset.player=own===host?'host':'guest'
     bubble.classList.toggle('mine',own)
-    author.textContent=own?ownName()+' · Вы':remoteName || peerLabel
+    author.textContent=own?(myName?.()||ownName())+' · Вы':playerName(sender)||remoteName||peerLabel
     bubble.append(author,document.createTextNode(text))
     if(own){
       const status=document.createElement('small')
@@ -89,7 +89,7 @@ function createRoomChat(prefix,peerLabel='Соперник'){
       messages.replaceChildren()
       input.value=''
     },
-    receive(data){
+    receive(data,sender,source){
       if(data?.type==='chat-received'){
         if(typeof data.id==='string') mark(data.id,'Доставлено')
         return true
@@ -98,8 +98,9 @@ function createRoomChat(prefix,peerLabel='Соперник'){
       const text=roomChatMessage(data.text)
       if(!text) return true
       const id=typeof data.id==='string' && /^[A-Z2-9]{16}$/.test(data.id)?data.id:null
-      if(id) send({type:'chat-received',id})
-      if(!id || !messages.querySelector('[data-incoming="'+id+'"]')) append(text,false,id)
+      if(id) send({type:'chat-received',id},source)
+      const key=id && Number.isInteger(source)?source+'-'+id:id
+      if(!key || !messages.querySelector('[data-incoming="'+key+'"]')) append(text,false,key,sender)
       return true
     }
   }

@@ -13,13 +13,36 @@
     return element
   }
   function card(value,button=false){
-    const element=node(button?'button':'span',Durak.label(value),'durakCard')
+    const element=node(button?'button':'span','','durakCard')
     if(button) element.type='button'
+    const label=Durak.label(value)
+    element.replaceChildren(node('span',label,'durakIndex'),node('span',label.slice(-1),'durakPip'))
+    element.lastChild.setAttribute('aria-hidden','true')
     if(Durak.suit(value)%2)element.classList.add('redSuit')
     return element
   }
   function player(id){
     return roster[id]?.name||'Игрок '+(id+1)
+  }
+  let chat
+  function saveName(){
+    const name=playerName(el('Nickname').value)
+    if(!name){
+      el('Nickname').value=player(seat)
+      return
+    }
+    $('nickname').value=name
+    $('nickname').dispatchEvent(new Event('change'))
+    el('Nickname').value=name
+    if(host)link.rename(0,name)
+    else link.send(0,{type:'profile',name})
+  }
+  function sendChat(data,except){
+    if(!host)return link.send(0,data)
+    if(data.type==='chat-received')return link.send(except,data)
+    for(let i=1;i<roster.length;i++){
+      if(i!==except && roster[i].online)link.send(i,{...data,author:except??0})
+    }
   }
   function publish(){
     if(!host || state || !link?.ready())return
@@ -33,7 +56,9 @@
     el('Board').hidden=!view
     el('RoomStatus').textContent=message||(host?'Игроков: '+roster.length+' из '+limit:'Ждём начала партии')
     el('RoomTitle').textContent=modes[mode]+' · мест: '+limit
-    el('RoomList').replaceChildren(...roster.map(member=>node('li',member.name)))
+    el('RoomList').replaceChildren(...roster.map((member,id)=>node('li',member.name+(id===seat?' · Вы':''))))
+    el('Nickname').disabled=!host && (!roster[seat]?.online || !!notice)
+    chat?.setConnected(!notice && !!roster[seat]?.online && roster.some((member,id)=>id!==seat&&member.online))
     el('StartOnline').hidden=!host
     el('StartOnline').disabled=!host||!link?.ready()||roster.length<2
     el('Retry').hidden=!message||message==='Подключение…'||host&&link?.ready()
@@ -72,6 +97,17 @@
   }
   function onMessage(payload,sender){
     if(!payload||typeof payload!=='object')return
+    if(host && payload.type==='profile')return link.rename(sender,payload.name)
+    if(payload.type==='durak-chat' || payload.type==='chat-received'){
+      const author=host?sender:payload.author
+      if(payload.type==='durak-chat' && (!Number.isInteger(author)||!roster[author]||author===seat))return
+      chat.receive(payload,roster[author]?.name,author)
+      if(host && payload.type==='durak-chat'){
+        const text=roomChatMessage(payload.text)
+        if(text)sendChat({type:'durak-chat',text,id:payload.id},sender)
+      }
+      return
+    }
     if(host){
       if(payload.type==='move' && payload.stamp===stamp)apply(sender,payload.action,payload.card,payload.target)
       if(payload.type==='next' && payload.stamp===stamp)onlineVotes(sender)
@@ -101,6 +137,9 @@
     }
     link?.stop()
     const nickname=playerName($('nickname').value)
+    el('Nickname').value=nickname
+    el('Nickname').onchange=saveName
+    el('Nickname').onkeydown=event=>{if(event.key==='Enter'){event.preventDefault();event.target.blur()}}
     const key='durak-seat-'+code
     let token
     try {token=sessionStorage.getItem(key)} catch {}
@@ -108,6 +147,9 @@
     try {sessionStorage.setItem(key,token)} catch {}
     host=isHost
     seat=host?0:-1
+    chat=createRoomChat('durak','Участник',()=>player(seat))
+    chat.reset(false)
+    chat.bind(host,sendChat)
     notice='Подключение…'
     link=durakSession({address:options?.address || code,host,token,name:nickname||(host?'Игрок 1':''),limit,
       change(message){
@@ -163,7 +205,8 @@
     if(!hit.closest('#durakTable'))return null
     const pair=hit.closest('[data-attack]')
     if(moves.includes('cover')){
-      const target=pair?Number(pair.dataset.attack):allowed.targets[value][0]
+      const targets=allowed.targets[value]
+      const target=pair?Number(pair.dataset.attack):targets.length===1?targets[0]:null
       if(allowed.targets[value].includes(target))return {element:pair||el('Table'),kind:'cover',target}
       return null
     }
@@ -224,20 +267,36 @@
     el('RoundMode').textContent=modes[view.mode]
     el('Deck').textContent=stock?'Колода: '+stock:'Колода пуста'
     el('Trump').replaceChildren(card(trump))
+    const turnName=local?player(turn):'Ваш ход'
     el('Status').textContent=notice|| (finished?(loser===null?'Ничья':player(loser)+' — дурак'):
       frozen?'Пауза. Ждём возвращения игрока.':hide?'Передайте устройство игроку «'+player(seat)+'»':
       taking?player(turn)+' может подкинуть перед тем, как '+player(defender)+' заберёт карты':
+      current&&!hide?turnName+(turn===defender?' · выберите карту для защиты':table.length?' · подкиньте карту или пасуйте':' · выберите карту для атаки'):
       turn===defender?player(turn)+' отбивается':player(turn)+' атакует')
+    const targets=current&&!hide?allowed.targets?.[selected]||[]:[]
+    if(targets.length)el('Status').textContent=targets.length>1?'Выберите карту на столе, которую хотите отбить':'Нажмите на подсвеченную карту на столе'
     el('Players').replaceChildren(...roster.map((member,id)=>{
-      const item=node('li',member.name+(!member.online?' · вне сети':retired.includes(id)?' · вышел':' · '+counts[id]+' карт'))
-      if(id===turn)item.setAttribute('aria-current','true')
+      const count=counts[id]
+      const suffix=count%10===1 && count%100!==11?'карта':count%10>=2 && count%10<=4 && (count%100<12||count%100>14)?'карты':'карт'
+      const item=node('li',member.name+(!local&&id===seat?' · Вы':''))
+      item.append(node('span',!member.online?'вне сети':retired.includes(id)?'вышел':count+' '+suffix))
+      if(id===turn&&!finished)item.setAttribute('aria-current','true')
       return item
     }))
     el('Table').replaceChildren(...table.map(({attack,defense},index)=>{
-      const pair=node('div','','durakPair')
+      const canCover=targets.includes(index)
+      const pair=node(canCover?'button':'div','','durakPair')
       pair.dataset.attack=String(index)
       pair.append(card(attack))
       if(defense!==null)pair.append(card(defense))
+      if(canCover){
+        pair.type='button'
+        pair.setAttribute('aria-label','Отбить '+Durak.label(attack)+' картой '+Durak.label(selected))
+        pair.onclick=()=>action('cover',selected,index)
+      } else {
+        pair.setAttribute('role','group')
+        pair.setAttribute('aria-label',Durak.label(attack)+(defense===null?' · открыта':' · отбита картой '+Durak.label(defense)))
+      }
       return pair
     }))
     el('Reveal').hidden=!hide
@@ -252,14 +311,21 @@
         if(event.detail&&suppressClick)return
         selected=selected===value?null:value
         render()
+        if(!event.detail){
+          const next=el('Table').querySelector('button')||el('Choices').querySelector('button')||
+            el('Hand').querySelector('[data-card="'+value+'"]')
+          next?.focus()
+        }
       }
       el('Hand').append(button)
     }
     el('Choices').replaceChildren()
     if(current&&!hide)for(const kind of allowed.cards[selected]||[]){
-      const button=node('button',verbs[kind],'primary')
+      if(kind==='cover'&&targets.length>1)continue
+      const label=kind==='cover'?'Отбить '+Durak.label(table[targets[0]].attack):verbs[kind]
+      const button=node('button',label,'primary')
       button.type='button'
-      button.onclick=()=>action(kind,selected)
+      button.onclick=()=>action(kind,selected,kind==='cover'?targets[0]:undefined)
       el('Choices').append(button)
     }
     el('Take').hidden=!current||hide||!allowed.take
@@ -272,13 +338,28 @@
   }
   function leave(){
     if(host && !state && roomOptions(room)?.listed)roomDirectory.withdraw()
+    chat?.reset(true)
     link?.stop()
+  }
+  function localNames(){
+    const fields=el('Names')
+    while(fields.children.length>Number(el('Count').value))fields.lastElementChild.remove()
+    while(fields.children.length<Number(el('Count').value)){
+      const id=fields.children.length
+      const label=node('label','Игрок '+(id+1))
+      const input=node('input','')
+      input.maxLength=20
+      input.placeholder='Ник'
+      if(!id)input.value=playerName($('nickname').value)
+      label.append(input)
+      fields.append(label)
+    }
   }
   function start(code,creator,onDevice){
     local=onDevice
     $('exit').onclick=()=>{leave();returnToGameMenu()}
     el('Rules').onclick=()=>dialog(`<h2>Правила игры «Дурак»</h2>
-      <p>В колоде 36 карт. Каждому раздают по шесть. Старшая карта той же масти бьёт младшую, козырь бьёт другую масть. Перетащите карту на стол или выберите её нажатием. Подкидывать можно карты того же достоинства, что уже есть на столе. За атаку можно подкинуть до шести карт, в пределах числа карт у отбивающегося в начале атаки.</p>
+      <p>В колоде 36 карт. Каждому раздают по шесть. Старшая карта той же масти бьёт младшую, козырь бьёт другую масть. Перетащите карту на стол или выберите её нажатием. Чтобы отбиться, нажмите на подсвеченную карту соперника. Карта, которой вы отбились, ляжет сверху со сдвигом вправо. Подкидывать можно карты того же достоинства, что уже есть на столе. За атаку можно подкинуть до шести карт, в пределах числа карт у отбивающегося в начале атаки.</p>
       <p><strong>Подкидной.</strong> Подкидывают все, кроме отбивающегося.</p>
       <p><strong>Подкидной соседями.</strong> Подкидывают только ближайшие оставшиеся игроки слева и справа от отбивающегося.</p>
       <p><strong>Переводной.</strong> Пока ни одна карта не отбита, можно положить карту того же достоинства и передать атаку следующему игроку по кругу, если ему хватает карт для защиты. Подкидывают все, кроме отбивающегося.</p>
@@ -291,6 +372,8 @@
       }
       return connect(code,creator)
     }
+    el('Count').onchange=localNames
+    localNames()
     el('Mode').replaceChildren(...Object.entries(modes).map(([value,label])=>new Option(label,value)))
     render()
   }
@@ -298,7 +381,9 @@
     event.preventDefault()
     mode=el('Mode').value
     limit=Number(el('Count').value)
-    roster=Array.from({length:limit},(_,id)=>({name:'Игрок '+(id+1),online:true}))
+    roster=Array.from(el('Names').querySelectorAll('input'),(input,id)=>({
+      name:playerName(input.value)||'Игрок '+(id+1),online:true
+    }))
     startRound()
   }
   el('StartOnline').onclick=()=>{if(host&&roster.length>=2&&link.ready())startRound()}

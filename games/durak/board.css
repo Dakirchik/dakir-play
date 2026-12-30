@@ -13,32 +13,91 @@
   display:flex;align-items:center;gap:10px;flex-wrap:wrap;
 }
 .durakTableInfo{justify-content:space-between}
-.durakTableInfo span{color:inherit}
-.durakPlayers li{border:1px solid var(--edge);border-radius:8px;padding:4px 8px}
-.durakPlayers [aria-current="true"]{border-color:var(--accent);font-weight:700}
+.durakTableInfo > span{color:inherit}
+.durakLobby details{flex-basis:100%}
+.durakLobby summary{cursor:pointer;width:fit-content;color:var(--accent);padding-block:8px}
+#durakNames{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,165px),1fr));gap:10px}
+#durakNames input{width:100%;min-width:0}
+.durakPlayers li{min-width:0;overflow-wrap:anywhere}
+.durakBoard .durakTrump .durakCard{box-shadow:none}
+.durakProfile{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:16px}
+.durakProfile input{width:min(100%,16rem)}
+#durakRoomList li,.durakPlayers li{overflow-wrap:anywhere}
+.durakBoard{border-color:var(--line)}
+.durakPlayers{margin-block:12px}
+.durakPlayers li{
+  display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;
+  border:1px solid var(--line);border-radius:10px;padding:6px 12px;
+  background:var(--raised);font-size:.94rem;font-weight:600;max-width:100%;
+}
+.durakPlayers li span{color:var(--muted);font-size:.875rem;font-weight:500}
+.durakPlayers [aria-current="true"]{border-color:var(--accent);background:var(--tint)}
+.durakPlayers [aria-current="true"]::before{
+  content:"";width:8px;height:8px;background:var(--action);border-radius:50%;
+}
+.durakPlayArea{
+  position:relative;isolation:isolate;container-type:inline-size;border:1px solid var(--line);border-radius:14px;
+  background:radial-gradient(ellipse at 50% 30%,var(--tint),var(--bg) 95%);
+  --card-w:clamp(46px,6vw,64px);
+  --card-h:calc(var(--card-w) * 1.36);
+  --offset:calc(var(--card-w) * .49);
+}
+.durakLogo{
+  position:absolute;inset:0;margin:auto;pointer-events:none;user-select:none;
+  width:clamp(120px,32%,260px);opacity:.28;z-index:-1;
+}
+[data-theme="light"] .durakLogo{content:url("../../shared/assets/logos/logo-light.svg")}
 .durakFelt{
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(80px,1fr));gap:10px;
-  background:radial-gradient(ellipse at 48% 5%,#2c654e,#153b32 82%);
-  border:1px solid #28483d;border-radius:12px;padding:12px;min-height:110px;
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;
+  gap:clamp(8px,2vw,24px);padding:16px 8px;min-height:clamp(148px,18vw,208px);
 }
-.durakPair{display:grid;grid-template-columns:repeat(4,1fr);align-content:start}
-.durakPair > :first-child{grid-area:1 / 1 / 3 / 4}
-.durakPair > :nth-child(2){grid-area:2 / 2 / 4 / 5;transform:translateY(14px)}
-.durakFelt:empty::after{content:"Стол пуст";grid-column:1 / -1;align-self:center;text-align:center;color:#e3f6e8}
+/* Keep the mark readable when a stack would cover the wordmark. */
+.durakFelt:not(:empty){padding-top:56px}
+.durakPlayArea:has(.durakPair) .durakLogo{inset:8px 0 auto;width:120px}
+@container (min-width:720px){
+  .durakPlayArea:has(.durakPair) .durakLogo{inset:0 auto 0 20px;width:clamp(124px,16cqw,180px)}
+  .durakFelt:not(:empty){padding:16px 16px 16px calc(16cqw + 44px)}
+  .durakFelt:not(:has(.durakPair:nth-child(4))):not(:empty){padding-right:calc(16cqw + 44px)}
+}
+.durakPair{
+  position:relative;flex:none;width:calc(var(--card-w) + var(--offset));
+  height:calc(var(--card-h) + var(--offset));padding:0;
+  background:transparent;border:0;border-radius:10px;
+}
+.durakPair .durakCard{position:absolute;inset:0 auto auto 0;width:var(--card-w);height:var(--card-h)}
+.durakPair .durakCard:nth-child(2){left:var(--offset);top:var(--offset)}
+button.durakPair{cursor:pointer}
+button.durakPair:hover{background:transparent}
+button.durakPair .durakCard{outline:3px solid var(--accent);outline-offset:2px}
+button.durakPair:hover .durakCard,.durakDrop .durakCard{outline-color:var(--action)}
 .durakCard{
-  display:inline-grid;place-items:center;grid-template-columns:1fr;
-  box-sizing:border-box;width:54px;height:68px;padding:0;border:1px solid #cfbea3;
-  color:#1e1721;background:#fff2dc;border-radius:8px;font-size:1.13rem;font-weight:700;
-  box-shadow:0 2px 6px #120b1f26;white-space:nowrap;
+  position:relative;display:inline-grid;place-items:center;flex:none;
+  width:clamp(46px,6vw,64px);height:clamp(63px,8.16vw,87px);box-sizing:border-box;
+  padding:0;border:1px solid #d5cfe3;border-radius:8px;background:#fffcf6;color:#201a30;
+  font:700 1rem/1.1 var(--font-body);white-space:nowrap;box-shadow:0 3px 8px #100a2238;
 }
-.durakCard.redSuit{color:#ae2140}
-.durakTrump .durakCard{width:38px;height:42px;font-size:1rem}
-.durakHand{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-button.durakCard:not(:disabled):hover,button.durakCard[aria-pressed="true"]{border:2px solid #6644ad;background:#f8e9ff}
-button.durakCard:disabled{opacity:.55}
+.durakCard.redSuit{color:#b31b40}
+.durakIndex{position:absolute;top:4px;left:4px;font-size:clamp(.81rem,1.5vw,1rem)}
+.durakPip{font-size:clamp(1.45rem,3vw,2rem);line-height:1;margin-top:8px}
+.durakTrump .durakCard{width:42px;height:44px}
+.durakTrump .durakIndex{position:static;font-size:1rem}
+.durakTrump .durakPip{display:none}
+.durakHand{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 12px}
+button.durakCard:disabled{opacity:1;background:#e6e2ec;color:#4c465a;box-shadow:none}
+button.durakCard.redSuit:disabled{color:#99324d}
+button.durakCard:not(:disabled):hover,button.durakCard[aria-pressed="true"]{
+  background:#f7eeff;outline:3px solid var(--accent);outline-offset:1px;transform:translateY(-4px)
+}
+button.durakCard:focus-visible,button.durakPair:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+@media(max-width:540px){
+  .durakHand{gap:5px}
+  .durakPlayers{gap:6px}
+  .durakPlayers li{padding:5px 8px}
+  .durakTableInfo{gap:6px;font-size:.875rem}
+  .durakFelt{padding:12px 4px;gap:8px;min-height:124px}
+}
 .durakControls{min-height:112px}
 #durakStatus{margin-block:12px;font-weight:700}
-.durakPlayArea{position:relative}
 .durakHand button:not(:disabled){touch-action:none;user-select:none;cursor:grab}
 .durakHand .dragging{opacity:.35}
 .durakDragPreview{

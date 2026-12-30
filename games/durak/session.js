@@ -30,6 +30,7 @@ function durakSession({address,host,token,name,limit,change,receive}){
     }
     const member=members[seat]
     const previous=member.connection
+    member.name=playerName(details.name)||member.name
     member.connection=connection
     member.online=true
     previous?.close()
@@ -228,6 +229,12 @@ function durakSession({address,host,token,name,limit,change,receive}){
   return {
     lock(){locked=true},
     ready(){return !!(peer?.open || group)},
+    rename(seat,value){
+      const label=playerName(value)
+      if(!host||locked||!label||!members[seat]||members[seat].name===label)return
+      members[seat].name=label
+      report('')
+    },
     roster,
     send(seat,payload){send(host?members[seat]?.connection:server,payload)},
     retry:restart,
