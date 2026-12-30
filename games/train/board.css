@@ -61,7 +61,8 @@ body:has(.onRails){overflow:hidden}
 }
 .trainHud small{color:#cfbedf;font-weight:600}
 #trainTask{color:#ffda8a}
-#trainHp{white-space:pre}
+#trainIntro #profile{align-items:flex-start;flex-direction:column;gap:6px;color:#ffefdc;margin-bottom:16px}
+#trainIntro #nickname{max-width:100%;width:min(17rem,100%)}
 #trainStage{position:relative;min-height:0;overflow:hidden}
 #trainField{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}
 #trainStage i{
@@ -300,4 +301,31 @@ body:has(.onRails){overflow:hidden}
 #trainSound[data-sound-state="playing"] svg{color:#7eeec7}
 @media(pointer:coarse){
   #trainGame.onRails #trainSound{font-size:.75rem}
+}
+
+#trainStory{
+  overflow:hidden;margin-block:16px;border:1px solid #49425f;border-radius:16px;
+  color:#fff1df;background:#151426;
+}
+#trainStoryCanvas{display:block;width:100%;height:clamp(170px,32vw,350px)}
+.railRadio{
+  display:flex;align-items:center;justify-content:space-between;gap:16px;
+  padding:clamp(14px,3vw,28px);flex-wrap:wrap;
+}
+.railRadio>div{flex:1 1 32rem;min-height:6rem}
+#trainSpeaker{color:#ffd077}
+#trainSubtitle{max-width:60ch;margin:6px 0 0;font-size:clamp(1rem,2vw,1.18rem);line-height:1.55}
+#trainProgress{display:block;width:100%;height:5px;border:0;accent-color:#ffd077;background:#352d4d}
+#trainProgress::-webkit-progress-bar{background:#352d4d}
+#trainProgress::-webkit-progress-value{background:#ffd077}
+#trainHp{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+@media(max-width:560px){
+  #trainSkip{width:100%}
+  .railRadio>div{min-height:8.5rem}
+}
+@media(max-height:500px){
+  #trainStoryCanvas{height:36dvh}
+  .railRadio{padding:10px;gap:8px}
+  .railRadio>div{flex:1 1 60%;min-height:0}
+  #trainSkip{width:auto}
 }

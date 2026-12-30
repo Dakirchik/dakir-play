@@ -18,7 +18,7 @@
 <link rel="stylesheet" href="shared/room-chat.css?v=chat4">
 <link rel="stylesheet" href="games/safe/board.css?v=play3">
 <link rel="stylesheet" href="games/caravan/board.css?v=spacing4">
-<link rel="stylesheet" href="games/train/board.css?v=sound-state">
+<link rel="stylesheet" href="games/train/board.css?v=story1">
 <link rel="stylesheet" href="games/durak/board.css?v=back4">
 <a class="skip" href="#main">К содержимому</a>
 <header><nav>
@@ -253,6 +253,17 @@
       <button id="trainDirect" type="button" hidden>Связь вручную</button>
     </div>
   </div>
+  <section id="trainStory" hidden aria-label="Между заданиями">
+    <canvas id="trainStoryCanvas" aria-hidden="true"></canvas>
+    <div class="railRadio">
+      <div aria-live="polite" aria-atomic="true">
+        <strong id="trainSpeaker"></strong>
+        <p id="trainSubtitle"></p>
+      </div>
+      <button id="trainSkip" type="button">Пропустить</button>
+    </div>
+    <progress id="trainProgress" max="1" value="0" aria-label="Ход сцены"></progress>
+  </section>
   <div id="trainIntro">
     <h2 id="trainIntroTitle"></h2>
     <p id="trainIntroText"></p>
@@ -483,17 +494,18 @@
 </main>
 <footer><span>Built by DAKIR</span><button id="about">О проекте</button></footer>
 <dialog id="modal"><button id="close" aria-label="Закрыть">×</button><div id="body"></div></dialog>
-<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js?v=chat4"></script><script src="shared/network.js?v=chat4"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=back4"></script><script src="shared/rooms.js?v=group-rooms"></script><script src="shared/room-session.js?v=chat4"></script><script src="shared/restart.js?v=outcome2"></script><script src="shared/room-chat.js?v=table3"></script><script src="games/battle/game.js?v=back4"></script><script src="games/merge/game.js?v=game-menu"></script>
+<script src="vendor/peerjs.min.js"></script><script src="vendor/trystero.min.js"></script><script src="vendor/qrcode.js"></script><script src="shared/qr.js"></script><script src="shared/direct.js?v=chat4"></script><script src="shared/network.js?v=chat4"></script><script src="shared/game-saves.js"></script><script src="shared/site.js?v=back4"></script><script src="shared/rooms.js?v=group-rooms"></script><script src="shared/room-session.js?v=story1"></script><script src="shared/restart.js?v=outcome2"></script><script src="shared/room-chat.js?v=table3"></script><script src="games/battle/game.js?v=back4"></script><script src="games/merge/game.js?v=game-menu"></script>
 <script src="games/solitaire/game.js?v=game-menu"></script>
 <script src="shared/turn-room.js?v=game-menu"></script>
 <script src="games/squares/game.js?v=play3"></script>
 <script src="games/race/game.js?v=play3"></script>
 <script src="games/safe/game.js?v=play3"></script>
 <script src="games/caravan/game.js?v=play3"></script>
-<script src="games/train/simulation.js?v=service-wing"></script>
-<script src="games/train/art.js?v=service-wing"></script>
+<script src="games/train/simulation.js?v=story1"></script>
+<script src="games/train/art.js?v=story1"></script>
 <script src="games/train/audio.js?v=sound-state"></script>
-<script src="games/train/game.js?v=back4"></script>
+<script src="games/train/story.js?v=story1"></script>
+<script src="games/train/game.js?v=story1"></script>
 <script src="games/durak/rules.js?v=1"></script>
 <script src="games/durak/session.js?v=table3"></script>
 <script src="games/durak/game.js?v=back4"></script>

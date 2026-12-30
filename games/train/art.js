@@ -6,7 +6,12 @@ function railView(canvas){
   const service=document.createElement('canvas')
   service.width=width;service.height=height
   let g=ground.getContext('2d'),cx=0,cy=0,zoom=1,w=0,h=0
-  let effects=[],last=0,path=[],pathAt=0
+  let effects=[],lastEvent=0,path=[],pathAt=0
+  function reset(){
+    effects=[]
+    lastEvent=pathAt=0
+    path=[]
+  }
   const dark='#151426',gold='#ffd077',mint='#6bf2ce',red='#ff656f',white='#ffefd6'
   const box=(x,y,a,b,color)=>{
     g.fillStyle=color
@@ -178,21 +183,48 @@ function railView(canvas){
     box(-15,-4,30,19,'#110f2388')
     g.rotate(enemy?p.a:p.angle)
     if(!p.hp) g.rotate(1.6)
-    const stride=Math.round(Math.sin(p.walk)*5)
+    const stride=enemy?Math.sin(p.walk)*5:Math.sin(p.walk)*7*(p.stride||0)
     const coat=p.hit>0?'#fff':color
+    const recoil=clamp((p.recoil||0)/.14,0,1)**2
+    const swing=clamp(1-(p.toss||0)/.4,0,1)
+    // Let the feet follow the actual movement when strafing.
+    g.save()
+    if(!enemy && p.hp && p.stride)g.rotate(p.heading-p.angle)
     for(const side of [-1,1]){
-      box(-8+stride*side,side*7-4,14,8,dark)
-      box(-7+stride*side,side*7-3,8,5,'#44324a')
-      box(-8,side*12-5,enemy?29:22,10,dark)
-      box(-7,side*12-4,enemy?19:16,7,coat)
-      box(enemy?15:9,side*12-3,7,6,enemy?'#be7a77':'#f9b37a')
+      const x=Math.round(stride*side)
+      box(-9+x,side*7-4,15,8,dark)
+      box(-8+x,side*7-3,10,5,'#51405a')
+    }
+    g.restore()
+    if(!enemy && p.hp){
+      g.translate(Math.abs(stride)*.3-recoil*2,stride*.24)
+      g.rotate(stride*.009-recoil*.035)
+    }
+    for(const side of [-1,1]){
+      g.save()
+      g.translate(-3,side*12)
+      if(!enemy && p.hp){
+        if(side===-1 && p.toss>0)g.rotate(-1.85*(1-swing)**2+.38*Math.sin(swing*Math.PI))
+        else if(p.stealth)g.rotate(stride*.05*side)
+        else g.translate(-recoil*4,0)
+      }
+      box(-5,-5,enemy?29:22,10,dark)
+      box(-4,-4,enemy?19:16,7,coat)
+      box(enemy?18:12,-3,7,6,enemy?'#be7a77':'#f9b37a')
+      g.restore()
     }
     box(-13,-12,21,24,dark)
     box(-12,-10,19,20,coat)
     if(!enemy){
       box(-15,-9,8,18,dark)
       box(-14,-7,6,14,p.carry?gold:'#836048')
-      if(!p.stealth) weapon(p.gun,23,-7,.69)
+      if(!p.stealth){
+        g.save()
+        g.translate(23-recoil*6,-7)
+        g.rotate(-.16*recoil+.34*Math.min(1,(p.toss||0)*4))
+        weapon(p.gun,0,0,.69)
+        g.restore()
+      }
     }
     box(-7,-10,18,20,dark)
     box(-5,-8,14,16,enemy?(spit?'#8eb54e':'#999578'):'#ffbb83')
@@ -228,7 +260,28 @@ function railView(canvas){
       dot(x,y+2,7,color);box(x-2,y-8,7,6,color)
     } else label('F',x,y+6,color,16)
   }
-  function draw(s,id,dt){
+  function projectile(q){
+    const t=clamp(1-q.air/q.flight,0,1),dx=q.x-q.fromX,dy=q.y-q.fromY
+    const lift=4*t*(1-t)*Math.min(50,Math.hypot(dx,dy)*.26)
+    const x=q.fromX+dx*t,y=q.fromY+dy*t
+    const tint=q.kind==='flare'?red:q.kind==='bomb'?gold:mint
+    dot(x,y,5-lift*.045,'#100d2399')
+    line(x-dx*.09,y-lift-dy*.09,x,y-lift,tint+'ae',3)
+    g.save()
+    g.translate(x,y-lift)
+    g.rotate(t*10)
+    if(q.kind==='bolt'){
+      box(-6,-2,12,4,white)
+      box(-5,-4,3,8,mint)
+    }else{
+      dot(0,0,8,dark)
+      dot(0,0,6,tint)
+      box(-2,-9,5,5,white)
+      box(-4,-3,4,3,white)
+    }
+    g.restore()
+  }
+  function draw(s,id,dt,peerName){
     const rect=canvas.getBoundingClientRect()
     const ratio=Math.min(devicePixelRatio,1.75)
     if(!rect.width || !rect.height) return
@@ -236,7 +289,7 @@ function railView(canvas){
       canvas.width=Math.round(rect.width*ratio)
       canvas.height=Math.round(rect.height*ratio)
     }
-    const p=s.players[id],mate=s.players[1-id],goal=Rail.goal(s,p)
+    const p=s.players[id],mate=s.players[1-id],goal=Rail.goal(s,p,peerName)
     zoom=clamp(Math.min(rect.width/645,rect.height/396),.87,1.85)
     w=rect.width/zoom;h=rect.height/zoom
     cx=clamp(p.x-w/2,0,Math.max(0,width-w))
@@ -255,7 +308,7 @@ function railView(canvas){
     })
     const guide=s.phase==='search'||s.phase==='board'||mate&&!mate.hp
     if(guide && p.hp && dist(p,goal)>75){
-      if(s.time>=pathAt||last>s.time||path.at(-1)?.x!==goal.x||path.at(-1)?.y!==goal.y){
+      if(s.time>=pathAt||path.at(-1)?.x!==goal.x||path.at(-1)?.y!==goal.y){
         path=Rail.path(s,p,goal)
         pathAt=s.time+.26
       }
@@ -350,9 +403,16 @@ function railView(canvas){
       })
     }
     for(const q of s.lights){
+      if(q.air>0)continue
       const color=q.kind==='flare'?red:gold
       halo(q.x,q.y,120,color+'99')
-      dot(q.x,q.y,8,color)
+      const pulse=(Math.sin(s.time*(q.kind==='bomb'?30:9))+1)*.5
+      dot(q.x,q.y,7+pulse*2,color)
+      dot(q.x,q.y,3,white)
+      if(q.kind==='flare')for(let i=0;i<3;i++){
+        const phase=(s.time*1.6+i/3)%1
+        box(q.x+Math.sin(i*3+s.time*6)*6,q.y-phase*30,3,4,gold)
+      }
       if(q.kind==='bomb'){
         g.strokeStyle=gold;g.lineWidth=2;g.beginPath();g.arc(q.x,q.y,155,0,7);g.stroke()
       }
@@ -390,7 +450,11 @@ function railView(canvas){
     for(const q of s.shots){halo(q.x,q.y,26,'#caff41cc');dot(q.x,q.y,6,'#d5ff63')}
     s.players.forEach((q,i)=>{
       const tint=i?gold:mint
-      if(q.hidden>=0){marker(q,i===id?'Вы':'Напарник',tint,-4);return}
+      if(q.hidden>=0){
+        marker(q,'⌂',tint,-4)
+        label(i===id?'Вы':peerName,q.x,q.y-62,tint,12)
+        return
+      }
       halo(q.x,q.y,q.quiet?65:112,tint+'24')
       person(q,tint)
       if(!q.hp) marker(q,'+',red)
@@ -402,11 +466,12 @@ function railView(canvas){
         for(let k=42;k<125;k+=12) box(q.x+Math.cos(a)*k-1,q.y+Math.sin(a)*k-1,3,3,'#fffa')
       }
     })
+    for(const q of s.lights)if(q.air>0)projectile(q)
     if(guide && p.hp){
       const offset=Math.sin(s.time*4)*4
       g.strokeStyle=gold;g.lineWidth=2
       g.beginPath();g.arc(goal.x,goal.y,32+offset,0,7);g.stroke()
-      const name=!mate?.hp&&mate?'Помощь':quiet?(goal.title||'Выход'):s.phase==='board'?'Выход':s.players.some(q=>q.carry)||s.installed===3?'Генератор':'Предохранитель'
+      const name=!mate?.hp&&mate?peerName:quiet?(goal.title||'Выход'):s.phase==='board'?'Выход':s.players.some(q=>q.carry)||s.installed===3?'Генератор':'Предохранитель'
       const len=name.length*4+10
       const tagY=goal.y+(goal.y>p.y+8?56:-48)+offset
       box(goal.x-len,tagY-15,len*2,22,dark)
@@ -414,22 +479,48 @@ function railView(canvas){
       if(goal.y<=p.y) label('▼',goal.x,goal.y-25+offset,gold,14)
     }
     if(!s.installed&&s.time<5) label('ВЫ',p.x,p.y-32,mint,13)
-    if(mate && mate.hp && !(mate.hidden>=0)) label('Напарник',mate.x,mate.y-43,id?mint:gold,12)
-    if(last>s.time) effects=[]
-    last=s.time
-    for(const event of s.events) effects.push({...event,age:0})
+    if(mate && mate.hp && !(mate.hidden>=0) && mate.x>cx && mate.x<cx+w && mate.y>cy && mate.y<cy+h){
+      const radius=Math.min(84,w/2-5)
+      label(peerName,clamp(mate.x,cx+radius,cx+w-radius),Math.max(cy+16,mate.y-43),id?mint:gold,12)
+    }
+    // The host retains events until it sends a frame. Draw each burst once.
+    for(const event of s.events){
+      if(event.seq<=lastEvent)continue
+      lastEvent=event.seq
+      effects.push({...event,age:0})
+    }
     effects=effects.filter(e=>{
       const t=e.age
       e.age+=dt
       if(e.type==='shot'){
-        line(e.x,e.y,e.tx,e.ty,'#ffdf8099')
-        halo(e.x,e.y,56,'#ffb53c88')
+        const a=Math.atan2(e.ty-e.y,e.tx-e.x),dx=Math.cos(a),dy=Math.sin(a)
+        const muzzle=Math.min(36,Math.hypot(e.tx-e.x,e.ty-e.y))
+        const x=e.x+dx*muzzle,y=e.y+dy*muzzle
+        line(x,y,e.tx,e.ty,'#ffdf8099')
+        if(e.gun!==undefined){
+          halo(x,y,48,'#ffb53c99')
+          const reach=19*clamp(1-t/.075,0,1)
+          for(const d of [-.54,0,.54]){
+            const length=d?reach*.6:reach
+            line(x,y,x+Math.cos(a+d)*length,y+Math.sin(a+d)*length,d?gold:white,d?3:5)
+          }
+          box(e.x+dy*(10+t*190)-dx*t*100,e.y-dx*(10+t*190)-dy*t*100,4,3,gold)
+        }
         return e.age<.075
       }
       const color={kill:'#ff6666',boom:gold,hurt:red,take:mint,smash:gold,flare:red}[e.type]
       if(!color) return false
       const r=e.type==='boom'?155:36
-      halo(e.x,e.y,r,color+'55')
+      if(e.type==='boom'){
+        const f=clamp(t/.3,0,1)
+        g.save()
+        g.globalAlpha=1-f
+        halo(e.x,e.y,90+f*145,'#ff8b38ee')
+        dot(e.x,e.y,54*(1-f),white)
+        g.beginPath();g.arc(e.x,e.y,155*(1-(1-f)**3),0,Math.PI*2)
+        g.lineWidth=7*(1-f);g.strokeStyle=gold;g.stroke()
+        g.restore()
+      }else halo(e.x,e.y,r,color+'55')
       for(let k=0;k<12;k++) box(e.x+Math.cos(k*11)*r*t*3,e.y+Math.sin(k*11)*r*t*3,5,5,color)
       return e.age<.28
     })
@@ -467,5 +558,5 @@ function railView(canvas){
     const rect=canvas.getBoundingClientRect()
     return Math.atan2(y-rect.top-(p.y-cy)*zoom,x-rect.left-(p.x-cx)*zoom)
   }
-  return {draw,aim}
+  return {draw,aim,reset}
 }

@@ -127,9 +127,15 @@ const Rail = (() => {
     const length=Math.max(1,Math.hypot(input.x,input.y))
     if(p.stealth) p.quiet=!!input.sneak
     const speed=(p.hp?crouched(p)?101:184:37)*dt/length
+    const x=p.x,y=p.y
     move(s,p,input.x*speed,input.y*speed)
     p.angle=input.a
-    if(input.x||input.y) p.walk+=dt*14
+    const dx=p.x-x,dy=p.y-y,distance=Math.hypot(dx,dy)
+    if(distance>.001){
+      p.walk+=distance/13
+      p.heading=Math.atan2(dy,dx)
+    }
+    p.stride=Math.min(1,distance/(dt*165||1))
   }
   function clear(s,a,b,pad=1){
     const steps=Math.ceil(dist(a,b)/9)
@@ -140,9 +146,9 @@ const Rail = (() => {
   }
   const canWalk=(s,a,b)=>clear(s,a,b,12)
   const point=([x,y])=>({x,y})
-  function goal(s,p){
+  function goal(s,p,name='Второй игрок'){
     const down=s.players.find(q=>!q.hp)
-    if(down && p.hp) return {...down,label:'Поднять напарника'}
+    if(down && p.hp) return {...down,label:'Поднять · '+name}
     if(s.mission==='stealth') return stealthGoal(s,p)
     if(s.phase==='board') return {...door,label:'К поезду'}
     if(s.phase==='hold') return {...generator,label:'Отбейте волну'}
@@ -195,6 +201,19 @@ const Rail = (() => {
     list.push({x:at.x,y:at.y,range,kind,time:s.time})
     if(list.length>16) list.shift()
   }
+  function toss(s,p,kind,steps){
+    const q={x:p.x,y:p.y}
+    const dx=Math.cos(p.angle)*6,dy=Math.sin(p.angle)*6
+    for(let i=0;i<steps;i++){
+      if(blocked(s,q.x+dx,q.y+dy,4))break
+      q.x+=dx
+      q.y+=dy
+    }
+    const flight=.16+.28*dist(p,q)/(steps*6)
+    p.toss=.4
+    s.lights.push({...q,kind,by:s.players.indexOf(p),fromX:p.x,fromY:p.y,
+      flight,air:flight,life:kind==='bomb'?.85:kind==='bolt'?flight:10})
+  }
   function stealthMove(s,p,input){
     if(p.hidden>=0) return
     if(!crouched(p) && Math.hypot(input.x,input.y)>.48 && p.stepAt<=s.time){
@@ -203,14 +222,7 @@ const Rail = (() => {
     }
     if(input.flare && p.bolts){
       p.bolts--
-      const at={x:p.x,y:p.y}
-      for(let i=0;i<30;i++){
-        const x=at.x+Math.cos(p.angle)*6,y=at.y+Math.sin(p.angle)*6
-        if(blocked(s,x,y,4)) break
-        Object.assign(at,{x,y})
-      }
-      makeNoise(s,at,252,'bolt')
-      fx(s,'take',at)
+      toss(s,p,'bolt',30)
     }
   }
   function action(s,p){
@@ -326,6 +338,7 @@ const Rail = (() => {
   function fire(s,p){
     const gun=guns[p.gun]
     p.cool=gun.delay
+    p.recoil=.14
     p.rounds--
     for(let i=0;i<(p.gun===1?7:1);i++){
       const a=p.angle+(Math.random()-.5)*gun.spread,dx=Math.cos(a),dy=Math.sin(a)
@@ -353,6 +366,8 @@ const Rail = (() => {
     p.hit-=dt
     p.immune-=dt
     p.cool-=dt
+    p.toss=Math.max(0,(p.toss||0)-dt)
+    p.recoil=Math.max(0,(p.recoil||0)-dt)
     if(!p.hp){
       p.revive=0
       if(p.stealth){p.work=0;p.workKey=null}
@@ -377,14 +392,7 @@ const Rail = (() => {
     for(const kind of ['flare','bomb']){
       if(!input[kind]||!p[kind]) continue
       p[kind]--
-      const q={x:p.x,y:p.y}
-      for(let i=0;i<34;i++){
-        const x=q.x+Math.cos(p.angle)*6,y=q.y+Math.sin(p.angle)*6
-        if(blocked(s,x,y,4)) break
-        q.x=x;q.y=y
-      }
-      s.lights.push({...q,kind,life:kind==='bomb'?.85:10,by:s.players.indexOf(p)})
-      if(kind==='flare') fx(s,'flare',q)
+      toss(s,p,kind,34)
     }
     s.drops=s.drops.filter(d=>{
       if(d.kind==='gun'||dist(p,d)>40 || p[d.kind]>=(d.kind==='ammo'?250:5)) return true
@@ -452,7 +460,7 @@ const Rail = (() => {
   function horde(s,dt,cache){
     const live=s.players.filter(p=>p.hp)
     if(!live.length){s.phase='lost';return}
-    const lure=s.lights.find(l=>l.kind==='flare')
+    const lure=s.lights.find(l=>l.kind==='flare'&&!l.air)
     const targets=lure?[lure]:live
     if(!cache.field || cache.next<=s.time || cache.run!==s){
       cache.field=flow(s,targets)
@@ -581,8 +589,16 @@ const Rail = (() => {
   function tick(s,inputs,dt,cache){
     s.time+=dt
     s.players.forEach((p,i)=>survivor(s,p,inputs[i],dt))
-    if(s.mission==='stealth'){patrol(s,dt,cache);return}
     s.lights=s.lights.filter(q=>{
+      if(q.air>0){
+        q.air=Math.max(0,q.air-dt)
+        if(!q.air && q.kind==='flare')fx(s,'flare',q)
+        if(!q.air && q.kind==='bolt'){
+          makeNoise(s,q,252,'bolt')
+          fx(s,'take',q)
+          return false
+        }
+      }
       q.life-=dt
       if(q.life>0) return true
       if(q.kind==='bomb'){
@@ -591,6 +607,7 @@ const Rail = (() => {
       }
       return false
     })
+    if(s.mission==='stealth'){patrol(s,dt,cache);return}
     horde(s,dt,cache)
     if(s.phase==='lost') return
     if(s.phase==='charge'||s.phase==='hold'){

@@ -1,7 +1,9 @@
 {
   const title='Последний рейс',storage='train-'
   const el=name=>$('train'+name)
-  const chat=createRoomChat('train','Напарник'),result=gameResult({hasBoard:false,closable:true,caption:'Итоги задания'})
+  let peerName=''
+  const partner=()=>peerName||'Игрок '+(2-id)
+  const chat=createRoomChat('train','Второй игрок'),result=gameResult({hasBoard:false,closable:true,caption:'Итоги задания'})
   const canvas=el('Field')
   const idle=()=>({x:0,y:0,a:-Math.PI/2,fire:false,use:false})
   const keys=new Set()
@@ -11,18 +13,21 @@
   let mission='station'
   const sound=railAudio(el('Sound'))
   let view,s,host,solo,id,session,online=false,ready=false,playing=false,paused=false,peerPaused=false
-  let resuming=false
+  let resuming=false,story=null,storyView
+  const storyLength=15
   let votes=[false,false],round=1,cache={},remote=idle(),local=idle(),mouse,sendAt=0
   let stick=null,touchFire=null,quickShot=false,sneaking=false
   const coarse=matchMedia('(pointer:coarse)')
   let sent=false,previous=0,elapsed=0,serial=0,ack=0,pending=[],remoteAt=0,latest
   const ended=()=>s.phase==='won'||s.phase==='lost'
   const waiting=()=>!solo&&(!online||!ready)
-  const running=()=>playing&&!ended()&&!paused&&!peerPaused&&!waiting()
+  const running=()=>playing&&!story&&!ended()&&!paused&&!peerPaused&&!waiting()
   function reset(next=null){
     s=next||Rail.newRun(solo?1:2,mission)
     mission=s.mission
     sound.reset()
+    view?.reset()
+    story=null
     resuming=false
     playing=paused=peerPaused=false
     votes=[false,false]
@@ -50,27 +55,46 @@
     // Keep frames small enough for both data channels, including manual connections.
     sent=true
     const packed=JSON.stringify(s,(_,v)=>typeof v==='number'?Math.round(v*100)/100:v)
-    session.send({type:'train-frame',round,votes,playing,paused,resuming,ack,packed})
+    session.send({type:'train-frame',round,votes,playing,paused,resuming,story,ack,packed})
+  }
+  function begin(){
+    if(ended()){
+      const boarding=s.phase==='won' && s.mission==='station'
+      round++
+      reset(Rail.nextRun(s))
+      if(boarding)story={time:0,waiting:!solo,skip:[false,false]}
+    }
+    resuming=false
+    playing=true
+    votes=[false,false]
+  }
+  function finishStory(){
+    story=null
+    release()
+    elapsed=0
+    sendFrame()
+    panel()
+    canvas.focus({preventScroll:true})
+  }
+  function skipStory(i){
+    if(!story||story.skip[i]||waiting())return
+    story.skip[i]=true
+    if(!host)session.send({type:'train-skip',round})
+    else if(solo||story.skip.every(Boolean))return finishStory()
+    else sendFrame()
+    panel()
   }
   function vote(i){
     votes[i]=true
-    if(votes.every(Boolean)){
-      if(ended()){round++;reset(Rail.nextRun(s))}
-      resuming=false
-      playing=true
-      votes=[false,false]
-    }
+    if(votes.every(Boolean)) begin()
     sendFrame()
     panel()
   }
   function play(){
     if(waiting()) return
     sound.unlock()
-    if(solo){
-      if(ended()){round++;reset(Rail.nextRun(s))}
-      resuming=false
-      playing=true
-    } else if(host) return vote(0)
+    if(solo) begin()
+    else if(host) return vote(0)
     else {
       votes[1]=true
       session.send({type:'train-ready',round})
@@ -78,7 +102,7 @@
     panel()
   }
   function pause(value){
-    if(!playing||ended()||waiting()) return
+    if(story||!playing||ended()||waiting()) return
     release()
     paused=value
     if(!paused) sound.unlock()
@@ -92,7 +116,7 @@
       return
     }
     round++
-    if(ended()) reset()
+    if(story||ended()) reset()
     else {
       // Keep the run intact until the leader chooses a different mission.
       release()
@@ -114,17 +138,26 @@
     returnToGameMenu()
   }
   function panel(){
-    const done=ended(),blocked=waiting(),active=playing&&!done&&!blocked
+    const done=ended(),blocked=waiting(),showStory=!!story&&!blocked,active=playing&&!story&&!done&&!blocked
+    const wasHidden=el('Story').hidden
+    el('Story').hidden=!showStory
+    if(showStory){
+      const skip=el('Skip')
+      skip.disabled=story.skip[id]
+      skip.textContent=story.skip[id]?'Ждём: '+partner():story.skip[1-id]?partner()+' предлагает пропустить':solo?'Пропустить':'Пропустить вдвоём'
+      storyView.draw(story.time,s.players.length)
+      if(wasHidden)skip.focus({preventScroll:true})
+    }
     const quiet=s.mission==='stealth'
     const aboard=done && !quiet && s.phase==='won'
     const nextLabel=aboard?'Дальше: тихий маршрут':quiet && s.campaign && s.phase==='lost'?'Повторить тихий маршрут':
       quiet && s.campaign?'Начать новый рейс':s.phase==='lost'?'Повторить задание':'Начать задание заново'
-    const asked=votes[id],label=asked?'Ждём напарника':done?nextLabel:resuming?(solo?'Продолжить':'Готов продолжить'):solo?'Начать вылазку':'Я готов'
+    const asked=votes[id],label=asked?'Ждём: '+partner():done?nextLabel:resuming?(solo?'Продолжить':'Готов продолжить'):solo?'Начать вылазку':'Я готов'
     const backLabel=playing&&!blocked?'К заданиям':'К меню'
     $('exit').textContent=el('Quit').textContent=backLabel
     el('Game').classList.toggle('onRails',active)
     el('Game').classList.toggle('stealthRun',quiet)
-    el('MissionPicker').hidden=!host || active
+    el('MissionPicker').hidden=!host || active || showStory
     el('Mission').value=s.mission || 'station'
     el('Mission').disabled=votes.some(Boolean)
     el('Full').hidden=!active||!document.fullscreenEnabled
@@ -135,13 +168,13 @@
     el('Pause').disabled=peerPaused&&!paused
     el('Start').disabled=blocked||asked
     el('Start').textContent=label
-    el('Intro').hidden=active
+    el('Intro').hidden=active||showStory
     el('IntroTitle').textContent=done?s.phase==='won'?(aboard?'Поезд отправился':'Вы спаслись!'):'Вылазка сорвалась':
-      blocked?playing?'Связь прервалась':'Ждём напарника':votes[1-id]?'Напарник готов':quiet?'Тихий маршрут':'Станция «Северная»'
+      blocked?playing?'Связь прервалась':'Ждём: '+partner():votes[1-id]?partner()+' · готовность подтверждена':quiet?'Тихий маршрут':'Станция «Северная»'
     el('Curtain').hidden=!active||(!paused&&!peerPaused)
     el('Resume').hidden=!paused
-    el('Reason').textContent=paused?'Пауза':'Напарник взял паузу'
-    const detail=!done?'':aboard?'Поезд увёз вас со станции, но остановился у ремонтного тоннеля. Теперь нужно тихо пройти служебное крыло. '+summary():summary()
+    el('Reason').textContent=paused?'Пауза':'Пауза · '+partner()
+    const detail=!done?'':aboard?'Все на борту. В кабине ожила рация. '+summary():summary()
     el('IntroText').textContent=done?detail:blocked?'Когда оба игрока подключатся, подтвердите готовность.':
       quiet?'В служебном крыле остался журнал диспетчера. Найдите вход, достаньте реле и восстановите питание, затем заберите журнал, чтобы пройти через шлюз.':
       'Зомби уже на станции. Чтобы вызвать поезд, восстановите питание. Сначала подберите светящийся предохранитель слева от вас.'
@@ -174,11 +207,20 @@
       world.drops.some(d=>d.kind==='gun'&&!Rail.guns[d.gun])) return
     if(world.mission==='stealth' && (!world.yard || !Array.isArray(world.yard.noises) ||
       world.yard.noises.length>16 || !Number.isSafeInteger(world.yard.alarms))) return
-    const changed=!ready||playing!==data.playing||peerPaused!==data.paused||round!==data.round||
+    if(world.lights.some(q=>q.air>0 && (![q.flight,q.fromX,q.fromY,q.air].every(Number.isFinite)||
+      q.air>q.flight||q.flight>1)))return
+    const clip=data.story
+    if(clip!=null && (!Number.isFinite(clip.time)||clip.time<0||clip.time>storyLength||
+      !Array.isArray(clip.skip)||clip.skip.length!==2||clip.skip.some(v=>typeof v!=='boolean')||
+      world.mission!=='stealth'||!world.campaign||!data.playing))return
+    const changed=!!story!==!!clip||story?.skip.some((v,i)=>v!==clip?.skip[i])||!ready||playing!==data.playing||peerPaused!==data.paused||round!==data.round||
       votes.some((v,i)=>v!==data.votes[i])||s.phase!==world.phase||s.mission!==world.mission
     if(round!==data.round){round=data.round;mission=world.mission;reset()}
     mission=world.mission
     ready=true
+    if(clip && story?.skip[id])clip.skip[id]=true
+    story=clip||null
+    if(story?.waiting)session.send({type:'train-story-ready',round})
     resuming=!!data.resuming
     playing=!!data.playing
     peerPaused=!!data.paused
@@ -190,7 +232,7 @@
     const old=s.players[1]
     const events=s.events.concat(world.events).slice(-80)
     latest=world
-    s={...world,events,players:world.players.map(q=>({...q})),foes:world.foes.map(z=>({...z}))}
+    s={...world,events,lights:world.lights.map(q=>({...q})),players:world.players.map(q=>({...q})),foes:world.foes.map(z=>({...z}))}
     if(Rail.dist(p,old)<65){s.players[1].x=old.x;s.players[1].y=old.y}
     const byId=new Map(cache.visible?.map(z=>[z.id,z]))
     for(const z of s.foes){
@@ -212,6 +254,14 @@
     }
     if(!ready||data.round!==round) return
     if(data.type==='train-missions' && playing)return missions()
+    if(story){
+      if(data.type==='train-story-ready' && story.waiting){
+        story.waiting=false
+        sendFrame()
+      }
+      if(data.type==='train-skip')skipStory(1)
+      return
+    }
     if(data.type==='train-ready'&&(!playing||ended())) vote(1)
     if(data.type==='train-pause'&&typeof data.value==='boolean'){
       peerPaused=data.value
@@ -233,6 +283,11 @@
     const save=gameSave(storage+code,'session'),old=save.read()
     const saved=old?.host===host?old:{seat:generate(24),guest:null}
     session=createRoomSession({chat,code,title,host,seat:saved.seat,guest:saved.guest,onMessage:receive,
+      onPeerName(name){
+        if(name===peerName)return
+        peerName=name
+        panel()
+      },
       onState(next){
         online=next.online
         if(!online){
@@ -245,7 +300,7 @@
         }
         chat.setConnected(online)
         save.write({host,seat:saved.seat,guest:next.guest})
-        el('Connection').textContent=next.error||(online?'Синхронизация…':next.guest?'Напарник вне сети':
+        el('Connection').textContent=next.error||(online?'Синхронизация…':next.guest?partner()+' · вне сети':
           next.registered?'Комната '+code:'Подключение…')
         el('Invite').hidden=!host||online||!next.registered||!!next.guest
         el('Retry').hidden=online||!(next.error||next.guest)
@@ -284,6 +339,9 @@
   }
   function predict(dt){
     if(!latest) return
+    // Interpolate poses only. Collisions and landing events stay authoritative.
+    for(const avatar of s.players)for(const key of ['toss','recoil'])avatar[key]=Math.max(0,(avatar[key]||0)-dt)
+    for(const q of s.lights)if(q.air>0)q.air=Math.max(.001,q.air-dt)
     const p=s.players[1]
     for(const key of ['x','y']) p[key]+=(latest.players[1][key]-p[key])*Math.min(1,dt*9)
     Rail.drive(s,p,local,dt)
@@ -295,9 +353,18 @@
     })
   }
   function frame(now){
-    const dt=Rail.clamp((now-previous)/1000,0,.1)
+    const delta=Math.max(0,(now-previous)/1000)
+    const dt=Math.min(.1,delta)
     previous=now
-    if(running()){
+    if(story && !waiting()){
+      elapsed=0
+      if(!story.waiting)story.time=Math.min(storyLength,story.time+delta)
+      if(host && story.time>=storyLength)finishStory()
+      else {
+        storyView.draw(story.time,s.players.length)
+        if(host && !solo && now>=sendAt){sendFrame();sendAt=now+300}
+      }
+    } else if(running()){
       input(dt)
       elapsed+=dt
       if(host){
@@ -323,7 +390,7 @@
           sendAt=now+32
         }
       }
-      view.draw(s,id,dt)
+      view.draw(s,id,dt,partner())
       sound.update(s,id)
       if(!host||solo||sent) s.events=[]
       sent=false
@@ -332,12 +399,12 @@
     } else {
       sound.silence()
       elapsed=0
-      if(playing&&!ended()&&!waiting()) view.draw(s,id,0)
+      if(playing&&!ended()&&!waiting()) view.draw(s,id,0,partner())
     }
     requestAnimationFrame(frame)
   }
   function hud(){
-    const p=s.players[id],mate=s.players[1-id],goal=Rail.goal(s,p),act=Rail.action(s,p)
+    const p=s.players[id],mate=s.players[1-id],goal=Rail.goal(s,p,partner()),act=Rail.action(s,p)
     const text=(key,msg)=>{if(el(key).textContent!==msg) el(key).textContent=msg}
     for(const [key,count,label] of [['Heal',p.heal,'Аптечка'],['Bomb',p.bomb,'Граната'],['Flare',p.flare,'Приманка']]){
       text(key+'Count',String(count))
@@ -345,6 +412,7 @@
       const button=el(key)
       if(button.getAttribute('aria-label')!==name) button.setAttribute('aria-label',name)
     }
+    text('Hp','♥ '+p.hp+(mate?' · '+partner()+' '+mate.hp:''))
     const stealth=s.mission==='stealth'
     el('StealthStatus').hidden=!stealth
     if(stealth){
@@ -369,7 +437,6 @@
       ].join(' · '))
       el('Tip').classList.toggle('trainAlert',spotted||suspicious)
       text('Time','Время · '+clock(s.time))
-      text('Hp','♥ '+p.hp+(mate?' · Напарник '+mate.hp:''))
       el('Hp').style.color=p.hp<32?'#ff8088':'#78f6ca'
       text('Use',act?.station?.hold&&p.work>0?act.text+' · '+Math.floor(100*p.work/act.station.hold)+'%':act?.text||'Действие')
       el('Use').disabled=!act||!!act.blocked
@@ -383,14 +450,14 @@
       return
     }
     el('Tip').classList.remove('trainAlert')
-    const objective=!p.hp?'Ждите помощи напарника':mate?.carry&&!p.carry&&mate.hp?'Прикройте напарника':
+    const objective=!p.hp?'Ждите помощи · '+partner():mate?.carry&&!p.carry&&mate.hp?'Прикройте игрока «'+partner()+'»':
       s.phase==='board'&&s.left>-4?'Поезд прибывает':goal.label
     const timer=s.phase==='charge'||s.phase==='hold'?' · '+clock(Math.max(0,Math.ceil(s.left))):''
     const touch=coarse.matches
     const here=Rail.dist(p,goal)<75
     const first=s.phase==='search'&&!s.installed&&!s.players.some(q=>q.carry)
     const cue=touch?'Нажмите «'+act?.text+'»':'Нажмите E'
-    const hint=!p.hp?'Напарник может вас поднять':act?.buddy?'Удерживайте '+(touch?'«Поднять»':'E')+' две секунды':
+    const hint=!p.hp?partner()+' может вас поднять':act?.buddy?'Удерживайте '+(touch?'«Поднять»':'E')+' две секунды':
       s.phase==='hold'?'Выживайте до прибытия поезда':s.phase==='charge'?'Убийства ускоряют зарядку':
       s.phase==='board'?(solo?'Встаньте у двери поезда':'Встаньте у двери вдвоём'):
       mate?.carry&&!p.carry?'Вместе вернитесь к генератору':
@@ -406,7 +473,6 @@
       s.foes.length&&!p.kills&&s.time<45?(touch?'Повернитесь к зомби и удерживайте «Огонь» справа':'Наведите мышь на зомби и зажмите левую кнопку'):''
     el('Lesson').hidden=!lesson
     text('Lesson',lesson)
-    text('Hp','♥ '+p.hp+(mate?'  ·  Напарник '+mate.hp:''))
     el('Hp').style.color=p.hp<32?'#ff8088':'#78f6ca'
     text('Weapon',Rail.guns[p.gun].name)
     text('Rounds',String(p.rounds))
@@ -439,6 +505,7 @@
     }
     window.addEventListener('keydown',e=>{
       if(document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey) return
+      if(e.code==='Escape' && !e.repeat && story){skipStory(id);return}
       if(e.code==='Escape' && !e.repeat && playing && !ended()){pause(!paused);return}
       if(!running()||!['KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowRight','ArrowLeft',...Object.values(shortcuts)].includes(e.code)) return
       e.preventDefault()
@@ -508,7 +575,7 @@
     }).observe(d,{attributes:true,attributeFilter:['open']})
   }
   el('Rules').onclick=()=>dialog(`<h2>Последний рейс</h2>
-    <p>Спаситесь со станции, пока её захватывают зомби. Золотая стрелка ведёт к цели, голубая или жёлтая — к напарнику. На карте красные точки отмечают врагов.</p>
+    <p>Спаситесь со станции, пока её захватывают зомби. Золотая стрелка ведёт к цели, голубая или жёлтая — ко второму игроку. На карте красные точки отмечают врагов.</p>
     <h3>Как вызвать поезд</h3>
     <ol><li>Идите к золотому кругу. Рядом с предохранителем нажмите E или «Взять». Вернитесь к генератору в центре, нажмите E и переживите зарядку. Каждый убитый зомби ускоряет её. Повторите это на двух других складах.</li>
     <li>Запустите генератор ещё одним нажатием E. Продержитесь три минуты. Можно бегать по всей станции. Путь к платформе ведёт на север.</li>
@@ -516,7 +583,7 @@
     <h3>Управление</h3><p>Ходите на WASD. Цельтесь мышью и удерживайте левую кнопку для стрельбы. Стрелки тоже стреляют. На телефоне ведите пальцем слева, чтобы идти и поворачиваться. Отпустите палец, чтобы остановиться и сохранить направление. Удерживайте справа «Огонь», чтобы стрелять прямо перед собой.</p>
     <p>E — взять предмет или открыть ящик со знаком «+». R — перезарядить. После последнего патрона вы достанете запасной пистолет. Q — аптечка (+60 здоровья). Пробел — бросить гранату по прицелу. F — отвлечь орду огнём на 10 секунд. Esc — пауза.</p>
     <h3>Как выжить</h3><p>Ночью враги быстрее. Уклоняйтесь от зелёной кислоты плевальщиков. Громилы в красном ломают баррикады. Пули через стены и целые баррикады не проходят.</p>
-    <p>Припасы подбираются на ходу. Меняйте пистолет на дробовик, автомат, карабин или пулемёт кнопкой E. Клавиша G оставляет оружие напарнику. Если друг упал, подойдите и удерживайте E или «Поднять» две секунды. Если все упали, вылазка окончена.</p>
+    <p>Припасы подбираются на ходу. Меняйте пистолет на дробовик, автомат, карабин или пулемёт кнопкой E. Клавиша G оставляет оружие второму игроку. Если друг упал, подойдите и удерживайте E или «Поднять» две секунды. Если все упали, вылазка окончена.</p>
     <h3>Тихий маршрут</h3>
     <p>Возьмите пропуск и откройте северную дверь или поднимите южную створку ручным приводом. Найдите реле, подайте питание в щитовой и заберите журнал диспетчера. Для привода, щита, шлюза и пульта удерживайте кнопку действия. С журналом откройте шлюз. Пульт платформы разблокирует выход. Вдвоём можно разделить задачи, а выйти нужно вместе.</p>
     <p>C или «Тихий шаг» убирает шум движения и уменьшает заметность. В освещённых местах вас видно дальше. F или «Болт» отвлекает часового звуком в направлении взгляда. Следите за шкалой обнаружения и прячьтесь в шкафах. Обычного часового можно оглушить со спины клавишей E. Громил обходите.</p>
@@ -529,8 +596,14 @@
     chat.reset(solo)
     reset()
     view=railView(canvas)
+    storyView=railStory(el('StoryCanvas'),el('Speaker'),el('Subtitle'),el('Progress'),storyLength)
+    el('Skip').onclick=()=>skipStory(id)
     controls()
-    if(!solo) connect(code,offer)
+    if(!solo){
+      // A guest following an invitation can bypass the catalog profile entirely.
+      el('Start').before($('profile'))
+      connect(code,offer)
+    }
     $('exit').onclick=el('Quit').onclick=back
     panel()
     requestAnimationFrame(frame)

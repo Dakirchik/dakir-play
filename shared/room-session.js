@@ -1,5 +1,5 @@
 // Wrap both connection paths without exposing game state to the transport.
-function createRoomSession({code,title,chat,host,seat,guest,onState,onOpen,onMessage}){
+function createRoomSession({code,title,chat,host,seat,guest,onState,onOpen,onMessage,onPeerName}){
   let link,manualInvite,reopenTimer,attempt=0
   const options=roomOptions(code)
   const state={guest,online:false,registered:false,error:''}
@@ -73,6 +73,7 @@ function createRoomSession({code,title,chat,host,seat,guest,onState,onOpen,onMes
         if(data?.type==='chat-profile' || data?.type==='catalog-name'){
           const name=playerName(data.name)
           chat.setPeerName(name)
+          onPeerName?.(name)
           if(publish && (data.fromCatalog===true || data.type==='catalog-name') && name!==guestName){
             guestName=name
             updateListing()
