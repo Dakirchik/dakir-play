@@ -58,12 +58,14 @@
     session.send({type:'train-frame',round,votes,playing,paused,resuming,story,ack,packed})
   }
   function begin(){
+    const showIntro=ended()
+      ? s.phase==='won' && s.mission==='station'
+      : !resuming && s.mission==='stealth'
     if(ended()){
-      const boarding=s.phase==='won' && s.mission==='station'
       round++
       reset(Rail.nextRun(s))
-      if(boarding)story={time:0,waiting:!solo,skip:[false,false]}
     }
+    if(showIntro)story={time:0,waiting:!solo,skip:[false,false]}
     resuming=false
     playing=true
     votes=[false,false]
@@ -212,7 +214,7 @@
     const clip=data.story
     if(clip!=null && (!Number.isFinite(clip.time)||clip.time<0||clip.time>storyLength||
       !Array.isArray(clip.skip)||clip.skip.length!==2||clip.skip.some(v=>typeof v!=='boolean')||
-      world.mission!=='stealth'||!world.campaign||!data.playing))return
+      world.mission!=='stealth'||!data.playing))return
     const changed=!!story!==!!clip||story?.skip.some((v,i)=>v!==clip?.skip[i])||!ready||playing!==data.playing||peerPaused!==data.paused||round!==data.round||
       votes.some((v,i)=>v!==data.votes[i])||s.phase!==world.phase||s.mission!==world.mission
     if(round!==data.round){round=data.round;mission=world.mission;reset()}
